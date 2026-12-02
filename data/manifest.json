@@ -1,9 +1,20 @@
 {
   "schemaVersion": "v9.0.0",
   "modelVersion": "v1.0.0",
-  "latestDate": "2026-12-01",
-  "updatedAt": "2026-12-01T17:25:28.198Z",
+  "latestDate": "2026-12-02",
+  "updatedAt": "2026-12-02T22:44:36.738Z",
   "snapshots": [
+    {
+      "date": "2026-12-02",
+      "file": "2026-12-02.json",
+      "revision": 1,
+      "asOf": "2026-12-02T00:00:00.000Z",
+      "generatedAt": "2026-12-02T22:43:30.040Z",
+      "assetCount": 50,
+      "completeCount": 25,
+      "schemaVersion": "v9.0.0",
+      "modelVersion": "v1.1.0"
+    },
     {
       "date": "2026-12-01",
       "file": "2026-12-01.json",
