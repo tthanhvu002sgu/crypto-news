@@ -1,0 +1,21 @@
+.volume-confirmation {
+  container-type: inline-size;
+  margin: 1rem 0;
+  padding: .85rem;
+  border: 1px solid var(--border-panel);
+  border-radius: 8px;
+  font-size: .8rem;
+}
+.volume-confirmation h3 { margin: 0; font-size: 1rem; }
+.volume-confirmation p { margin: .35rem 0 .7rem; color: var(--text-slate-400); }
+.volume-confirmation table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.volume-confirmation :is(th, td) { text-align: left; padding: .45rem; border-bottom: 1px solid var(--border-panel); }
+.volume-confirmation thead { color: var(--text-slate-400); }
+.volume-confirmation summary { cursor: pointer; margin-top: .65rem; }
+@container (max-width: 660px) {
+  .volume-confirmation thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .volume-confirmation :is(table, tbody, tr, th[scope="row"]) { display: block; }
+  .volume-confirmation tr + tr { margin-top: .8rem; }
+  .volume-confirmation td { display: grid; grid-template-columns: minmax(6rem, 40%) 1fr; gap: .5rem; }
+  .volume-confirmation td::before { content: attr(data-label); color: var(--text-slate-400); }
+}

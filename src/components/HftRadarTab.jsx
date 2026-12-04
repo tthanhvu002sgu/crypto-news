@@ -9,6 +9,7 @@ import AdvancedChart from './AdvancedChart';
 import CapitalFlowPanel from './CapitalFlowPanel';
 import MultiExchangeFundingPanel from './MultiExchangeFundingPanel';
 import SpotPressurePanel from './SpotPressurePanel';
+import VolumeConfirmation from './VolumeConfirmation';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
 import ModuleMenu from './ModuleMenu';
 import SortableModuleItem from './SortableModuleItem';
@@ -143,9 +144,8 @@ const fmtCvdAxis = (n) => {
 };
 
 const getLastCompletedHourStart = () => {
-  const currentHour = new Date();
-  currentHour.setMinutes(0, 0, 0);
-  return currentHour.getTime() - (60 * 60 * 1000);
+  const hourMs = 3_600_000;
+  return (Math.floor(Date.now() / hourMs) - 1) * hourMs;
 };
 
 const formatHourRange = (startTime) => {
@@ -439,6 +439,7 @@ function FootprintSection({ marketLabel, accentColor, nodes, nodeGap, cvdTf, cov
 // ─── PANEL 1: CVD & Order Flow ────────────────────────────────────────────────
 
 function CVDPanel({
+  isActive,
   sessionCvd, buyVolume, sellVolume,
   futuresStream, spotStream,
   cvdHistory24h, cvdHistory7d, cvdHistory30d,
@@ -980,6 +981,8 @@ function CVDPanel({
           );
         })() : null}
       </div>
+
+      {isActive && <VolumeConfirmation timeframe={cvdTf} hourStart={completedHourStart} />}
 
       {/* Volume Gauges (song song 2 thị trường để đối chiếu) */}
       {gaugeMarkets.map(({ key, accent, venueLabel, series }) => {
@@ -2212,6 +2215,7 @@ const MemoSpotPressurePanel = React.memo(SpotPressurePanel);
 const MemoMoveTrackerPanel = React.memo(MoveTrackerPanel);
 
 export default function HftRadarTab({
+  isActive,
   cvd, sessionCvd, buyVolume, sellVolume, cvdHistory, futuresStream, spotStream,
   cvdHistory24h, cvdHistory7d, cvdHistory30d,
   cvdHistory24hSpot, cvdHistory7dSpot, cvdHistory30dSpot,
@@ -2353,6 +2357,7 @@ export default function HftRadarTab({
             return (
               <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
                 <MemoCVDPanel
+                  isActive={isActive}
                   cvd={cvd}
                   sessionCvd={sessionCvd}
                   buyVolume={buyVolume}

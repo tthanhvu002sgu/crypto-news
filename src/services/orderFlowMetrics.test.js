@@ -1,5 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { analyzeVolumeHour, HOUR_MS } from './volumeConfirmation.js';
+
+const target = HOUR_MS * 100;
+function hourlyRows(close = 100.1, buy = 78.75) {
+  return Array.from({ length: 21 }, (_, index) => {
+    const start = target - (20 - index) * HOUR_MS;
+    const volume = index === 20 ? 150 : index < 10 ? 90 : 110;
+    return [start, '100', null, null, String(close), null, start + HOUR_MS - 1, String(volume), null, null, String(buy)];
+  });
+}
+
+test('volume confirmation uses median of prior 20 candles and inclusive thresholds in both directions', () => {
+  for (const [close, buy, direction] of [[100.1, 78.75, 'tăng'], [99.9, 71.25, 'giảm']]) {
+    const row = analyzeVolumeHour(hourlyRows(close, buy), target);
+    assert.equal(row.rvol, 1.5);
+    assert.equal(Math.abs(row.delta), 5);
+    assert.ok(row.verdict.startsWith('Xác nhận mạnh — Giá ' + direction));
+  }
+});
+
+test('volume confirmation explains opposing flow, flat close and weak participation', () => {
+  assert.match(analyzeVolumeHour(hourlyRows(101, 60), target).verdict, /bên bán/);
+  assert.match(analyzeVolumeHour(hourlyRows(99, 90), target).verdict, /bên mua/);
+  assert.match(analyzeVolumeHour(hourlyRows(100.09), target).verdict, /đóng gần giá mở/);
+  assert.equal(analyzeVolumeHour(hourlyRows(98, 72), target).verdict, 'Giá giảm, khối lượng cao, lực chủ động nghiêng nhẹ về bên bán.');
+  const rows = hourlyRows(102, 80);
+  rows.at(-1)[7] = '140';
+  assert.equal(analyzeVolumeHour(rows, target).verdict, 'Giá tăng, khối lượng trên trung vị, bên mua chủ động chiếm ưu thế.');
+  assert.equal(analyzeVolumeHour(hourlyRows(102, 75), target).verdict, 'Giá tăng, khối lượng cao, mua và bán chủ động cân bằng.');
+});
+
+test('volume confirmation requires matching closed hours and valid volume coverage', () => {
+  assert.equal(analyzeVolumeHour(hourlyRows(), target, target + 1000), null);
+  assert.equal(analyzeVolumeHour(hourlyRows(), target + HOUR_MS), null);
+  assert.equal(analyzeVolumeHour(hourlyRows().slice(1), target), null);
+  for (const [index, value] of [[10, null], [10, 151], [7, 0]]) {
+    const rows = hourlyRows();
+    rows.at(-1)[index] = value;
+    assert.equal(analyzeVolumeHour(rows, target), null);
+  }
+  const rows = hourlyRows();
+  for (const row of rows.slice(0, 20)) row[7] = 0;
+  assert.equal(analyzeVolumeHour(rows, target), null);
+});
 import { classifyFuturesPositioning, classifySpotFutures, computeFlowMetrics } from './orderFlowMetrics.js';
 
 test('computeFlowMetrics normalizes CVD by selected-window volume', () => {
