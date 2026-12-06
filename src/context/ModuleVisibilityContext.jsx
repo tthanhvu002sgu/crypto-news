@@ -9,8 +9,8 @@ const LAYOUT_API_ENDPOINT = '/api/layout';
 
 export const DEFAULT_MODULE_ORDERS = {
   sidebar: ['sidebar_derivatives', 'sidebar_macro', 'sidebar_onchain'],
-  dash_sections: ['dash_sec1', 'dash_options_regime', 'dash_sec2', 'dash_sec3'],
-  dash_sec1: ['dash_macro', 'dash_stablecoin_supply', 'dash_correlation_matrix', 'dash_calendar', 'tab_cascade'],
+  dash_sections: ['dash_sec1', 'dash_stablecoin_supply', 'dash_options_regime', 'dash_sec2', 'dash_sec3'],
+  dash_sec1: ['dash_macro', 'dash_correlation_matrix', 'dash_calendar', 'tab_cascade'],
   dash_sec2: ['dash_etf_pair', 'dash_cme_cot', 'dash_macro_valuator'],
   dash_etf_pair: ['dash_etf_holdings', 'dash_etf_flows'],
   dash_sec3: ['dash_news', 'dash_polymarket'],
@@ -39,6 +39,9 @@ function mergeOrdersWithDefaults(saved) {
   for (const [groupKey, defaultList] of Object.entries(DEFAULT_MODULE_ORDERS)) {
     const savedList = Array.isArray(saved?.[groupKey]) ? saved[groupKey] : [];
     const validSaved = savedList.filter((id) => defaultList.includes(id));
+    if (groupKey === 'dash_sections' && validSaved.includes('dash_sec1') && !validSaved.includes('dash_stablecoin_supply')) {
+      validSaved.splice(validSaved.indexOf('dash_sec1') + 1, 0, 'dash_stablecoin_supply');
+    }
     const missing = defaultList.filter((id) => !validSaved.includes(id));
     merged[groupKey] = [...validSaved, ...missing];
   }

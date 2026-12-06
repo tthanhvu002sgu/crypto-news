@@ -35,23 +35,30 @@ function MarketFragility({ fragility }) {
   const depth = fragility?.depth;
   const flow = fragility?.flow;
   const oi = fragility?.oiChange;
+  const truncatedDepth = depth?.truncatedDepth;
+  const showLowerBound = !depth?.venues.length && truncatedDepth != null;
   const [phase, tone] = FRAGILITY_LABELS[fragility?.phase ?? 'INSUFFICIENT_DATA'];
+  const badge = fragility?.phase === 'INSUFFICIENT_DATA' && (oi || depth?.venues.length || truncatedDepth)
+    ? 'DỮ LIỆU MỘT PHẦN'
+    : phase;
   return (
     <div className="market-fragility">
       <div className="chart-header">
         <h4 className="chart-title">Market Fragility</h4>
-        <span className={`chart-badge font-mono ${tone}`} role="status">{fragility ? phase : 'ĐANG TẢI'}</span>
+        <span className={`chart-badge font-mono ${tone}`} role="status">{fragility ? badge : 'ĐANG TẢI'}</span>
       </div>
       <dl className="leverage-metrics">
         <div>
           <dt>Độ sâu bid / ask ±2%</dt>
-          <dd>{formatUsd(depth?.bidUsd)} / {formatUsd(depth?.askUsd)}</dd>
-          <small>{depth?.venues.length ? depth.venues.join(', ') : 'Chưa có sổ lệnh đủ dải'}</small>
+          <dd>{showLowerBound
+            ? `≥${formatUsd(truncatedDepth.bidUsd)} / ≥${formatUsd(truncatedDepth.askUsd)}`
+            : `${formatUsd(depth?.bidUsd)} / ${formatUsd(depth?.askUsd)}`}</dd>
+          <small>{showLowerBound ? 'Tối thiểu quan sát được' : depth?.venues.join(', ') || 'Chưa có sổ lệnh đủ dải'}</small>
         </div>
         <div>
           <dt>OI / độ sâu bid · ask</dt>
           <dd>{formatRatio(depth?.oiToBid)} / {formatRatio(depth?.oiToAsk)}</dd>
-          <small>{depth?.venues.length ? `${Math.round(depth.oiCoverage * 100)}% OI có sổ lệnh đủ dải` : 'OI và độ sâu cùng nhóm sàn'}</small>
+          <small>{depth?.venues.length ? `${Math.round(depth.oiCoverage * 100)}% OI có sổ lệnh đủ dải` : 'Cần sổ lệnh đủ dải ±2%'}</small>
         </div>
         <div>
           <dt>ΔOI theo BTC · 15 phút</dt>
@@ -64,7 +71,7 @@ function MarketFragility({ fragility }) {
           <small>{flow ? `TB hai khung trước ${formatUsd(flow.priorMeanLiquidationUsd)}` : unavailable}</small>
         </div>
       </dl>
-      {depth?.truncated.length > 0 && <p className="leverage-note">Sổ lệnh chưa tới biên ±2% ở {depth.truncated.join(', ')}.</p>}
+      {depth?.truncated.length > 0 && <p className="leverage-note">Snapshot sổ lệnh công khai chưa tới biên ±2% ở {depth.truncated.join(', ')}. Tỷ lệ OI / độ sâu chỉ tính trên sàn đủ dải.</p>}
       {flow && <p className="leverage-note">Khung đóng lúc {timestampFormat.format(flow.end)} ICT · {flow.venues.join(', ')} · Coinalyze</p>}
       {!flow && oi && <p className="leverage-note">ΔOI đóng lúc {timestampFormat.format(oi.end)} ICT · {oi.venues.join(', ')} · API công khai</p>}
       {fragility && !flow && (

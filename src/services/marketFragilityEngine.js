@@ -43,6 +43,8 @@ const freshAt = (timestamp, now) =>
 function summarizeDepth(snapshot, books, now) {
   const complete = [];
   const truncated = [];
+  let observedBidUsd = 0;
+  let observedAskUsd = 0;
   let availableOiUsd = 0;
   for (const venue of snapshot?.venues ?? []) {
     const book = books[venue.code];
@@ -50,8 +52,13 @@ function summarizeDepth(snapshot, books, now) {
     if (!(venue.oiUsd > 0) || !freshAt(oiAt, now)) continue;
     availableOiUsd += venue.oiUsd;
     if (!book || !freshAt(book.timestamp, now)) continue;
-    if (book.complete) complete.push({ venue, book });
-    else truncated.push(venue.code);
+    if (book.complete) {
+      complete.push({ venue, book });
+    } else {
+      truncated.push(venue.code);
+      observedBidUsd += book.bidUsd;
+      observedAskUsd += book.askUsd;
+    }
   }
   const bidUsd = complete.reduce((total, { book }) => total + book.bidUsd, 0);
   const askUsd = complete.reduce((total, { book }) => total + book.askUsd, 0);
@@ -66,6 +73,7 @@ function summarizeDepth(snapshot, books, now) {
     oiCoverage: availableOiUsd > 0 ? oiUsd / availableOiUsd : null,
     venues: complete.map(({ venue }) => venue.code),
     truncated,
+    truncatedDepth: truncated.length ? { bidUsd: observedBidUsd, askUsd: observedAskUsd } : null,
   };
 }
 

@@ -79,7 +79,7 @@ export default function DashboardTab({
       {(() => {
         const visibleSectionIds = getGroupOrder('dash_sections').filter((secId) => {
           if (secId === 'dash_sec1') return hasSection1;
-          if (secId === 'dash_options_regime') return !isModuleHidden('dash_options_regime');
+          if (secId === 'dash_options_regime' || secId === 'dash_stablecoin_supply') return !isModuleHidden(secId);
           if (secId === 'dash_sec2') return hasSection2;
           if (secId === 'dash_sec3') return hasSection3;
           return false;
@@ -175,14 +175,6 @@ export default function DashboardTab({
             </SortableModuleItem>
           );
         }
-        if (id === 'dash_stablecoin_supply') {
-          if (isModuleHidden(id)) return null;
-          return (
-            <SortableModuleItem key={id} groupKey="dash_sec1" itemId={id} label={MODULES_CONFIG[id]?.label}>
-              <StablecoinSupplyPanel isActive={isActive} moduleId={id} />
-            </SortableModuleItem>
-          );
-        }
         if (id === 'dash_correlation_matrix') {
           if (isModuleHidden('dash_correlation_matrix')) return null;
           return (
@@ -217,6 +209,14 @@ export default function DashboardTab({
         }
         return null;
                 })}
+              </SortableModuleItem>
+            );
+          }
+
+          if (secId === 'dash_stablecoin_supply') {
+            return (
+              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label={MODULES_CONFIG[secId]?.label}>
+                <StablecoinSupplyPanel isActive={isActive} moduleId={secId} />
               </SortableModuleItem>
             );
           }

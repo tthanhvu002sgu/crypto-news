@@ -7,7 +7,7 @@ import { useModuleVisibility } from '../context/ModuleVisibilityContext';
 import { getBinancePositioningHistory } from '../services/leverageStressService';
 import { buildChartData, POSITIONING_RANGES, positioningWindow } from '../services/binancePositioning';
 
-function PositioningChart({ moduleId, title, tone, range, badge, data, options, loading, note, Chart }) {
+function PositioningChart({ moduleId, title, tone, range, badge, data, options, loading, note, Chart, children }) {
   return (
     <div className="glass-panel chart-panel">
       <div className="chart-header positioning-chart-header">
@@ -26,6 +26,7 @@ function PositioningChart({ moduleId, title, tone, range, badge, data, options, 
         )}
       </div>
       {note && <p className="leverage-note positioning-chart-note" role="status">{note}</p>}
+      {children}
     </div>
   );
 }
@@ -127,7 +128,13 @@ export default function BinancePositioningCharts({ isActive, theme, getChartOpts
                   badge={latestAccountRatio != null ? `TK ${latestAccountRatio.toFixed(3)}` : null}
                   data={lsData} options={lsOptions} Chart={Line} note={lsNote}
                   loading={entries.accounts === undefined && entries.positions === undefined}
-                />
+                >
+                  <details className="leverage-method">
+                    <summary>Cách đọc hai đường Long/Short</summary>
+                    <p>Toàn bộ tài khoản đếm số tài khoản Long ròng và Short ròng trên Binance BTCUSDT. Mỗi tài khoản được tính một lần.</p>
+                    <p>Vị thế Top Trader so khối lượng vị thế Long và Short của 20% tài khoản có số dư ký quỹ cao nhất. Tỷ lệ trên 1 nghiêng Long, dưới 1 nghiêng Short.</p>
+                  </details>
+                </PositioningChart>
               ) : (
                 <PositioningChart
                   moduleId={moduleId} title="Open Interest (BTC)" tone="text-amber" range={range}

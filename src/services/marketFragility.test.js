@@ -64,11 +64,28 @@ test('depth pressure uses the same fresh venues on both sides and excludes trunc
   assert.equal(result.phase, 'FRAGILE');
   assert.deepEqual(result.depth.venues, ['Binance']);
   assert.deepEqual(result.depth.truncated, ['Bybit']);
+  assert.deepEqual(result.depth.truncatedDepth, { bidUsd: 100, askUsd: 100 });
   assert.equal(result.depth.oiToBid, 200_000 / 1500);
   assert.equal(result.depth.oiToAsk, 50);
   assert.equal(result.depth.oiCoverage, 1 / 3);
   assert.equal(buildMarketFragility({ snapshot: { ...snapshot, isStale: true }, books, now: NOW }).phase, 'INSUFFICIENT_DATA');
   assert.equal(buildMarketFragility({ snapshot: liveSnapshot(VENUES, 70), books, now: NOW }).phase, 'INSUFFICIENT_DATA');
+});
+
+test('partial order books expose a lower bound without supplying an OI-to-depth ratio or fragility phase', () => {
+  const snapshot = liveSnapshot(['Binance', 'Bybit', 'OKX']);
+  const books = {
+    Binance: { bidUsd: 80, askUsd: 100, complete: false, timestamp: NOW },
+    Bybit: { bidUsd: 120, askUsd: 150, complete: false, timestamp: NOW },
+    OKX: { bidUsd: 1000, askUsd: 1000, complete: false, timestamp: NOW - 4 * 60_000 },
+  };
+  const result = buildMarketFragility({ snapshot, books, now: NOW });
+  assert.deepEqual(result.depth.truncated, ['Binance', 'Bybit']);
+  assert.deepEqual(result.depth.truncatedDepth, { bidUsd: 200, askUsd: 250 });
+  assert.equal(result.depth.bidUsd, null);
+  assert.equal(result.depth.oiToBid, null);
+  assert.equal(result.depth.pressure, null);
+  assert.equal(result.phase, 'INSUFFICIENT_DATA');
 });
 
 test('cascade requires an OI drop and a rising or sustained liquidation pace on the same venues', () => {
