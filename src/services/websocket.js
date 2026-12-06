@@ -515,7 +515,7 @@ export function useCVDStream() {
 
         tradeSubscribers.forEach((cb) => {
           try {
-            cb({ price, qty, usdtVol, isTakerSell: data.m, timestamp: data.T });
+            cb({ id: data.a, price, qty, usdtVol, isTakerSell: data.m, timestamp: data.T });
           } catch {}
         });
 

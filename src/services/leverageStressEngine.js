@@ -40,9 +40,11 @@ export function normalizeMetricHistory(rows) {
   return [...points.values()].sort((a, b) => a.timestamp - b.timestamp);
 }
 
-function summarizeBaseline(venues, histories, now) {
+export function summarizeBaseline(venues, histories, now, { days = 30, minimumVenues = 3, closedOnly = false } = {}) {
   const today = Math.floor(now / DAY_MS) * DAY_MS;
-  const window = Array.from({ length: 30 }, (_, index) => today - (29 - index) * DAY_MS);
+  const end = closedOnly ? today - DAY_MS : today;
+  const window = Array.from({ length: days }, (_, index) => end - (days - 1 - index) * DAY_MS);
+  const minimumDays = Math.ceil(days * 0.9);
   const eligible = [];
   for (const code of LEVERAGE_VENUES) {
     const venue = venues.find((snapshot) => snapshot.code === code);
@@ -51,20 +53,20 @@ function summarizeBaseline(venues, histories, now) {
       .filter(({ timestamp, value }) => value > 0 && timestamp <= now)
       .map(({ timestamp, value }) => [Math.floor(timestamp / DAY_MS) * DAY_MS, value]));
     const availableDays = window.filter((day) => points.has(day));
-    if (availableDays.length >= 27 && availableDays.at(-1) >= today - DAY_MS) {
+    if (availableDays.length >= minimumDays && availableDays.at(-1) >= end - DAY_MS) {
       eligible.push({ venue, points });
     }
   }
 
-  if (eligible.length < 3) return null;
+  if (eligible.length < minimumVenues) return null;
   let cohort = [];
   let sharedDays = [];
   // At most five venues. Rank subsets by venue count, shared days, then configured venue order.
   for (let mask = (1 << eligible.length) - 1; mask > 0; mask -= 1) {
     const group = eligible.filter((_, index) => mask & (1 << (eligible.length - 1 - index)));
-    if (group.length < 3 || group.length < cohort.length) continue;
+    if (group.length < minimumVenues || group.length < cohort.length) continue;
     const days = window.filter((day) => group.every(({ points }) => points.has(day)));
-    if (days.length < 27 || days.at(-1) < today - DAY_MS) continue;
+    if (days.length < minimumDays || days.at(-1) < end - DAY_MS) continue;
     if (group.length > cohort.length || days.length > sharedDays.length) {
       cohort = group;
       sharedDays = days;
@@ -82,6 +84,7 @@ function summarizeBaseline(venues, histories, now) {
     sampleDays: observations.length,
     percentile: 100 * (below + equal / 2) / observations.length,
     drawdownPct: Math.max(0, 100 * (1 - current / peak)),
+    ...(closedOnly ? { currentOiBtc: current, peakOiBtc: peak } : {}),
   };
 }
 

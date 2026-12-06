@@ -10,6 +10,7 @@ import CapitalFlowPanel from './CapitalFlowPanel';
 import MultiExchangeFundingPanel from './MultiExchangeFundingPanel';
 import LeverageStressPanel from './LeverageStressPanel';
 import BinancePositioningCharts from './BinancePositioningCharts';
+import VpinPanel from './VpinPanel';
 import SpotPressurePanel from './SpotPressurePanel';
 import VolumeConfirmation from './VolumeConfirmation';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
@@ -2218,7 +2219,7 @@ const MemoSpotPressurePanel = React.memo(SpotPressurePanel);
 const MemoMoveTrackerPanel = React.memo(MoveTrackerPanel);
 
 export default function HftRadarTab({
-  isActive,
+  isActive, futuresStatus,
   cvd, sessionCvd, buyVolume, sellVolume, cvdHistory, futuresStream, spotStream,
   cvdHistory24h, cvdHistory7d, cvdHistory30d,
   cvdHistory24hSpot, cvdHistory7dSpot, cvdHistory30dSpot,
@@ -2336,6 +2337,13 @@ export default function HftRadarTab({
 
       <div className="hft-grid">
         {getGroupOrder('hft_main').map((id) => {
+          if (id === 'hft_vpin' && !isModuleHidden(id)) {
+            return (
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+                <VpinPanel isActive={isActive} moduleId={id} futuresStatus={futuresStatus} />
+              </SortableModuleItem>
+            );
+          }
           if (id === 'hft_capital_flow') {
             if (isModuleHidden('hft_capital_flow')) return null;
             return (

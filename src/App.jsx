@@ -718,7 +718,7 @@ function AppContent() {
     useBinanceWebSocket();
 
   // ── HFT WebSocket Streams ──────────────────────────────────────────────────────
-  const { cvd, sessionCvd, buyVolume, sellVolume, volumeRatio, cvdHistory, futures, spot, whaleTrades, liquidations, liqStats5m, liqStats1h, cvdStatus, volNodes } = useCVDStream();
+  const { cvd, sessionCvd, buyVolume, sellVolume, volumeRatio, cvdHistory, futures, spot, whaleTrades, liquidations, liqStats5m, liqStats1h, cvdStatus, cvdStatusByMarket, volNodes } = useCVDStream();
 
   const addLog = useCallback((msg, type = 'info') => {
     const entry = { time: new Date().toLocaleTimeString('vi-VN'), msg, type };
@@ -2162,6 +2162,7 @@ function AppContent() {
             <div style={{ display: activeTab === 'orderflow' ? 'block' : 'none' }}>
               <HftRadarTab
                 isActive={activeTab === 'orderflow'}
+                futuresStatus={cvdStatusByMarket.futures}
                 cvd={cvd} sessionCvd={sessionCvd} buyVolume={buyVolume} sellVolume={sellVolume}
                 cvdHistory={cvdHistory} futuresStream={futures} spotStream={spot}
                 cvdHistory24h={data.cvdHistory24h} cvdHistory7d={data.cvdHistory7d} cvdHistory30d={data.cvdHistory30d}
@@ -2181,6 +2182,7 @@ function AppContent() {
             {/* ══ 3. SCANNER TAB — Keep-Alive State ══════════════════════════════ */}
             <div style={{ display: activeTab === 'scanner' ? 'block' : 'none' }}>
               <ScannerTab
+                isActive={activeTab === 'scanner'}
                 data={data}
                 btcChange24h={btcDisplay?.change}
                 etfHistory={etfHistory}

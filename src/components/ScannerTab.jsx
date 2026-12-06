@@ -31,6 +31,8 @@ import {
   Filter, Search, ArrowUpDown, Info, Sparkles, Activity,
 } from 'lucide-react';
 import DataOriginBadge, { DataOriginLegend } from './DataOriginBadge';
+import SupplyOverhangPanel from './SupplyOverhangPanel';
+import { useModuleVisibility } from '../context/ModuleVisibilityContext';
 
 // ── FORMATTING HELPERS ────────────────────────────────────────────────────────
 
@@ -442,7 +444,8 @@ const AssetRowDetails = React.memo(function AssetRowDetails({ asset, selectedWin
 
 // ── MAIN SCANNER COMPONENT ───────────────────────────────────────────────────
 
-export default function ScannerTab() {
+export default function ScannerTab({ isActive }) {
+  const { isModuleHidden } = useModuleVisibility();
   const [manifest, setManifest] = useState(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [selectedWindow, setSelectedWindow] = useState(DEFAULT_WINDOW);
@@ -735,6 +738,10 @@ export default function ScannerTab() {
           </div>
         </div>
       </div>
+
+      {!isModuleHidden('scanner_supply_overhang') && (
+        <SupplyOverhangPanel isActive={isActive} assets={hydratedAssets} />
+      )}
 
       {/* ── STALE WARNING BANNER ─────────────────────────────────────────── */}
       {isStale && (

@@ -3,8 +3,9 @@ import { POSITIONING_RANGES, positioningWindow } from './binancePositioning.js';
 import { fetchCached } from '../utils/cache.js';
 import { getBtcPerpDepthBands, getCoinalyzeLiquidationHistory, getLongShortRatio, getOIHistory } from './api.js';
 import {
-  buildLeverageStress, finiteNumber, normalizeMetricHistory, normalizeVenueSnapshot,
+  buildLeverageStress, finiteNumber, normalizeMetricHistory, normalizeVenueSnapshot, summarizeBaseline,
 } from './leverageStressEngine.js';
+import { ADL_VENUES, buildAdlStress } from './adlStressEngine.js';
 
 const SYMBOL = 'BTCUSDT';
 const BINANCE = 'https://fapi.binance.com';
@@ -196,13 +197,13 @@ function okxHistoryUrl() {
   return '/api-okx-oi';
 }
 
-function getOiHistories(daily) {
+function getOiHistories(daily, venues = null) {
   const okxUrl = okxHistoryUrl();
   const limit = daily ? 30 : 8;
   const period = daily ? '1d' : '15m';
   const providers = {
     Bybit: async () => {
-      const data = await get(`${BYBIT}/open-interest`, { category: 'linear', symbol: SYMBOL, intervalTime: daily ? '1d' : '15min', limit });
+      const data = await get(`${BYBIT}/open-interest`, { category: 'linear', symbol: SYMBOL, intervalTime: daily ? '1d' : '15min', limit: daily ? limit : 100 });
       return data?.result?.list?.map((row) => ({
         timestamp: row.timestamp, value: oneSide(row.singleOpenInterest, row.openInterest),
       }));
@@ -221,14 +222,14 @@ function getOiHistories(daily) {
   };
   if (!daily) {
     providers.Binance = async () => {
-      const rows = await getOIHistory(SYMBOL, period, limit);
+      const rows = await getOIHistory(SYMBOL, period, 100);
       return Array.isArray(rows) ? rows.map((row) => ({ timestamp: row.timestamp, value: row.sumOpenInterest })) : [];
     };
   }
   return Promise.all([
     ...(daily ? [getBinancePositioningHistory('oi', '30D').then((history) => ['Binance', history?.points ?? null])] : []),
-    ...Object.entries(providers).map(async ([code, provider]) => {
-      const points = await cached(`leverage_oi_history_v1_${code}_${period}`, async () => {
+    ...Object.entries(providers).filter(([code]) => !venues || venues.includes(code)).map(async ([code, provider]) => {
+      const points = await cached(`leverage_oi_history_v2_${code}_${period}`, async () => {
         const rows = await provider();
         const normalized = normalizeMetricHistory(rows).filter(({ value }) => value > 0);
         return normalized.length ? normalized : null;
@@ -255,6 +256,43 @@ export async function getMarketFragilityInputs() {
     getOiHistories(false),
   ]);
   return { books: books ?? {}, oiHistory, now: Date.now() };
+}
+
+export async function getBtcOiBaseline90d() {
+  const okxUrl = okxHistoryUrl();
+  const [snapshot, histories] = await Promise.all([
+    getLeverageStress(),
+    cached('btc_oi_90d_history_v1', async () => {
+      const [bybit, okx] = await Promise.all([
+        get(`${BYBIT}/open-interest`, { category: 'linear', symbol: SYMBOL, intervalTime: '1d', limit: 92 }),
+        okxUrl ? get(okxUrl, { ...OKX_SWAP, period: '1Dutc', limit: 92 }) : null,
+      ]);
+      const Bybit = normalizeMetricHistory(bybit?.result?.list?.map((row) => ({
+        timestamp: row.timestamp, value: oneSide(row.singleOpenInterest, row.openInterest),
+      })));
+      const OKX = normalizeMetricHistory(okx?.data?.map(([timestamp, , value]) => ({ timestamp, value })));
+      return Bybit.length || OKX.length ? { Bybit, OKX } : null;
+    }, 10 * 60_000, 0),
+  ]);
+  if (!snapshot || snapshot.isStale || !histories) return null;
+  return summarizeBaseline(snapshot.venues, histories, Date.now(), { days: 90, minimumVenues: 1, closedOnly: true });
+}
+
+export async function getBtcAdlStress() {
+  const [premium, binance, bybit, histories] = await Promise.all([
+    get(`${BINANCE}/fapi/v1/premiumIndex`, { symbol: SYMBOL }),
+    get(`${BINANCE}/fapi/v2/ticker/price`, { symbol: SYMBOL }),
+    get(`${BYBIT}/tickers`, { category: 'linear', symbol: SYMBOL }),
+    getOiHistories(false, ADL_VENUES),
+  ]);
+  const indexTime = finiteNumber(premium?.time);
+  const tradeTime = finiteNumber(binance?.time);
+  const binanceQuote = indexTime > 0 && tradeTime > 0 && Math.abs(indexTime - tradeTime) <= 30_000
+    ? { indexPrice: premium.indexPrice, lastPrice: binance.price, timestamp: Math.min(indexTime, tradeTime) } : null;
+  return buildAdlStress({
+    Binance: binanceQuote,
+    Bybit: { ...firstBybit(bybit), timestamp: finiteNumber(bybit?.time) },
+  }, histories, Date.now());
 }
 
 export async function getMarketFragilityLiquidations(apiKey) {

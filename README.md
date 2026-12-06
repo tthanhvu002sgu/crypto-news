@@ -1,6 +1,14 @@
 # Crypto News & HFT Dashboard
 
-**Stablecoin Supply Delta** nằm trong Overview → Vĩ mô & Thác thanh khoản. Thẻ dùng cung lưu hành stablecoin neo USD của DefiLlama theo mệnh giá 1 USD. So sánh ngày UTC đã đóng mới nhất với đúng mốc 30 và 90 ngày trước. Nếu thiếu mốc gốc, khung tương ứng hiển thị thiếu dữ liệu.
+**Stablecoin Supply Delta** là module riêng trên Overview. Thẻ dùng cung lưu hành stablecoin neo USD của DefiLlama theo mệnh giá 1 USD. So sánh ngày UTC đã đóng mới nhất với đúng mốc 30 và 90 ngày trước. Nếu thiếu mốc gốc, khung tương ứng hiển thị thiếu dữ liệu.
+
+| Module | Vị trí và nguồn |
+| --- | --- |
+| ADL Stress Radar | **Overview**. Basis giá perp so với chỉ số ≤ −0,25% và OI BTC 24h giảm ≥ 5% trên cùng sàn Binance hoặc Bybit. Cờ là tín hiệu gián tiếp từ dữ liệu công khai. |
+| BTC Open Interest Baseline 90D | **Overview**. Phân vị và drawdown theo cùng nhóm sàn trên ít nhất 81 ngày UTC. Bybit là nguồn công khai, OKX bổ sung khi có proxy. Một sàn được gắn nhãn độ phủ một sàn. |
+| DAT mNAV Reflexivity | **Overview**. CoinGecko cung cấp mNAV, tổng giá trị kho crypto và BTC/ETH trên mỗi cổ phiếu của MSTR/BMNR. Khi lỗi tải, dữ liệu lưu tạm được gắn nhãn trong tối đa 45 phút kể từ lúc lấy. |
+| VPIN · Order Flow Toxicity | **Order Flow**. Trung bình độ lệch mua/bán tuyệt đối của 50 bucket liên tiếp, mỗi bucket 5 BTC. Dùng phía taker từ luồng Binance BTCUSDT perpetual và khởi động lại mẫu khi đứt chuỗi. |
+| Altcoin Supply Overhang | **Altcoin Scanner**. Float % và FDV/MC hiện tại từ CoinGecko cho danh sách tài sản của snapshot. Có bộ lọc mã và cảnh báo Float ≤ 30% hoặc FDV/MC ≥ 3×. |
 
 ## 1. Tổng quan các tính năng (Features Overview)
 Dự án là một Dashboard tổng hợp dữ liệu On-chain, Phân tích kỹ thuật (Technical Analysis), Phân tích vĩ mô (Macroeconomics) và Phân tích dòng tiền tần suất cao (High-Frequency Trading - HFT) cho thị trường Crypto (chủ yếu là BTC, ETH, SOL).

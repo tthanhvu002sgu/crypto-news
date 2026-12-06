@@ -1306,11 +1306,90 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.panel-title-with-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.metric-info-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border-panel);
+  background: transparent;
+  color: var(--text-slate-400);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  padding: 0;
+  flex-shrink: 0;
+  transition: color 160ms ease-out, border-color 160ms ease-out, background-color 160ms ease-out;
+}
+.metric-info-tip:hover,
+.metric-info-tip:focus-visible {
+  color: var(--text-contrast);
+  border-color: var(--color-emerald-400, #34d399);
+  background: rgba(52, 211, 153, 0.12);
+  outline: none;
+}
+
+/* Correlated 2-column subgrid for ADL + OI 90D */
+.risk-subgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.risk-subgrid-single {
+  grid-template-columns: 1fr;
+}
+.risk-subgrid > .sortable-module-item,
+.risk-subgrid .leverage-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hairline Bento Grid for Risk / Liquidity Panels */
 .leverage-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 1px;
+  background: var(--border-panel);
+  border: 1px solid var(--border-panel);
+  border-radius: 8px;
+  overflow: hidden;
   margin: 12px 0;
+}
+.leverage-metrics > div {
+  background: var(--bg-panel, rgba(15, 23, 42, 0.65));
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.leverage-metrics-2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.leverage-metrics-3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.leverage-metrics-4col {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.leverage-metrics-5col {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.scanner-table-wrapper.supply-overhang-table {
+  max-height: 22rem;
+  overflow: auto;
 }
 .leverage-metrics dt,
 .leverage-metrics small,
@@ -1318,41 +1397,303 @@
 .leverage-method,
 .positioning-toolbar {
   color: var(--text-slate-400);
-  font-size: 0.75rem;
-  line-height: 1.55;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+.leverage-metrics dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 500;
 }
 .leverage-metrics dd {
   color: var(--text-contrast);
   font-family: 'Roboto Mono', monospace;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  margin: 2px 0;
+  margin: 2px 0 0;
+  letter-spacing: -0.02em;
+}
+.leverage-metrics small {
+  font-size: 0.69rem;
+  opacity: 0.9;
+}
+
+/* Inline Visual Meters & Threshold Bars */
+.risk-meter {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: visible;
+  margin-top: 6px;
+}
+.risk-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-emerald-400, #34d399);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.risk-meter-fill.tone-amber { background: var(--color-amber-400, #fbbf24); }
+.risk-meter-fill.tone-rose { background: var(--color-rose-400, #fb7185); }
+.risk-meter-fill.tone-slate { background: var(--text-slate-400, #94a3b8); }
+.risk-meter-fill.tone-cyan { background: var(--color-cyan-400, #22d3ee); }
+.risk-meter-tick {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1.5px;
+  background: var(--text-contrast);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Split Bid/Ask Depth Bar */
+.depth-split-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.16);
+  margin-top: 6px;
+  gap: 2px;
+}
+.depth-split-bid {
+  background: var(--color-emerald-400, #34d399);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.depth-split-ask {
+  background: var(--color-rose-400, #fb7185);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Centered Balance Gauge (mNAV around 1.0x or Carry around 0) */
+.risk-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.64rem;
+  color: var(--text-slate-400);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Venue Mini Grid for ADL Stress */
+.adl-venue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.adl-venue-cell {
+  border: 1px solid var(--border-panel);
+  border-radius: 7px;
+  padding: 9px 11px;
+  background: rgba(148, 163, 184, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.adl-venue-cell.is-stress {
+  border-color: rgba(251, 113, 133, 0.5);
+  background: rgba(251, 113, 133, 0.08);
+}
+.adl-venue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-contrast);
+}
+.adl-venue-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-emerald-400, #34d399);
+}
+.adl-venue-cell.is-stress .adl-venue-dot { background: var(--color-rose-400, #fb7185); }
+.adl-venue-cell.is-missing .adl-venue-dot { background: var(--text-slate-400, #94a3b8); opacity: 0.5; }
+.adl-venue-pair {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-contrast);
+}
+.adl-venue-sub {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.66rem;
+  color: var(--text-slate-400);
+}
+
+/* DAT mNAV Structured Cards */
+.dat-mnav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.dat-card {
+  border: 1px solid var(--border-panel);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: rgba(148, 163, 184, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dat-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dat-ticker {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-contrast);
+}
+.dat-ratio {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-contrast);
+}
+.dat-stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-panel);
+  font-size: 0.72rem;
+}
+.dat-stat-label {
+  color: var(--text-slate-400);
+  display: block;
+  font-size: 0.67rem;
+}
+.dat-stat-val {
+  font-family: 'Roboto Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-contrast);
+  font-weight: 600;
+}
+.dat-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.68rem;
+  color: var(--text-slate-400);
+}
+.dat-card-foot a {
+  color: var(--color-emerald-400, #34d399);
+  text-decoration: none;
+}
+.dat-card-foot a:hover { text-decoration: underline; }
+
+/* Supply Overhang Inline Float Bar */
+.overhang-float-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+.overhang-float-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  min-width: 48px;
+}
+.overhang-float-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-emerald-400, #34d399);
+}
+.overhang-float-fill.is-low { background: var(--color-amber-400, #fbbf24); }
+.overhang-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--color-amber-400, #fbbf24);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.leverage-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-panel);
 }
 .leverage-note,
 .leverage-method p {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
+}
+.leverage-method {
+  margin-top: 6px;
 }
 .leverage-method summary {
   cursor: pointer;
   width: fit-content;
+  font-weight: 500;
 }
 .market-fragility {
   border-top: 1px solid var(--border-panel);
-  margin: 12px 0;
-  padding-top: 12px;
+  margin: 14px 0 6px;
+  padding-top: 14px;
 }
 .crypto-carry {
   border-block: 1px solid var(--border-panel);
   margin-bottom: 14px;
-  padding: 10px 0;
+  padding: 12px 0;
 }
 .crypto-carry .chart-header {
   flex-wrap: wrap;
   gap: 8px;
 }
 .crypto-carry .leverage-metrics dd {
-  font-size: 1rem;
+  font-size: 1.02rem;
+}
+.carry-context-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.06);
+  border: 1px solid var(--border-panel);
+  font-size: 0.72rem;
+  color: var(--text-slate-400);
+}
+.carry-context-strip strong {
+  color: var(--text-contrast);
+  font-family: 'Roboto Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+.carry-corroboration-alert {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: var(--color-amber-400, #fbbf24);
+  font-size: 0.74rem;
+  font-weight: 500;
 }
 .positioning-toolbar {
   display: flex;
@@ -1366,6 +1707,33 @@
 .positioning-chart-body { height: 220px; }
 .positioning-chart-note { padding: 0 10px 8px; }
 .positioning-latest { margin-inline: 10px; }
+
+@media (max-width: 960px) {
+  .risk-subgrid,
+  .dat-mnav-grid,
+  .leverage-metrics-5col,
+  .leverage-metrics-4col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .risk-subgrid,
+  .dat-mnav-grid,
+  .leverage-metrics-5col,
+  .leverage-metrics-4col,
+  .leverage-metrics-3col,
+  .leverage-metrics-2col {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metric-info-tip,
+  .risk-meter-fill,
+  .depth-split-bid,
+  .depth-split-ask {
+    transition: none;
+  }
+}
 
 .chart-legend { display: flex; align-items: center; gap: 4px; font-size: 0.6rem; color: var(--text-slate-400); }
 .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }

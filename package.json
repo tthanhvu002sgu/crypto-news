@@ -24,7 +24,7 @@
     "test:options": "node --test src/services/optionsCalculations.test.js",
     "test:scoreboard": "node --test src/services/signalScoreboardService.test.js",
     "test:liquidation": "node --test src/services/liquidationEngine.test.js",
-    "test:leverage": "node --test src/services/leverageStressEngine.test.js src/services/leverageStressService.test.js src/services/binancePositioning.test.js src/services/marketFragility.test.js",
+    "test:leverage": "node --test src/services/leverageStressEngine.test.js src/services/leverageStressService.test.js src/services/binancePositioning.test.js src/services/marketFragility.test.js src/services/marketRiskModules.test.js",
     "test:funding": "node --test src/services/fundingBasisEngine.test.js",
     "test:correlation": "node --test src/services/correlationEngine.test.js",
     "test:forensics": "node --test src/services/moveForensicsEngine.test.js",

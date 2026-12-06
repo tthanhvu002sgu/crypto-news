@@ -14,6 +14,8 @@ import DataOriginBadge, { DataOriginLegend } from './DataOriginBadge';
 import CmeCotCard from './CmeCotCard';
 import CorrelationMatrixPanel from './CorrelationMatrixPanel';
 import StablecoinSupplyPanel from './StablecoinSupplyPanel';
+import { AdlStressPanel, OiBaseline90dPanel } from './BtcRiskPanels';
+import DatMnavPanel from './DatMnavPanel';
 import { formatEtfFlowM } from '../utils/etfFlows';
 
 const isPlausibleCpiYoY = (value) => {
@@ -52,8 +54,9 @@ export default function DashboardTab({
   const { isModuleHidden, getGroupOrder, MODULES_CONFIG } = useModuleVisibility();
   const [etfFlowTimeframe, setEtfFlowTimeframe] = useState('D');
 
+  const hasRiskCluster = !isModuleHidden('dash_leverage_stress') || !isModuleHidden('dash_adl_stress') || !isModuleHidden('dash_oi_baseline_90d');
   const hasSection1 = getGroupOrder('dash_sec1').some((id) => !isModuleHidden(id));
-  const hasSection2 = !isModuleHidden('dash_etf_holdings') || !isModuleHidden('dash_etf_flows') || !isModuleHidden('dash_cme_cot') || !isModuleHidden('dash_macro_valuator');
+  const hasSection2 = !isModuleHidden('dash_etf_holdings') || !isModuleHidden('dash_etf_flows') || !isModuleHidden('dash_cme_cot') || !isModuleHidden('dash_dat_mnav') || !isModuleHidden('dash_macro_valuator');
   const hasSection3 = (!isModuleHidden('dash_news') && data?.news && data.news.length > 0) || !isModuleHidden('dash_polymarket');
 
   // Helper to safely get macro values
@@ -72,20 +75,46 @@ export default function DashboardTab({
       {!isModuleHidden('dash_bias') && (
         <MarketBiasCard data={data} etfHistory={etfHistory} btcDisplay={btcDisplay} theme={theme} moduleId="dash_bias" />
       )}
-      {!isModuleHidden('dash_leverage_stress') && (
-        <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="dash_leverage_stress" />
-      )}
 
       {(() => {
         const visibleSectionIds = getGroupOrder('dash_sections').filter((secId) => {
+          if (secId === 'dash_risk_cluster') return hasRiskCluster;
           if (secId === 'dash_sec1') return hasSection1;
-          if (secId === 'dash_options_regime' || secId === 'dash_stablecoin_supply') return !isModuleHidden(secId);
+          if (secId === 'dash_options_regime') return !isModuleHidden(secId);
           if (secId === 'dash_sec2') return hasSection2;
           if (secId === 'dash_sec3') return hasSection3;
           return false;
         });
 
         return visibleSectionIds.map((secId) => {
+          if (secId === 'dash_risk_cluster') {
+            const visibleSubPair = getGroupOrder('dash_risk_subpair').filter((id) => !isModuleHidden(id));
+            return (
+              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Rủi Ro Đòn Bẩy & Độ Dễ Vỡ" className="dashboard-layout">
+                <div className="overview-section-header">
+                  <h2 className="overview-section-title">Rủi ro đòn bẩy &amp; Độ dễ vỡ phái sinh</h2>
+                  <span className="overview-section-desc">Theo dõi phình đòn bẩy đa sàn, độ mỏng sổ lệnh, áp lực ADL và ngữ cảnh OI 90 ngày</span>
+                </div>
+
+                {!isModuleHidden('dash_leverage_stress') && (
+                  <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="dash_leverage_stress" />
+                )}
+
+                {visibleSubPair.length > 0 && (
+                  <div className={`risk-subgrid ${visibleSubPair.length === 1 ? 'risk-subgrid-single' : ''}`}>
+                    {visibleSubPair.map((subId) => (
+                      <SortableModuleItem key={subId} groupKey="dash_risk_subpair" itemId={subId} isHorizontal label={MODULES_CONFIG[subId]?.label} style={{ minWidth: 0 }}>
+                        {subId === 'dash_adl_stress'
+                          ? <AdlStressPanel isActive={isActive} moduleId={subId} />
+                          : <OiBaseline90dPanel isActive={isActive} moduleId={subId} />}
+                      </SortableModuleItem>
+                    ))}
+                  </div>
+                )}
+              </SortableModuleItem>
+            );
+          }
+
           if (secId === 'dash_sec1') {
             return (
               <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Vĩ Mô & Thác Thanh Khoản" className="dashboard-layout">
@@ -191,6 +220,14 @@ export default function DashboardTab({
             </SortableModuleItem>
           );
         }
+        if (id === 'dash_stablecoin_supply') {
+          if (isModuleHidden('dash_stablecoin_supply')) return null;
+          return (
+            <SortableModuleItem key={id} groupKey="dash_sec1" itemId={id} label={MODULES_CONFIG[id]?.label}>
+              <StablecoinSupplyPanel isActive={isActive} moduleId="dash_stablecoin_supply" />
+            </SortableModuleItem>
+          );
+        }
         if (id === 'tab_cascade') {
           if (isModuleHidden('tab_cascade')) return null;
           return (
@@ -209,14 +246,6 @@ export default function DashboardTab({
         }
         return null;
                 })}
-              </SortableModuleItem>
-            );
-          }
-
-          if (secId === 'dash_stablecoin_supply') {
-            return (
-              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label={MODULES_CONFIG[secId]?.label}>
-                <StablecoinSupplyPanel isActive={isActive} moduleId={secId} />
               </SortableModuleItem>
             );
           }
@@ -435,6 +464,14 @@ export default function DashboardTab({
           return (
             <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label={MODULES_CONFIG[id]?.label}>
               <CmeCotCard cotData={data.cotData} etfHistory={etfHistory} isActive={isActive} theme={theme} moduleId="dash_cme_cot" />
+            </SortableModuleItem>
+          );
+        }
+        if (id === 'dash_dat_mnav') {
+          if (isModuleHidden('dash_dat_mnav')) return null;
+          return (
+            <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label={MODULES_CONFIG[id]?.label}>
+              <DatMnavPanel isActive={isActive} moduleId="dash_dat_mnav" />
             </SortableModuleItem>
           );
         }

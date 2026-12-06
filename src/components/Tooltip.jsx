@@ -118,6 +118,86 @@ export const METRIC_METADATA = {
     def: 'Chênh lệch khối lượng giữa tổng lệnh mua chờ (Bids) và bán chờ (Asks) tách riêng cho Futures OBI và Spot OBI. So sánh 2 mục giúp phát hiện Spot kê đỡ giá hoặc Futures kéo bid ảo.',
     formula: 'OBI = (ΣBidVol - ΣAskVol) / (ΣBidVol + ΣAskVol)'
   },
+  leverageStress: {
+    api: 'Binance, Bybit, OKX, Bitget, Hyperliquid (Public REST)',
+    def: 'Đo mức độ phình đòn bẩy toàn thị trường phái sinh BTC độc lập với hướng Bull/Bear. Khi phân vị OI 30D cao, tỷ lệ OI/Spot lớn và Funding lệch cực đoan, rủi ro thanh lý dây chuyền tăng vọt.',
+    formula: 'HEATED: Pctl ≥ 75% | OI/Spot ≥ 1.5× | Funding ≥ +0.025% / ≤ -0.015%'
+  },
+  oiPercentile30d: {
+    api: 'Multi-Exchange OI History (30D UTC Cohort)',
+    def: 'Xếp hạng tổng OI BTC hiện tại so với 30 ngày gần nhất trên đúng cùng nhóm sàn có đủ dữ liệu. Phân vị ≥ 75% báo hiệu đòn bẩy nóng; ≥ 90% là vùng dễ nổ biến động lớn.',
+    formula: 'Percentile = (Số ngày OI < hiện tại + 0.5 × bằng) / Số ngày chung × 100'
+  },
+  oiDrawdown30d: {
+    api: 'Multi-Exchange OI History (30D UTC Cohort)',
+    def: 'Mức sụt giảm OI hiện tại so với đỉnh 30 ngày. Drawdown sâu (20%–50%+) cho thấy thị trường vừa trải qua pha rũ bỏ đòn bẩy (deleveraging).',
+    formula: 'Drawdown = max(0, (1 - OI_now / OI_peak_30D) × 100%)'
+  },
+  oiWeightedFunding: {
+    api: '5-Exchange Funding Rates (Normalized to 8H)',
+    def: 'Phí funding trung bình gia quyền theo quy mô OI USD của từng sàn (quy đổi về kỳ 8 giờ). Phản ánh chi phí duy trì vị thế của dòng tiền lớn thay vì trung bình cộng đơn thuần.',
+    formula: 'Σ(Funding_8h_i × OI_USD_i) / Σ(OI_USD_i)'
+  },
+  oiToSpot: {
+    api: 'Multi-Exchange Perp OI / 24H Spot Volume',
+    def: 'So sánh quy mô hợp đồng mở phái sinh với thanh khoản giao ngay 24h trên cùng nhóm sàn. Tỷ lệ ≥ 1.5×–2.0× cho thấy phái sinh đang phình lớn hơn nền Spot, dễ trượt giá mạnh.',
+    formula: 'OI / Spot = Σ(Perp OI USD) / Σ(Spot Vol 24H USD)'
+  },
+  marketFragility: {
+    api: 'Perp Order Books (±2%) + 15m OI + Coinalyze Liquidations',
+    def: 'Đo độ mong manh sổ lệnh (Slippage-at-Risk) và dòng lệnh cưỡng bức (Forced Flow). Phân biệt 3 trạng thái: Dễ vỡ (đòn bẩy dày trên sổ lệnh mỏng), Đang Cascade (OI tụt + thanh lý bùng nổ), và Đã giảm đòn bẩy.',
+    formula: 'FRAGILE: Pctl ≥ 75% & OI/Depth(±2%) ≥ 100×'
+  },
+  depthBand2Pct: {
+    api: 'Binance, Bybit, OKX, Bitget Perp Order Books',
+    def: 'Tổng thanh khoản lệnh giới hạn Bid (đỡ giá) và Ask (chặn giá) nằm trong biên ±2% quanh giá trung bình. Chỉ tính các sàn trả về sổ lệnh đủ chạm biên ±2%.',
+    formula: 'Bid/Ask USD trong [Mid × 0.98, Mid × 1.02]'
+  },
+  oiToDepth: {
+    api: 'Matched-Venue Perp OI / ±2% Book Depth',
+    def: 'Tỷ số giữa tổng OI phái sinh và độ sâu sổ lệnh ±2% trên cùng nhóm sàn (proxy cho Slippage-at-Risk). Tỷ số ≥ 100× báo hiệu sổ lệnh quá mỏng so với lượng đòn bẩy đang treo.',
+    formula: 'Pressure = max(OI / BidDepth_2%, OI / AskDepth_2%)'
+  },
+  forcedFlow15m: {
+    api: 'Public 15m OI + Coinalyze 15m Liquidations',
+    def: 'Biến động OI theo BTC và khối lượng thanh lý đa sàn trong khung 15 phút đã đóng gần nhất. Giúp nhận biết thị trường đang giữa cú quét thanh lý hay đã hạ nhiệt.',
+    formula: 'CASCADING: ΔOI_15m ≤ -0.5% & Liq_15m ≥ $1M (≥ 2× TB 2 khung trước)'
+  },
+  adlStress: {
+    api: 'Multi-Exchange Perp Basis + 24H OI Delta',
+    def: 'Cảnh báo gián tiếp áp lực Auto-Deleveraging (ADL) — cơ chế sàn tự cắt vị thế có lãi khi sổ lệnh & quỹ bảo hiểm không gánh nổi lệnh thanh lý phá sản.',
+    formula: 'ADL_STRESS: Basis ≤ -1.0% đồng thời ΔOI 24h ≤ -10% trên cùng 1 sàn'
+  },
+  oiBaseline90d: {
+    api: 'Bybit & OKX 90D Daily OI History',
+    def: 'Đặt OI hiện tại vào bối cảnh trung hạn 90 ngày (1 quý) để tránh bị đánh lừa bởi vùng đỉnh/đáy cục bộ của khung 30 ngày.',
+    formula: 'Percentile & Drawdown trên ≥ 81/90 ngày UTC chung'
+  },
+  cryptoCarry: {
+    api: 'Deribit Dated Futures (60–120D) & FRED DGS3MO',
+    def: 'Đo lợi suất Cash-and-Carry (mua Spot/ETF, bán Futures có kỳ hạn) sau khi trừ lãi suất trái phiếu Mỹ 3 tháng. Khi Carry Spread nén xuống ≤ +1 điểm %, các quỹ phòng hộ có xu hướng tháo lệnh arbitrage và bán Spot ETF.',
+    formula: 'Carry Spread = ((Fut - Spot)/Spot × 365/DTE × 100%) - US_3M_Treasury'
+  },
+  stablecoinSupplyDelta: {
+    api: 'DefiLlama Stablecoins API (Circulating USD-Pegged)',
+    def: 'Biến động ròng vốn hóa stablecoin neo USD trong 30D và 90D, tách hoàn toàn khỏi biến động giá BTC. Cung co hẹp cho thấy thanh khoản đang rút thực sự khỏi hệ sinh thái crypto (hiệu ứng thắt chặt tiền tệ).',
+    formula: 'ΔSupply = Supply(t) - Supply(t - N ngày UTC)'
+  },
+  datMnav: {
+    api: 'CoinGecko Corporate Treasuries (MSTR, BMNR)',
+    def: 'Hệ số mNAV = Giá trị doanh nghiệp (EV) chia cho giá trị kho crypto nắm giữ. Khi mNAV > 1.0×, công ty có thể phát hành cổ phiếu mua thêm coin (vòng phản xạ tăng); khi mNAV nén về ~1.0×, động cơ mua tự động tắt.',
+    formula: 'mNAV = Enterprise Value / Crypto Treasury Value'
+  },
+  vpinToxicity: {
+    api: 'Binance Futures WebSocket (btcusdt@aggTrade)',
+    def: 'Volume-Synchronized Probability of Informed Trading (VPIN) đo xác suất dòng lệnh một chiều (toxic flow) theo các bucket cùng khối lượng. Khi VPIN ≥ 0.70, market maker dễ bị chọn lọc bất lợi và rút thanh khoản khỏi sổ lệnh.',
+    formula: 'VPIN = Σ|V_buy - V_sell| / (N × V_bucket) trên 50 bucket'
+  },
+  supplyOverhang: {
+    api: 'CoinGecko Market Supply & FDV',
+    def: 'Đo rủi ro pha loãng nguồn cung altcoin (Low Float / High FDV). Float thấp (≤ 35%) hoặc FDV/MC cao (≥ 3×) báo hiệu lượng token khóa chờ mở khóa lớn, tạo áp lực xả cấu trúc.',
+    formula: 'Float % = Circulating / Max Supply · Overhang cao khi Float ≤ 35% hoặc FDV/MC ≥ 3×'
+  },
   coinbasePremium: {
     api: 'Coinbase Exchange (BTC-USD) vs Binance Spot (BTCUSDT)',
     def: 'Chênh lệch giá Spot trên Coinbase (dòng tiền USD / tổ chức Mỹ) so với Binance. Premium dương kéo dài khi giá tăng cho thấy lực cầu Spot thực từ thị trường Mỹ.',
@@ -342,5 +422,15 @@ export default function Tooltip({ content, lastUpdated, children }) {
         document.body
       )}
     </div>
+  );
+}
+
+export function InfoTip({ metricKey, label = 'Giải thích chỉ số' }) {
+  const content = METRIC_METADATA[metricKey];
+  if (!content) return null;
+  return (
+    <Tooltip content={content}>
+      <button type="button" className="metric-info-tip" aria-label={label}>?</button>
+    </Tooltip>
   );
 }

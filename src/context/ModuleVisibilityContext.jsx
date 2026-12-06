@@ -9,14 +9,22 @@ const LAYOUT_API_ENDPOINT = '/api/layout';
 
 export const DEFAULT_MODULE_ORDERS = {
   sidebar: ['sidebar_derivatives', 'sidebar_macro', 'sidebar_onchain'],
-  dash_sections: ['dash_sec1', 'dash_stablecoin_supply', 'dash_options_regime', 'dash_sec2', 'dash_sec3'],
-  dash_sec1: ['dash_macro', 'dash_correlation_matrix', 'dash_calendar', 'tab_cascade'],
-  dash_sec2: ['dash_etf_pair', 'dash_cme_cot', 'dash_macro_valuator'],
+  dash_sections: [
+    'dash_risk_cluster',
+    'dash_sec1',
+    'dash_options_regime',
+    'dash_sec2',
+    'dash_sec3',
+  ],
+  dash_risk_subpair: ['dash_adl_stress', 'dash_oi_baseline_90d'],
+  dash_sec1: ['dash_macro', 'dash_stablecoin_supply', 'dash_correlation_matrix', 'dash_calendar', 'tab_cascade'],
+  dash_sec2: ['dash_etf_pair', 'dash_cme_cot', 'dash_dat_mnav', 'dash_macro_valuator'],
   dash_etf_pair: ['dash_etf_holdings', 'dash_etf_flows'],
   dash_sec3: ['dash_news', 'dash_polymarket'],
   hft_main: [
     'hft_capital_flow',
     'hft_cvd',
+    'hft_vpin',
     'hft_spot_pressure',
     'hft_ls_oi_pair',
     'hft_move_tracker',
@@ -28,10 +36,11 @@ export const DEFAULT_MODULE_ORDERS = {
   hft_ls_oi_pair: ['dash_ls_chart', 'dash_oi_chart'],
 };
 
-const HORIZONTAL_GROUPS = new Set(['dash_etf_pair', 'hft_ls_oi_pair']);
+const HORIZONTAL_GROUPS = new Set(['dash_etf_pair', 'dash_risk_subpair', 'hft_ls_oi_pair']);
 
 const MODULE_GROUP_ALIASES = {
   hft_heatmap: { groupKey: 'hft_main', itemId: 'hft_heatmap_whale_pair' },
+  dash_leverage_stress: { groupKey: 'dash_sections', itemId: 'dash_risk_cluster' },
 };
 
 function mergeOrdersWithDefaults(saved) {
@@ -39,8 +48,14 @@ function mergeOrdersWithDefaults(saved) {
   for (const [groupKey, defaultList] of Object.entries(DEFAULT_MODULE_ORDERS)) {
     const savedList = Array.isArray(saved?.[groupKey]) ? saved[groupKey] : [];
     const validSaved = savedList.filter((id) => defaultList.includes(id));
-    if (groupKey === 'dash_sections' && validSaved.includes('dash_sec1') && !validSaved.includes('dash_stablecoin_supply')) {
-      validSaved.splice(validSaved.indexOf('dash_sec1') + 1, 0, 'dash_stablecoin_supply');
+    if (groupKey === 'dash_sections' && !validSaved.includes('dash_risk_cluster')) {
+      validSaved.unshift('dash_risk_cluster');
+    }
+    if (groupKey === 'dash_sec1' && validSaved.includes('dash_macro') && !validSaved.includes('dash_stablecoin_supply')) {
+      validSaved.splice(validSaved.indexOf('dash_macro') + 1, 0, 'dash_stablecoin_supply');
+    }
+    if (groupKey === 'dash_sec2' && validSaved.includes('dash_cme_cot') && !validSaved.includes('dash_dat_mnav')) {
+      validSaved.splice(validSaved.indexOf('dash_cme_cot') + 1, 0, 'dash_dat_mnav');
     }
     const missing = defaultList.filter((id) => !validSaved.includes(id));
     merged[groupKey] = [...validSaved, ...missing];

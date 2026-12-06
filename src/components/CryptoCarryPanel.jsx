@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { InfoTip } from './Tooltip';
 import { summarizeCarryContext } from '../services/cryptoCarryEngine';
 import { CRYPTO_CARRY_REFRESH_MS, getCryptoCarry } from '../services/cryptoCarryService';
 
@@ -12,10 +13,11 @@ const usdPrice = new Intl.NumberFormat('en-US', {
 });
 const signed = (value) => value == null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)}`;
 const formatDate = (date) => utcDateFormat.format(new Date(`${date}T00:00:00Z`));
+const clampPct = (value) => Math.max(0, Math.min(100, value));
 
 const STATUSES = {
   BASIS_UNWIND_RISK: ['BASIS UNWIND RISK', 'text-amber'],
-  CARRY_ABOVE_THRESHOLD: ['CARRY TRÊN NGƯỠNG', ''],
+  CARRY_ABOVE_THRESHOLD: ['CARRY TRÊN NGƯỠNG', 'text-emerald'],
   INSUFFICIENT_DATA: ['THIẾU DỮ LIỆU', ''],
 };
 
@@ -42,43 +44,84 @@ export default function CryptoCarryPanel({ isActive, cot, etfHistory }) {
   const consistent = status === 'BASIS_UNWIND_RISK' && positioning?.net < 0 && positioning?.shortChange < 0 &&
     etf?.netFlowM < 0;
 
+  // Map carry spread (-4pp .. +12pp) to 0..100% bar; +1pp threshold sits at 31.25%
+  const carryMeterPct = carrySpreadPp != null ? clampPct(((carrySpreadPp + 4) / 16) * 100) : null;
+  const carryTone = carrySpreadPp == null ? '' : carrySpreadPp <= 1 ? 'tone-amber' : '';
+
   return (
     <section className="crypto-carry" aria-label="Crypto Carry và Basis Unwind">
       <div className="chart-header">
-        <h4 className="chart-title">Crypto Carry</h4>
+        <div className="panel-title-with-tip">
+          <h4 className="chart-title">Crypto Carry (Basis Trade vs. T-Bill 3M)</h4>
+          <InfoTip metricKey="cryptoCarry" label="Giải thích Crypto Carry" />
+        </div>
         <span className={`chart-badge font-mono ${tone}`} role="status">{snapshot ? label : 'ĐANG TẢI'}</span>
       </div>
-      <dl className="leverage-metrics">
+
+      <dl className="leverage-metrics leverage-metrics-3col">
         <div>
-          <dt>Basis BTC futures quy năm</dt>
+          <dt><span>Basis BTC futures quy năm</span></dt>
           <dd>{basis ? `${signed(basis.basisPct)}%` : '—'}</dd>
-          <small>{basis ? `Deribit ${basis.instrument} · ${basis.dte.toFixed(1)} ngày` : 'Deribit · BTC/USD có kỳ hạn'}</small>
+          {basis && (
+            <div className="risk-meter">
+              <div className="risk-meter-fill tone-cyan" style={{ width: `${clampPct((basis.basisPct / 20) * 100)}%` }} />
+            </div>
+          )}
+          <small>{basis ? `Deribit ${basis.instrument} · ${basis.dte.toFixed(1)} ngày` : 'Deribit · BTC/USD 60–120D'}</small>
         </div>
         <div>
-          <dt>Treasury Mỹ 3 tháng</dt>
+          <dt><span>Treasury Mỹ 3 tháng</span></dt>
           <dd>{treasury ? `${treasury.rate.toFixed(2)}%` : '—'}</dd>
+          {treasury && (
+            <div className="risk-meter">
+              <div className="risk-meter-fill tone-slate" style={{ width: `${clampPct((treasury.rate / 10) * 100)}%` }} />
+            </div>
+          )}
           <small>{treasury ? `FRED · ${formatDate(treasury.date)}` : 'FRED · DGS3MO'}</small>
         </div>
         <div>
-          <dt>Carry sau lãi suất Treasury</dt>
-          <dd>{carrySpreadPp == null ? '—' : `${signed(carrySpreadPp)} điểm %`}</dd>
+          <dt><span>Carry sau lãi suất Treasury</span></dt>
+          <dd className={carrySpreadPp != null && carrySpreadPp <= 1 ? 'text-amber' : carrySpreadPp > 1 ? 'text-emerald' : undefined}>
+            {carrySpreadPp == null ? '—' : `${signed(carrySpreadPp)} điểm %`}
+          </dd>
+          {carryMeterPct !== null && (
+            <div className="risk-meter" title="Ngưỡng theo dõi tháo basis: ≤ +1 điểm %">
+              <div className={`risk-meter-fill ${carryTone}`} style={{ width: `${carryMeterPct}%` }} />
+              <span className="risk-meter-tick" style={{ left: '31.25%' }} />
+            </div>
+          )}
           <small>Ngưỡng theo dõi ≤ +1 điểm %</small>
         </div>
       </dl>
-      <p className="leverage-note">
-        {positioning ? `COT ${formatDate(positioning.date)} · Leveraged Funds ròng ${wholeNumber.format(positioning.net)} hợp đồng` : 'COT gần nhất chưa đủ dữ liệu'}
-        {positioning?.shortChange != null && ` · Δ short gộp tuần ${positioning.shortChange > 0 ? '+' : ''}${wholeNumber.format(positioning.shortChange)}`}
-        {' · '}
-        {etf ? `ETF ròng 5 phiên ${signed(etf.netFlowM)} triệu USD đến ${formatDate(etf.date)}` : 'ETF ròng 5 phiên chưa đủ dữ liệu'}
-      </p>
-      {consistent && <p className="leverage-note">Carry thấp, short gộp CME giảm và ETF rút ròng cùng ủng hộ giả thuyết tháo basis trade.</p>}
+
+      <div className="carry-context-strip">
+        <span>
+          CME Leveraged Funds:{' '}
+          <strong>{positioning ? `${wholeNumber.format(positioning.net)} hđ` : '—'}</strong>
+          {positioning?.shortChange != null && (
+            <> · Δ short tuần <strong className={positioning.shortChange < 0 ? 'text-amber' : undefined}>{positioning.shortChange > 0 ? '+' : ''}{wholeNumber.format(positioning.shortChange)}</strong></>
+          )}
+        </span>
+        <span>
+          Spot ETF 5 phiên:{' '}
+          <strong className={etf?.netFlowM < 0 ? 'text-rose' : etf?.netFlowM > 0 ? 'text-emerald' : undefined}>
+            {etf ? `${signed(etf.netFlowM)}M USD` : '—'}
+          </strong>
+          {etf && ` (đến ${formatDate(etf.date)})`}
+        </span>
+      </div>
+
+      {consistent && (
+        <p className="carry-corroboration-alert">
+          Carry thấp, short gộp CME giảm và ETF rút ròng cùng củng cố giả thuyết tháo basis trade cơ học.
+        </p>
+      )}
+
       <details className="leverage-method">
         <summary>Nguồn và cách tính Crypto Carry</summary>
         <p>
-          Basis dùng giá giữa bid/ask và chỉ số BTC/USD từ cùng snapshot Deribit. Chọn kỳ hạn gần 90 ngày nhất
-          trong dải 60–120 ngày có spread bid/ask tối đa 0,5%. Quy năm bằng chênh lệch futures/spot nhân
-          365 chia số ngày còn lại, sau đó trừ DGS3MO. Đây là carry gộp trước phí. Deribit là nguồn tham chiếu
-          cho thẻ CME COT. Ngưỡng cảnh báo chưa được backtest và COT/ETF chỉ cung cấp bằng chứng gián tiếp.
+          Basis dùng giá giữa bid/ask và chỉ số BTC/USD từ cùng snapshot Deribit (chọn kỳ hạn gần 90 ngày nhất trong dải 60–120 ngày, spread ≤ 0,5%),
+          quy năm và trừ DGS3MO. Đây là carry gộp trước phí; ngưỡng cảnh báo chưa được backtest và COT/ETF chỉ là bằng chứng gián tiếp.
         </p>
         {basis && (
           <p>

@@ -9,6 +9,9 @@ export const MODULES_CONFIG = {
   tab_overview: { id: 'tab_overview', label: 'Tab Overview & Regime', category: 'Overview & Regime' },
   dash_bias: { id: 'dash_bias', label: 'Market Bias Engine (Công Thức Bias Total)', category: 'Overview & Regime' },
   dash_leverage_stress: { id: 'dash_leverage_stress', label: 'Leverage Stress & Deleveraging Radar', category: 'Overview & Regime' },
+  dash_adl_stress: { id: 'dash_adl_stress', label: 'ADL Stress Radar', category: 'Overview & Regime' },
+  dash_oi_baseline_90d: { id: 'dash_oi_baseline_90d', label: 'BTC Open Interest Baseline 90D', category: 'Overview & Regime' },
+  dash_dat_mnav: { id: 'dash_dat_mnav', label: 'DAT mNAV Reflexivity', category: 'Overview & Regime' },
   dash_signal_scoreboard: { id: 'dash_signal_scoreboard', label: 'Signal Scoreboard (Kiểm Chứng Edge & Backtest Tự Động)', category: 'Overview & Regime' },
   dash_macro: { id: 'dash_macro', label: 'Macro Pulse (DXY, VIX, 10Y, S&P 500)', category: 'Overview & Regime' },
   dash_stablecoin_supply: { id: 'dash_stablecoin_supply', label: 'Stablecoin Supply Delta', category: 'Overview & Regime' },
@@ -31,6 +34,7 @@ export const MODULES_CONFIG = {
   hft_spot_pressure: { id: 'hft_spot_pressure', label: 'Spot Buying Pressure (Coinbase Premium & Multi-Exchange CVD)', category: 'Order Flow' },
   hft_capital_flow: { id: 'hft_capital_flow', label: 'Capital Flow In / Out (24H)', category: 'Order Flow' },
   hft_cvd: { id: 'hft_cvd', label: 'CVD & Order Flow (Spot vs Futures)', category: 'Order Flow' },
+  hft_vpin: { id: 'hft_vpin', label: 'VPIN · Order Flow Toxicity', category: 'Order Flow' },
   dash_ls_chart: { id: 'dash_ls_chart', label: 'Long/Short Ratio (Binance)', category: 'Order Flow' },
   dash_oi_chart: { id: 'dash_oi_chart', label: 'Open Interest (Binance, BTC)', category: 'Order Flow' },
   hft_move_tracker: { id: 'hft_move_tracker', label: 'Move Tracker (Futures + Spot)', category: 'Order Flow' },
@@ -42,6 +46,9 @@ export const MODULES_CONFIG = {
   hft_obi: { id: 'hft_obi', label: 'Order Book Imbalance', category: 'Order Flow' },
   hft_liquidations: { id: 'hft_liquidations', label: 'Live Liquidations & Whale Trades (btcusdt@forceOrder)', category: 'Order Flow' },
   hft_whale_trades: { id: 'hft_whale_trades', label: 'Live Whale Trades', category: 'Order Flow' },
+
+  // 3. Scanner
+  scanner_supply_overhang: { id: 'scanner_supply_overhang', label: 'Altcoin Supply Overhang', category: 'Scanner' },
 
   // 4. AI Decision Lab
   tab_ailab: { id: 'tab_ailab', label: 'Tab AI Decision Lab', category: 'AI Decision Lab' },
