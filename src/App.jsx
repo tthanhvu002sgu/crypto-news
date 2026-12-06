@@ -16,6 +16,8 @@ import staticFlowHistory from './data/etfFlowHistoryStatic.json';
 import { updateBrowserChromeImmediate } from './utils/browserChrome';
 import { CACHE_TTL, SYNC_INTERVAL } from './config/syncConfig';
 import { processCotData } from './services/cotEngine';
+import { getLeverageStress, getMarketFragilityInputs, getMarketFragilityLiquidations, LEVERAGE_REFRESH_MS } from './services/leverageStressService';
+import { buildMarketFragility } from './services/marketFragilityEngine';
 import {
   RefreshCw, BarChart2, BookOpen, Layers,
   Terminal, HelpCircle, Zap, Crosshair, Moon, Sun, Settings, X, Sparkles, EyeOff,
@@ -43,7 +45,6 @@ import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement,
   LineElement, Title, Tooltip as ChartTooltip, Legend, Filler, BarElement,
 } from 'chart.js';
-import { Line, Bar } from 'react-chartjs-2';
 import { motion } from 'framer-motion';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, ChartTooltip, Legend, Filler, BarElement);
@@ -569,6 +570,24 @@ function AppContent() {
     const hash = window.location.hash.slice(1);
     return normalizeTabId(hash);
   });
+  const [leverageStress, setLeverageStress] = useState(undefined);
+  const leverageVisible = (activeTab === 'overview' && !isModuleHidden('dash_leverage_stress')) ||
+    (activeTab === 'orderflow' && !isModuleHidden('hft_leverage_stress'));
+
+  useEffect(() => {
+    if (!leverageVisible) return;
+    let cancelled = false;
+    const refresh = async (force = false) => {
+      const snapshot = await getLeverageStress(force);
+      if (!cancelled) setLeverageStress(snapshot);
+    };
+    refresh();
+    const timer = window.setInterval(() => refresh(true), LEVERAGE_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [leverageVisible]);
 
   const [aiSummary, setAiSummary] = useState('');
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -651,6 +670,45 @@ function AppContent() {
       return { fred: '', alphaVantage: '', coinalyze: '', gemini: '', openrouter: '', googleSheetsWebhook: '' };
     }
   });
+  const coinalyzeKey = apiKeys.coinalyze;
+  const [fragilityInputs, setFragilityInputs] = useState(null);
+  const [fragilityLiquidations, setFragilityLiquidations] = useState(null);
+  useEffect(() => {
+    if (!leverageVisible) return;
+    let cancelled = false;
+    const refresh = async () => {
+      const inputs = await getMarketFragilityInputs();
+      if (!cancelled) setFragilityInputs(inputs);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, LEVERAGE_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [leverageVisible]);
+  useEffect(() => {
+    if (!leverageVisible) return;
+    let cancelled = false;
+    const refresh = async () => {
+      const liquidation = await getMarketFragilityLiquidations(coinalyzeKey);
+      if (!cancelled) setFragilityLiquidations({ liquidation, key: coinalyzeKey });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, LEVERAGE_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [coinalyzeKey, leverageVisible]);
+  const marketFragility = useMemo(() => {
+    if (!fragilityInputs) return null;
+    const liquidation = fragilityLiquidations?.key === coinalyzeKey ? fragilityLiquidations?.liquidation : null;
+    return buildMarketFragility({
+      ...fragilityInputs, snapshot: leverageStress, liquidation,
+      now: Math.max(fragilityInputs.now, leverageStress?.timestamp ?? 0),
+    });
+  }, [fragilityInputs, fragilityLiquidations, coinalyzeKey, leverageStress]);
   const [showSettings, setShowSettings] = useState(false);
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
   const [isExportingMd, setIsExportingMd] = useState(false);
@@ -1178,44 +1236,6 @@ function AppContent() {
 
 
   // ── Derived chart data ──────────────────────────────────────────────────────
-  const lsChartData = useMemo(() => ({
-    labels: data.lsHistory.map(r => new Date(r.timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })),
-    datasets: [
-      {
-        label: 'L/S Ratio',
-        data: data.lsHistory.map(r => parseFloat(r.longShortRatio)),
-        borderColor: theme === 'light' ? '#047857' : '#10b981',
-        backgroundColor: theme === 'light' ? 'rgba(4, 120, 87, 0.05)' : 'rgba(16,185,129,0.05)',
-        borderWidth: 1.5,
-        fill: true,
-        tension: 0.3,
-        pointRadius: 0,
-        pointHoverRadius: 4,
-      },
-    ],
-  }), [data.lsHistory, theme]);
-
-  const oiChartData = useMemo(() => ({
-    labels: data.oiHistory.map(r => new Date(r.timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })),
-    datasets: [{
-      label: 'OI (BTC)',
-      data: data.oiHistory.map(r => parseFloat(r.sumOpenInterest).toFixed(0)),
-      backgroundColor: (ctx) => {
-        const i = ctx.dataIndex;
-        if (i === 0) return theme === 'light' ? '#047857' : '#10b981';
-        const prev = parseFloat(ctx.dataset.data[i - 1]);
-        const curr = parseFloat(ctx.dataset.data[i]);
-        if (curr >= prev) {
-          return theme === 'light' ? 'rgba(4, 120, 87, 0.8)' : 'rgba(16,185,129,0.7)';
-        } else {
-          return theme === 'light' ? 'rgba(190, 18, 60, 0.8)' : 'rgba(244,63,94,0.7)';
-        }
-      },
-      borderRadius: 2,
-      borderSkipped: false,
-    }],
-  }), [data.oiHistory, theme]);
-
   const currentLS = data.lsHistory[data.lsHistory.length - 1];
   // Use live WebSocket funding rate if available, fallback to REST
   const fund = liveFunding ?? data.fundingRate;
@@ -2110,6 +2130,9 @@ function AppContent() {
             <div style={{ display: activeTab === 'overview' ? 'block' : 'none' }}>
               <DashboardTab
                 data={data}
+                isActive={activeTab === 'overview'}
+                leverageStress={leverageStress}
+                marketFragility={marketFragility}
                 theme={theme}
                 newsSliderRef={newsSliderRef}
                 etfHoldings={etfHoldings}
@@ -2149,7 +2172,7 @@ function AppContent() {
                 liveChange={liveChange} liveHigh={liveHigh} liveLow={liveLow}
                 liveMarkPrice={liveMarkPrice} liveIndexPrice={liveIndexPrice} liveBasisPct={liveBasisPct}
                 liveVolume={liveVolume} liveEthPrice={liveEthPrice} liveSolPrice={liveSolPrice}
-                currentLS={currentLS} lsChartData={lsChartData} oiChartData={oiChartData} getChartOpts={getChartOpts}
+                leverageStress={leverageStress} marketFragility={marketFragility} getChartOpts={getChartOpts}
                 apiKeys={apiKeys}
                 onOpenSettings={() => setShowSettings(true)}
               />

@@ -293,7 +293,7 @@ export function selectBtcPerpMarketsForLiquidation(futureMarkets, exchanges = []
  * @param {Array<{ symbol: string, exchangeName: string }>} [marketMetaList=[]]
  * @returns {{ history: Array<Object>, exchanges: Array<string> }}
  */
-export function parseMultiExchangeCoinalyzeLiquidations(payload, marketMetaList = []) {
+export function parseMultiExchangeCoinalyzeLiquidations(payload, marketMetaList = [], { requireExplicitVolumes = false } = {}) {
   if (!Array.isArray(payload) || payload.length === 0) {
     return { history: [], exchanges: [] };
   }
@@ -307,10 +307,12 @@ export function parseMultiExchangeCoinalyzeLiquidations(payload, marketMetaList 
 
   const byTimestamp = new Map();
   const exchangeTotals = new Map();
+  const reported = new Set();
 
   for (const entry of payload) {
     if (!entry || !entry.symbol) continue;
     const sym = String(entry.symbol);
+    if (requireExplicitVolumes && !exchangeBySymbol.has(sym)) continue;
     const exchangeName = exchangeBySymbol.get(sym) || (sym.includes('.') ? sym.split('.').pop() : sym);
     const rawHistory = Array.isArray(entry.history) ? entry.history : [];
     if (rawHistory.length === 0) continue;
@@ -318,6 +320,13 @@ export function parseMultiExchangeCoinalyzeLiquidations(payload, marketMetaList 
     for (const pt of rawHistory) {
       if (!pt || !Number.isFinite(Number(pt.t))) continue;
       const timestamp = Number(pt.t) * 1000;
+      if (requireExplicitVolumes) {
+        const isReported = (value) => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
+          Number.isFinite(Number(value)) && Number(value) >= 0;
+        const key = `${sym}:${timestamp}`;
+        if (timestamp <= 0 || !isReported(pt.l) || !isReported(pt.s) || reported.has(key)) continue;
+        reported.add(key);
+      }
       const longUsd = Math.max(0, Number(pt.l) || 0);
       const shortUsd = Math.max(0, Number(pt.s) || 0);
       const totalUsd = longUsd + shortUsd;

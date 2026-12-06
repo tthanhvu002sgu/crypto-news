@@ -1,12 +1,26 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import treasury3m from './api/treasury-3m.js'
+
+const mountTreasuryRoute = ({ middlewares }) => {
+  middlewares.use('/api/treasury-3m', treasury3m)
+}
 
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.VERCEL ? "/" : "/crypto-news/",
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'treasury-3m',
+    configureServer: mountTreasuryRoute,
+    configurePreviewServer: mountTreasuryRoute,
+  }],
   server: {
     proxy: {
+      '/api-okx-oi': {
+        target: 'https://www.okx.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api-okx-oi/, '/api/v5/rubik/stat/contracts/open-interest-history')
+      },
       '/api-fred': {
         target: 'https://api.stlouisfed.org',
         changeOrigin: true,

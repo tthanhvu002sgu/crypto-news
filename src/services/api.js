@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { fetchStablecoinSupplyHistory } from './stablecoinSupply.js';
 import staticFlowHistory from '../data/etfFlowHistoryStatic.json' with { type: 'json' };
 import { fetchCached } from '../utils/cache.js';
 import {
@@ -37,6 +38,7 @@ import {
   parseMultiExchangeCoinalyzeLiquidations,
   summarizeHistoricalLiquidations,
 } from './liquidationEngine.js';
+import { measureDepthBand } from './marketFragilityEngine.js';
 
 const isLocal = typeof window !== 'undefined' && 
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
@@ -511,6 +513,7 @@ export const getLongShortRatio = async (symbol = 'BTCUSDT', period = '1h', limit
   try {
     const res = await axios.get('https://fapi.binance.com/futures/data/globalLongShortAccountRatio', {
       params: { symbol, period, limit },
+      timeout: 6000,
     });
     return res.data; // array sorted oldest→newest
   } catch (e) {
@@ -550,6 +553,7 @@ export const getOIHistory = async (symbol = 'BTCUSDT', period = '1h', limit = 24
   try {
     const res = await axios.get('https://fapi.binance.com/futures/data/openInterestHist', {
       params: { symbol, period, limit },
+      timeout: 6000,
     });
     return res.data;
   } catch (e) {
@@ -586,9 +590,9 @@ export const getGlobalCryptoData = async () => {
 /** Fetches historical BTC 1d klines & DefiLlama stablecoin supply to calculate real-time SSR Oscillator (Z-Score) */
 export const getSsrMovingAverageData = async () => {
   try {
-    const [btcRes, stableRes] = await Promise.all([
+    const [btcRes, stableRows] = await Promise.all([
       axios.get('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=200'),
-      axios.get('https://stablecoins.llama.fi/stablecoincharts/all')
+      fetchStablecoinSupplyHistory()
     ]);
 
     const btcPrices = (btcRes.data || []).map(k => ({
@@ -596,7 +600,7 @@ export const getSsrMovingAverageData = async () => {
       price: parseFloat(k[4])
     }));
 
-    const stableData = (stableRes.data || []).map(d => ({
+    const stableData = stableRows.map(d => ({
       timestamp: parseInt(d.date) * 1000,
       totalCap: d.totalCirculating ? d.totalCirculating.peggedUSD : 0
     }));
@@ -1104,22 +1108,26 @@ const getOKXContractSize = (symbol) => {
 
 const binanceBookParser = (data) => ({
   bids: data?.bids || [],
-  asks: data?.asks || []
+  asks: data?.asks || [],
+  timestamp: data?.T ?? data?.E,
 });
 
 const bybitBookParser = (data) => ({
   bids: data?.result?.b || [],
-  asks: data?.result?.a || []
+  asks: data?.result?.a || [],
+  timestamp: data?.result?.cts ?? data?.result?.ts,
 });
 
 const okxBookParser = (data) => ({
   bids: data?.data?.[0]?.bids || [],
-  asks: data?.data?.[0]?.asks || []
+  asks: data?.data?.[0]?.asks || [],
+  timestamp: data?.data?.[0]?.ts,
 });
 
 const bitgetBookParser = (data) => ({
   bids: data?.data?.bids || [],
-  asks: data?.data?.asks || []
+  asks: data?.data?.asks || [],
+  timestamp: data?.data?.ts,
 });
 
 const fetchOrderBookSource = async (name, url, parser) => {
@@ -1239,6 +1247,22 @@ async function fetchAggregatedOrderBookOBI({ market = 'futures', symbol = 'BTCUS
 export const getOrderBookDepth = async (symbol = 'BTCUSDT', limit = 100) => (
   fetchAggregatedOrderBookOBI({ market: 'futures', symbol, limit })
 );
+
+/** Maximum available unmerged BTC perpetual book, measured around each venue's mid. */
+export async function getBtcPerpDepthBands() {
+  const sources = [
+    ['Binance', 'https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000', binanceBookParser, 1],
+    ['Bybit', 'https://api.bybit.com/v5/market/orderbook?category=linear&symbol=BTCUSDT&limit=500', bybitBookParser, 1],
+    ['OKX', 'https://www.okx.com/api/v5/market/books-full?instId=BTC-USDT-SWAP&sz=5000', okxBookParser, getOKXContractSize('BTCUSDT')],
+    ['Bitget', 'https://api.bitget.com/api/v2/mix/market/merge-depth?symbol=BTCUSDT&productType=usdt-futures&limit=max&precision=scale0', bitgetBookParser, 1],
+  ];
+  const entries = await Promise.all(sources.map(async ([code, url, parser, btcPerUnit]) => {
+    const book = await fetchOrderBookSource(code, url, parser);
+    const depth = measureDepthBand({ ...book, btcPerUnit });
+    return [code, depth ? { ...depth, timestamp: Number(book.timestamp) } : null];
+  }));
+  return Object.fromEntries(entries);
+}
 
 /**
  * Lấy order book từ Spot của top 5 sàn (Binance, Bybit, OKX, Bitget, Coinbase).
@@ -1680,6 +1704,17 @@ export const getFredCSVMetric = async (seriesId, units = 'lin') => {
   }
   return null;
 };
+
+/** Server-side dated public FRED observation for features that validate source freshness. */
+export async function getFredCsvObservation(seriesId) {
+  const url = `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${encodeURIComponent(seriesId)}`;
+  const recentFrom = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
+  const { data } = await axios.get(url, {
+    params: { cosd: recentFrom }, headers: { 'User-Agent': 'crypto-news/1.0' }, timeout: 6000,
+  });
+  if (typeof data !== 'string' || data.split(/\r?\n/, 1)[0].trim().split(',').at(-1) !== seriesId) return null;
+  return parseFredCSVSeries(data).findLast(({ value }) => value !== null) ?? null;
+}
 
 // ─── YAHOO FINANCE STOCK/INDEX QUOTE ──────────────────────────────────────────
 export const getYahooStockQuote = async (ticker) => {
@@ -2823,12 +2858,14 @@ async function getCoinalyzeBtcPerpMarkets(apiKey) {
  * @param {string} [opts.interval='1hour']
  * @param {number} [opts.lookbackDays=30]
  * @param {boolean} [opts.force=false]
+ * @param {string[]} [opts.matchedVenues] Restrict to USDT perps and explicitly reported liquidation buckets.
  */
 export const getCoinalyzeLiquidationHistory = async ({
   apiKey,
   interval = '1hour',
   lookbackDays = 30,
   force = false,
+  matchedVenues,
 } = {}) => {
   const key = (
     apiKey ||
@@ -2839,8 +2876,12 @@ export const getCoinalyzeLiquidationHistory = async ({
   if (!key) {
     return { ok: false, reason: 'MISSING_API_KEY', exchanges: [], history: [], summary: null };
   }
+  if (matchedVenues && typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) {
+    return { ok: false, reason: 'PROXY_UNAVAILABLE', exchanges: [], history: [], summary: null };
+  }
 
-  const cacheKey = `coinalyze_liq_multi_v2_${interval}_${lookbackDays}d`;
+  const coverageKey = matchedVenues ? [...matchedVenues].sort().join('_') : 'all';
+  const cacheKey = `coinalyze_liq_multi_v3_${interval}_${lookbackDays}d_${coverageKey}`;
 
   try {
     return await fetchCached(
@@ -2848,8 +2889,22 @@ export const getCoinalyzeLiquidationHistory = async ({
       async () => {
         let markets;
         try {
-          markets = await getCoinalyzeBtcPerpMarkets(key);
+          markets = await getCoinalyzeBtcPerpMarkets(key) ?? [];
         } catch {
+          markets = [{ symbol: 'BTCUSDT_PERP.A', exchangeName: 'Binance', quoteAsset: 'USDT' }];
+        }
+        if (matchedVenues) {
+          const exactMarkets = new Map();
+          for (const market of markets) {
+            const name = market.exchangeName.toLowerCase().replace(/ (futures|derivatives)$/, '');
+            const venue = matchedVenues.find((code) => code.toLowerCase() === (name === 'okex' ? 'okx' : name));
+            if (venue && market.quoteAsset === 'USDT' && !exactMarkets.has(venue)) {
+              exactMarkets.set(venue, { ...market, exchangeName: venue });
+            }
+          }
+          markets = [...exactMarkets.values()];
+          if (markets.length < 2) return { ok: false, reason: 'INSUFFICIENT_MARKETS', exchanges: [], history: [], summary: null };
+        } else if (!markets.length) {
           markets = [{ symbol: 'BTCUSDT_PERP.A', exchangeName: 'Binance', quoteAsset: 'USDT' }];
         }
 
@@ -2870,7 +2925,7 @@ export const getCoinalyzeLiquidationHistory = async ({
           timeout: 15000,
         });
 
-        const parsed = parseMultiExchangeCoinalyzeLiquidations(res.data, markets);
+        const parsed = parseMultiExchangeCoinalyzeLiquidations(res.data, markets, { requireExplicitVolumes: Boolean(matchedVenues) });
         const summary = summarizeHistoricalLiquidations(parsed.history, to * 1000);
 
         return {
@@ -2882,10 +2937,11 @@ export const getCoinalyzeLiquidationHistory = async ({
           fetchedAt: Date.now(),
         };
       },
-      10 * 60 * 1000, // 10 mins cache TTL (Coinalyze free limit: 40 req/min)
+      matchedVenues ? 90_000 : 10 * 60 * 1000,
       null,
       null,
-      force
+      force,
+      matchedVenues ? 2 * 60_000 : undefined
     );
   } catch (err) {
     const status = err?.response?.status;

@@ -8,6 +8,8 @@ import DataOriginBadge, { DataOriginLegend } from './DataOriginBadge';
 import AdvancedChart from './AdvancedChart';
 import CapitalFlowPanel from './CapitalFlowPanel';
 import MultiExchangeFundingPanel from './MultiExchangeFundingPanel';
+import LeverageStressPanel from './LeverageStressPanel';
+import BinancePositioningCharts from './BinancePositioningCharts';
 import SpotPressurePanel from './SpotPressurePanel';
 import VolumeConfirmation from './VolumeConfirmation';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
@@ -2211,6 +2213,7 @@ const MemoOrderBookPanel = React.memo(OrderBookPanel);
 const MemoAdvancedChartWrapper = React.memo(AdvancedChartWrapper);
 const MemoWhaleTradesPanel = React.memo(WhaleTradesPanel);
 const MemoMultiExchangeFundingPanel = React.memo(MultiExchangeFundingPanel);
+const MemoBinancePositioningCharts = React.memo(BinancePositioningCharts);
 const MemoSpotPressurePanel = React.memo(SpotPressurePanel);
 const MemoMoveTrackerPanel = React.memo(MoveTrackerPanel);
 
@@ -2221,7 +2224,7 @@ export default function HftRadarTab({
   cvdHistory24hSpot, cvdHistory7dSpot, cvdHistory30dSpot,
   cvdStatus, livePrice, whaleTrades, liquidations, liqStats5m, liqStats1h, theme, volNodes,
   data, liveVolume, fundingRate, liveChange, liveBasisPct,
-  currentLS, lsChartData, oiChartData, getChartOpts,
+  leverageStress, marketFragility, getChartOpts,
   apiKeys, onOpenSettings,
 }) {
   const { isModuleHidden, getGroupOrder, MODULES_CONFIG } = useModuleVisibility();
@@ -2327,6 +2330,10 @@ export default function HftRadarTab({
         </span>
       </div>
 
+      {!isModuleHidden('hft_leverage_stress') && (
+        <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="hft_leverage_stress" />
+      )}
+
       <div className="hft-grid">
         {getGroupOrder('hft_main').map((id) => {
           if (id === 'hft_capital_flow') {
@@ -2396,69 +2403,9 @@ export default function HftRadarTab({
             if (isModuleHidden('dash_ls_chart') && isModuleHidden('dash_oi_chart')) return null;
             return (
               <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Cụm Long/Short Ratio & Open Interest" style={{ gridColumn: '1 / -1', minWidth: 0 }}>
-                <div className="charts-row" style={{ margin: '4px 0', gridTemplateColumns: (!isModuleHidden('dash_ls_chart') && !isModuleHidden('dash_oi_chart')) ? '1fr 1fr' : '1fr' }}>
-                  {getGroupOrder('hft_ls_oi_pair').map((pairId) => {
-                    if (pairId === 'dash_ls_chart') {
-                      if (isModuleHidden('dash_ls_chart')) return null;
-                      return (
-                        <SortableModuleItem key={pairId} groupKey="hft_ls_oi_pair" itemId={pairId} isHorizontal label={MODULES_CONFIG[pairId]?.label} style={{ minWidth: 0 }}>
-                          <div className="glass-panel chart-panel">
-                            <div className="chart-header">
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                <h3 className="chart-title font-mono text-emerald">
-                                  <span className="dot dot-emerald" /> LONG/SHORT RATIO — 24H
-                                </h3>
-                                <DataOriginBadge origin="history" label="LỊCH SỬ 24H" compact />
-                              </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span className="chart-badge font-mono">
-                                  {currentLS ? parseFloat(currentLS.longShortRatio).toFixed(3) : '---'}
-                                </span>
-                                <ModuleMenu moduleId="dash_ls_chart" />
-                              </div>
-                            </div>
-                            <div className="chart-body" style={{ height: '220px' }}>
-                              {data?.lsHistory?.length > 0 && lsChartData
-                                ? <Line data={lsChartData} options={getChartOpts ? getChartOpts(theme) : {}} />
-                                : <div className="chart-empty font-mono">Đang tải biểu đồ...</div>
-                              }
-                            </div>
-                          </div>
-                        </SortableModuleItem>
-                      );
-                    }
-                    if (pairId === 'dash_oi_chart') {
-                      if (isModuleHidden('dash_oi_chart')) return null;
-                      return (
-                        <SortableModuleItem key={pairId} groupKey="hft_ls_oi_pair" itemId={pairId} isHorizontal label={MODULES_CONFIG[pairId]?.label} style={{ minWidth: 0 }}>
-                          <div className="glass-panel chart-panel">
-                            <div className="chart-header">
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                <h3 className="chart-title font-mono text-amber">
-                                  <span className="dot dot-amber" /> OPEN INTEREST — 24H (BTC)
-                                </h3>
-                                <DataOriginBadge origin="history" label="LỊCH SỬ 24H" compact />
-                              </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span className="chart-badge font-mono">
-                                  {data?.openInterest ? `${(data.openInterest / 1000).toFixed(1)}K BTC` : '---'}
-                                </span>
-                                <ModuleMenu moduleId="dash_oi_chart" />
-                              </div>
-                            </div>
-                            <div className="chart-body" style={{ height: '220px' }}>
-                              {data?.oiHistory?.length > 0 && oiChartData
-                                ? <Bar data={oiChartData} options={getChartOpts ? getChartOpts(theme) : {}} />
-                                : <div className="chart-empty font-mono">Đang tải biểu đồ...</div>
-                              }
-                            </div>
-                          </div>
-                        </SortableModuleItem>
-                      );
-                    }
-                    return null;
-                  })}
-                </div>
+                <MemoBinancePositioningCharts
+                  isActive={isActive} theme={theme} getChartOpts={getChartOpts} openInterest={data?.openInterest}
+                />
               </SortableModuleItem>
             );
           }

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import ModuleMenu from './ModuleMenu';
 import DataOriginBadge from './DataOriginBadge';
+import CryptoCarryPanel from './CryptoCarryPanel';
 import { COT_REGIMES, processCotData } from '../services/cotEngine';
 import { getCMECot } from '../services/api';
 import { readCacheValue } from '../utils/cache';
@@ -68,7 +69,7 @@ function MarkdownNarrative({ content }) {
   );
 }
 
-export default function CmeCotCard({ cotData, theme = 'dark', moduleId = 'dash_cme_cot' }) {
+export default function CmeCotCard({ cotData, etfHistory, isActive = true, theme = 'dark', moduleId = 'dash_cme_cot' }) {
   const [activeTab, setActiveTab] = useState('narrative'); // 'narrative' | 'chart_net' | 'chart_oi' | 'table'
   const [chartWeeks, setChartWeeks] = useState(26); // 12 | 26 | 52
   const [showGuide, setShowGuide] = useState(false);
@@ -289,6 +290,7 @@ export default function CmeCotCard({ cotData, theme = 'dark', moduleId = 'dash_c
     return (
       <div className="glass-panel whale-panel" style={{ padding: '20px', textAlign: 'center' }}>
         <span className="font-mono text-slate-500">Đang tải dữ liệu CME Bitcoin Futures COT...</span>
+        <CryptoCarryPanel isActive={isActive} cot={liveData || cotData} etfHistory={etfHistory} />
       </div>
     );
   }
@@ -374,6 +376,7 @@ export default function CmeCotCard({ cotData, theme = 'dark', moduleId = 'dash_c
             <ModuleMenu moduleId={moduleId} />
           </div>
         </div>
+        <CryptoCarryPanel isActive={isActive} cot={liveData || cotData} etfHistory={etfHistory} />
 
         {/* Cẩm nang giải thích nhanh (Collapsible Guide) */}
         {showGuide && (

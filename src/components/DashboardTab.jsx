@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Line, Bar } from 'react-chartjs-2';
 import MarketBiasCard from './MarketBiasCard';
+import LeverageStressPanel from './LeverageStressPanel';
 import MacroDashboardCard from './MacroDashboardCard';
 import PolymarketWhales from './PolymarketWhales';
 import EconomicCalendarPanel from './EconomicCalendarPanel';
@@ -12,6 +13,7 @@ import SortableModuleItem from './SortableModuleItem';
 import DataOriginBadge, { DataOriginLegend } from './DataOriginBadge';
 import CmeCotCard from './CmeCotCard';
 import CorrelationMatrixPanel from './CorrelationMatrixPanel';
+import StablecoinSupplyPanel from './StablecoinSupplyPanel';
 import { formatEtfFlowM } from '../utils/etfFlows';
 
 const isPlausibleCpiYoY = (value) => {
@@ -21,6 +23,9 @@ const isPlausibleCpiYoY = (value) => {
 
 export default function DashboardTab({
   data,
+  isActive,
+  leverageStress,
+  marketFragility,
   theme,
   newsSliderRef,
   etfHoldings,
@@ -47,7 +52,7 @@ export default function DashboardTab({
   const { isModuleHidden, getGroupOrder, MODULES_CONFIG } = useModuleVisibility();
   const [etfFlowTimeframe, setEtfFlowTimeframe] = useState('D');
 
-  const hasSection1 = !isModuleHidden('dash_macro') || !isModuleHidden('dash_correlation_matrix') || !isModuleHidden('dash_calendar') || !isModuleHidden('tab_cascade');
+  const hasSection1 = getGroupOrder('dash_sec1').some((id) => !isModuleHidden(id));
   const hasSection2 = !isModuleHidden('dash_etf_holdings') || !isModuleHidden('dash_etf_flows') || !isModuleHidden('dash_cme_cot') || !isModuleHidden('dash_macro_valuator');
   const hasSection3 = (!isModuleHidden('dash_news') && data?.news && data.news.length > 0) || !isModuleHidden('dash_polymarket');
 
@@ -66,6 +71,9 @@ export default function DashboardTab({
       {/* ── HERO: Market Bias Engine Card ── */}
       {!isModuleHidden('dash_bias') && (
         <MarketBiasCard data={data} etfHistory={etfHistory} btcDisplay={btcDisplay} theme={theme} moduleId="dash_bias" />
+      )}
+      {!isModuleHidden('dash_leverage_stress') && (
+        <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="dash_leverage_stress" />
       )}
 
       {(() => {
@@ -164,6 +172,14 @@ export default function DashboardTab({
             </div>
           </div>
         </div>
+            </SortableModuleItem>
+          );
+        }
+        if (id === 'dash_stablecoin_supply') {
+          if (isModuleHidden(id)) return null;
+          return (
+            <SortableModuleItem key={id} groupKey="dash_sec1" itemId={id} label={MODULES_CONFIG[id]?.label}>
+              <StablecoinSupplyPanel isActive={isActive} moduleId={id} />
             </SortableModuleItem>
           );
         }
@@ -418,7 +434,7 @@ export default function DashboardTab({
           if (isModuleHidden('dash_cme_cot')) return null;
           return (
             <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label={MODULES_CONFIG[id]?.label}>
-              <CmeCotCard cotData={data.cotData} theme={theme} moduleId="dash_cme_cot" />
+              <CmeCotCard cotData={data.cotData} etfHistory={etfHistory} isActive={isActive} theme={theme} moduleId="dash_cme_cot" />
             </SortableModuleItem>
           );
         }

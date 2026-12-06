@@ -8,8 +8,10 @@ export const MODULES_CONFIG = {
   // 1. Overview & Regime
   tab_overview: { id: 'tab_overview', label: 'Tab Overview & Regime', category: 'Overview & Regime' },
   dash_bias: { id: 'dash_bias', label: 'Market Bias Engine (Công Thức Bias Total)', category: 'Overview & Regime' },
+  dash_leverage_stress: { id: 'dash_leverage_stress', label: 'Leverage Stress & Deleveraging Radar', category: 'Overview & Regime' },
   dash_signal_scoreboard: { id: 'dash_signal_scoreboard', label: 'Signal Scoreboard (Kiểm Chứng Edge & Backtest Tự Động)', category: 'Overview & Regime' },
   dash_macro: { id: 'dash_macro', label: 'Macro Pulse (DXY, VIX, 10Y, S&P 500)', category: 'Overview & Regime' },
+  dash_stablecoin_supply: { id: 'dash_stablecoin_supply', label: 'Stablecoin Supply Delta', category: 'Overview & Regime' },
   dash_calendar: { id: 'dash_calendar', label: 'Lịch Kinh Tế Vĩ Mô (7 Ngày Trong Tuần)', category: 'Overview & Regime' },
   tab_cascade: { id: 'tab_cascade', label: 'Thác Thanh Khoản — Sơ Đồ Lưu Chuyển', category: 'Overview & Regime' },
   dash_etf_holdings: { id: 'dash_etf_holdings', label: 'US Spot Bitcoin ETFs Holdings', category: 'Overview & Regime' },
@@ -24,12 +26,13 @@ export const MODULES_CONFIG = {
 
   // 2. Order Flow & Vi Cấu Trúc
   tab_orderflow: { id: 'tab_orderflow', label: 'Tab Order Flow', category: 'Order Flow' },
+  hft_leverage_stress: { id: 'hft_leverage_stress', label: 'Leverage Stress & Deleveraging Radar', category: 'Order Flow' },
   hft_multi_funding: { id: 'hft_multi_funding', label: 'Multi-Exchange Funding & Basis (Crowding Radar)', category: 'Order Flow' },
   hft_spot_pressure: { id: 'hft_spot_pressure', label: 'Spot Buying Pressure (Coinbase Premium & Multi-Exchange CVD)', category: 'Order Flow' },
   hft_capital_flow: { id: 'hft_capital_flow', label: 'Capital Flow In / Out (24H)', category: 'Order Flow' },
   hft_cvd: { id: 'hft_cvd', label: 'CVD & Order Flow (Spot vs Futures)', category: 'Order Flow' },
-  dash_ls_chart: { id: 'dash_ls_chart', label: 'Long/Short Ratio — 24H', category: 'Order Flow' },
-  dash_oi_chart: { id: 'dash_oi_chart', label: 'Open Interest — 24H (BTC)', category: 'Order Flow' },
+  dash_ls_chart: { id: 'dash_ls_chart', label: 'Long/Short Ratio (Binance)', category: 'Order Flow' },
+  dash_oi_chart: { id: 'dash_oi_chart', label: 'Open Interest (Binance, BTC)', category: 'Order Flow' },
   hft_move_tracker: { id: 'hft_move_tracker', label: 'Move Tracker (Futures + Spot)', category: 'Order Flow' },
   hft_advanced_chart: { id: 'hft_advanced_chart', label: 'Advanced Price Action: POC, Walls & Liquidations', category: 'Order Flow' },
   hft_heatmap: { id: 'hft_heatmap', label: 'Advanced Price Action: POC, Walls & Liquidations', category: 'Order Flow' },

@@ -1295,6 +1295,78 @@
 
 .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
+.leverage-panel .chart-header,
+.positioning-chart-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.leverage-panel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.leverage-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px 16px;
+  margin: 12px 0;
+}
+.leverage-metrics dt,
+.leverage-metrics small,
+.leverage-note,
+.leverage-method,
+.positioning-toolbar {
+  color: var(--text-slate-400);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+.leverage-metrics dd {
+  color: var(--text-contrast);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin: 2px 0;
+}
+.leverage-note,
+.leverage-method p {
+  margin: 6px 0 0;
+}
+.leverage-method summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.market-fragility {
+  border-top: 1px solid var(--border-panel);
+  margin: 12px 0;
+  padding-top: 12px;
+}
+.crypto-carry {
+  border-block: 1px solid var(--border-panel);
+  margin-bottom: 14px;
+  padding: 10px 0;
+}
+.crypto-carry .chart-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crypto-carry .leverage-metrics dd {
+  font-size: 1rem;
+}
+.positioning-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.positioning-charts-single { grid-template-columns: 1fr; }
+.positioning-chart-body { height: 220px; }
+.positioning-chart-note { padding: 0 10px 8px; }
+.positioning-latest { margin-inline: 10px; }
+
 .chart-legend { display: flex; align-items: center; gap: 4px; font-size: 0.6rem; color: var(--text-slate-400); }
 .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 
