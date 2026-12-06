@@ -23,7 +23,6 @@ import {
   extractCvdNetDelta
 } from './cvdService.js';
 
-import { calculateMarketBias } from './biasEngine.js';
 import { buildGoogleSheetPayload } from './googleSheetSync.js';
 
 describe('CVD Service & Immutable Daily Snapshot Engine', () => {
@@ -305,59 +304,6 @@ describe('CVD Service & Immutable Daily Snapshot Engine', () => {
     assert.equal(extractCvdNetDelta(series), Math.round(expectedSum));
   });
 
-  it('9. Bias Engine consumes windowNetDelta and is immune to multi-billion cumulativeFromAnchor', () => {
-    // Construct series with multi-billion anchor (+50 Billion from 2020) but moderate 24h net delta (+15 Million)
-    const cvdSeries24hSpot = {
-      market: 'spot',
-      interval: '1h',
-      timeframe: '24H',
-      anchorTime: CVD_ANCHOR_TIMESTAMP,
-      points: [
-        { time: 1000, delta: 5000000, cumulativeFromAnchor: 50005000000, isClosed: true },
-        { time: 2000, delta: 10000000, cumulativeFromAnchor: 50015000000, isClosed: true }
-      ],
-      windowNetDelta: 15000000, // +$15M net in 24h
-      asOf: Date.now()
-    };
-
-    const cvdSeries24hFut = {
-      market: 'futures',
-      interval: '1h',
-      timeframe: '24H',
-      anchorTime: CVD_ANCHOR_TIMESTAMP,
-      points: [
-        { time: 1000, delta: 10000000, cumulativeFromAnchor: -30000000000, isClosed: true },
-        { time: 2000, delta: 10000000, cumulativeFromAnchor: -29990000000, isClosed: true }
-      ],
-      windowNetDelta: 20000000, // +$20M net in 24h
-      asOf: Date.now()
-    };
-
-    const mockData = {
-      btc: { price: 65000, volume: 2000000000, change: 1.5 },
-      cvdHistory24hSpot: cvdSeries24hSpot,
-      cvdHistory24h: cvdSeries24hFut,
-      fundingRate: 0.0001,
-      openInterest: 15000000000,
-      fngData: 55,
-      mvrv: 1.8,
-      dxy: 103.0,
-      vix: 15.0
-    };
-
-    const bias = calculateMarketBias(mockData);
-
-    const spotSignal = bias.signals.find(s => s.name === 'Spot CVD (24h/7d/30d)');
-    const futSignal = bias.signals.find(s => s.name === 'Futures CVD (24h/7d/30d)');
-
-    assert.ok(spotSignal, 'Spot CVD signal must exist');
-    assert.ok(futSignal, 'Futures CVD signal must exist');
-
-    // Score must be in normal realistic range [-3, +3], NOT blown out by 50B anchor
-    assert.ok(spotSignal.score >= -3 && spotSignal.score <= 3);
-    assert.ok(futSignal.score >= -2 && futSignal.score <= 2);
-  });
-
   it('10. Browser and syncGoogleSheet export produce identical windowNetDelta and divergence status', () => {
     const cvdSpot24 = {
       market: 'spot',
@@ -391,7 +337,7 @@ describe('CVD Service & Immutable Daily Snapshot Engine', () => {
       us10y: { val: 4.2 }
     };
 
-    const payload = buildGoogleSheetPayload(mockData, { score: 50 }, { total: 1200000 }, [{ date: '21/08/2026', flow: 100 }]);
+    const payload = buildGoogleSheetPayload(mockData, { total: 1200000 }, [{ date: '21/08/2026', flow: 100 }]);
     assert.ok(Array.isArray(payload.derivatives), 'derivatives tab must be present');
 
     const spotRow = payload.derivatives.find(r => r[0].includes('Spot CVD 24h'));

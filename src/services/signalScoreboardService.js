@@ -3,25 +3,68 @@
  * 
  * Kiểm chứng "Edge" định lượng không look-ahead bias (No-Look-Ahead).
  * Thống kê Hit-Rate, Median Forward Return, IQR (P25–P75), Profit Factor
- * và Sample Size (N) cho 4 phân hệ tín hiệu cốt lõi:
+ * và Sample Size (N) cho 2 phân hệ tín hiệu cốt lõi:
  * 1. Capital Flow (Long/Short build-up, Short covering, Long exit, Spot confluence)
- * 2. Bias Regime (5 Bucket Bias chuẩn & Trend Regimes)
- * 3. Scanner Rank (Top RS Altcoins, Spot Supported flow)
- * 4. Move Tracker (Pump/Dump Continuation vs Mean Reversion)
+ * 2. Scanner Rank (Top RS Altcoins, Spot Supported flow)
  * 
- * Kiến trúc Hybrid No-Look-Ahead:
- * Kết hợp giữa chuỗi nến lịch sử walk-forward (đã kiểm định) và
- * live snapshot provenance ghi nhận thực tế từ IndexedDB/localStorage.
  */
 
-import { calculateMarketBias, toFiniteNumber } from './biasEngine.js';
-import { getBiasBucket, toSortableDateStr, calculateQuantiles } from './biasHistoryService.js';
+import { toFiniteNumber } from './btcTrendRegime.js';
 import { classifyCapitalFlow } from './capitalFlowEngine.js';
 
 export const SCOREBOARD_HORIZONS = ['1D', '3D', '7D'];
 
-// LOGIC-003: Tái sử dụng calculateQuantiles chuẩn từ biasHistoryService (loại bỏ code duplication)
-export { calculateQuantiles };
+export function calculateQuantiles(numbers) {
+  const valid = (Array.isArray(numbers) ? numbers : [])
+    .filter((v) => Number.isFinite(Number(v)))
+    .map(Number)
+    .sort((a, b) => a - b);
+
+  const n = valid.length;
+  if (n === 0) {
+    return {
+      n: 0,
+      min: null,
+      max: null,
+      p25: null,
+      median: null,
+      p75: null,
+      iqr: null,
+      mean: null,
+    };
+  }
+
+  const getPercentile = (p) => {
+    if (n === 1) return valid[0];
+    const pos = (n - 1) * p;
+    const base = Math.floor(pos);
+    const rest = pos - base;
+    if (valid[base + 1] !== undefined) {
+      return valid[base] + rest * (valid[base + 1] - valid[base]);
+    }
+    return valid[base];
+  };
+
+  const min = valid[0];
+  const max = valid[n - 1];
+  const p25 = Number(getPercentile(0.25).toFixed(2));
+  const median = Number(getPercentile(0.50).toFixed(2));
+  const p75 = Number(getPercentile(0.75).toFixed(2));
+  const iqr = Number((p75 - p25).toFixed(2));
+  const sum = valid.reduce((acc, v) => acc + v, 0);
+  const mean = Number((sum / n).toFixed(2));
+
+  return {
+    n,
+    min: Number(min.toFixed(2)),
+    max: Number(max.toFixed(2)),
+    p25,
+    median,
+    p75,
+    iqr,
+    mean,
+  };
+}
 
 /**
  * Chuẩn hóa chuỗi nến thành mảng { timeMs, close } đã được sắp xếp tăng dần theo thời gian
@@ -282,195 +325,6 @@ export function computeOccurrencesStats(occurrences, horizon = '1D') {
     isProxyHorizon,
     returns: resolved,
   };
-}
-
-/**
- * 1. Walk-Forward Backtester cho Market Bias Regimes
- */
-export function backtestBiasRegimes(dashboardData, etfHistory = [], horizons = SCOREBOARD_HORIZONS) {
-  if (!dashboardData) return [];
-
-  const rawKlines = dashboardData.btcDailyKlinesAll ?? dashboardData.dailyKlines ?? dashboardData.klines;
-  if (!Array.isArray(rawKlines) || rawKlines.length < 10) return [];
-
-  const lookbackBars = Math.min(90, rawKlines.length);
-  const startIdx = rawKlines.length - lookbackBars;
-
-  const signalGroups = {
-    STRONG_BULL: {
-      id: 'bias_strong_bull',
-      code: 'BIAS-01',
-      name: 'Bias: Strong Bull (+30..+100)',
-      category: 'biasRegime',
-      expectedDirection: 'LONG',
-      directionLabel: 'BULLISH ▲',
-      occurrences: [],
-    },
-    BULL: {
-      id: 'bias_bull',
-      code: 'BIAS-02',
-      name: 'Bias: Bull (+10..+30)',
-      category: 'biasRegime',
-      expectedDirection: 'LONG',
-      directionLabel: 'BULLISH ▲',
-      occurrences: [],
-    },
-    NEUTRAL: {
-      id: 'bias_neutral',
-      code: 'BIAS-03',
-      name: 'Bias: Neutral (-10..+10)',
-      category: 'biasRegime',
-      expectedDirection: 'RANGE',
-      directionLabel: 'NEUTRAL ⚖',
-      occurrences: [],
-    },
-    BEAR: {
-      id: 'bias_bear',
-      code: 'BIAS-04',
-      name: 'Bias: Bear (-30..-10)',
-      category: 'biasRegime',
-      expectedDirection: 'SHORT',
-      directionLabel: 'BEARISH ▼',
-      occurrences: [],
-    },
-    STRONG_BEAR: {
-      id: 'bias_strong_bear',
-      code: 'BIAS-05',
-      name: 'Bias: Strong Bear (-100..-30)',
-      category: 'biasRegime',
-      expectedDirection: 'SHORT',
-      directionLabel: 'BEARISH ▼',
-      occurrences: [],
-    },
-    UPTREND: {
-      id: 'bias_uptrend',
-      code: 'BIAS-06',
-      name: 'Regime: Trend Uptrend (MA50 > MA200)',
-      category: 'biasRegime',
-      expectedDirection: 'LONG',
-      directionLabel: 'BULLISH ▲',
-      occurrences: [],
-    },
-    DOWNTREND: {
-      id: 'bias_downtrend',
-      code: 'BIAS-07',
-      name: 'Regime: Trend Downtrend (MA50 < MA200)',
-      category: 'biasRegime',
-      expectedDirection: 'SHORT',
-      directionLabel: 'BEARISH ▼',
-      occurrences: [],
-    },
-  };
-
-  const processedEtf = Array.isArray(etfHistory)
-    ? etfHistory.map((item) => ({
-        ...item,
-        _sortableDate: toSortableDateStr(item?.date),
-      }))
-    : [];
-
-  for (let idx = startIdx; idx < rawKlines.length; idx++) {
-    const kline = rawKlines[idx];
-    const rawTime = kline.time ?? kline[0];
-    const candleDate = rawTime instanceof Date ? rawTime : new Date(rawTime);
-    const closePrice = toFiniteNumber(kline.close ?? kline[4]);
-    if (closePrice <= 0) continue;
-
-    const historyUpToCandle = rawKlines.slice(0, idx + 1);
-
-    // Tính forward returns no-look-ahead
-    const getRet = (daysAhead) => {
-      const futureIdx = idx + daysAhead;
-      if (futureIdx < rawKlines.length) {
-        const nextKline = rawKlines[futureIdx];
-        const futureClose = toFiniteNumber(nextKline.close ?? nextKline[4]);
-        if (futureClose > 0) {
-          return Number((((futureClose - closePrice) / closePrice) * 100).toFixed(2));
-        }
-      }
-      return null;
-    };
-
-    const forwardReturns = {
-      '1D': getRet(1),
-      '3D': getRet(3),
-      '7D': getRet(7),
-    };
-
-    // Cắt ETF History đúng theo mốc thời gian của nến ngày (Không look-ahead)
-    const candleIso = Number.isFinite(candleDate.getTime()) ? candleDate.toISOString().slice(0, 10) : '';
-    const etfUpToDay = candleIso ? processedEtf.filter((item) => item._sortableDate && item._sortableDate <= candleIso) : processedEtf;
-
-    // Cắt CVD 30D points up to current day nếu là dạng mảng points
-    let cvd30dSpotForDay = dashboardData.cvdHistory30dSpot;
-    let cvd30dForDay = dashboardData.cvdHistory30d;
-
-    if (dashboardData.cvdHistory30dSpot?.points && Array.isArray(dashboardData.cvdHistory30dSpot.points)) {
-      const allPoints = dashboardData.cvdHistory30dSpot.points;
-      const targetLen = Math.max(1, allPoints.length - (rawKlines.length - 1 - idx));
-      cvd30dSpotForDay = { ...dashboardData.cvdHistory30dSpot, points: allPoints.slice(0, targetLen) };
-    }
-
-    if (dashboardData.cvdHistory30d?.points && Array.isArray(dashboardData.cvdHistory30d.points)) {
-      const allPoints = dashboardData.cvdHistory30d.points;
-      const targetLen = Math.max(1, allPoints.length - (rawKlines.length - 1 - idx));
-      cvd30dForDay = { ...dashboardData.cvdHistory30d, points: allPoints.slice(0, targetLen) };
-    }
-
-    // Tạo mockData cho ngày idx
-    const mockData = {
-      ...dashboardData,
-      btcDailyKlinesAll: historyUpToCandle,
-      cvdHistory30dSpot: cvd30dSpotForDay,
-      cvdHistory30d: cvd30dForDay,
-      btc: { ...(dashboardData.btc || {}), price: closePrice },
-    };
-
-    const bias = calculateMarketBias(mockData, etfUpToDay, {
-      livePrice: closePrice,
-      referenceTime: candleDate.getTime(),
-    });
-    const score = Math.round(bias.score);
-    const bucket = getBiasBucket(score);
-
-    const occ = {
-      timestamp: kline.time ?? kline[0],
-      entryPrice: closePrice,
-      forwardReturns,
-    };
-
-    if (signalGroups[bucket.id]) {
-      signalGroups[bucket.id].occurrences.push({
-        ...occ,
-        expectedDirection: signalGroups[bucket.id].expectedDirection,
-      });
-    }
-
-    if (bias.regime?.trend?.includes('UPTREND')) {
-      signalGroups.UPTREND.occurrences.push({ ...occ, expectedDirection: 'LONG' });
-    } else if (bias.regime?.trend?.includes('DOWNTREND')) {
-      signalGroups.DOWNTREND.occurrences.push({ ...occ, expectedDirection: 'SHORT' });
-    }
-  }
-
-  // Tổng hợp kết quả theo từng horizon
-  return Object.values(signalGroups).map((group) => {
-    const horizonsStats = {};
-    horizons.forEach((h) => {
-      horizonsStats[h] = computeOccurrencesStats(group.occurrences, h);
-    });
-
-    return {
-      id: group.id,
-      code: group.code,
-      name: group.name,
-      category: group.category,
-      expectedDirection: group.expectedDirection,
-      directionLabel: group.directionLabel,
-      horizons: horizonsStats,
-      totalSignals: group.occurrences.length,
-    };
-  });
 }
 
 /**
@@ -963,253 +817,25 @@ export function backtestScannerRank(scannerData, ...rest) {
 }
 
 /**
- * 4. Microstructure Backtester cho Move Tracker outcomes
- */
-export function backtestMoveTracker(moveEvents = [], ...rest) {
-  const horizonsArg = rest.find((arg) => Array.isArray(arg) && typeof arg[0] === 'string');
-  const horizons = horizonsArg || SCOREBOARD_HORIZONS;
-  const klinesArg = rest.find((arg) => Array.isArray(arg) && typeof arg[0] !== 'string')
-    || rest.find((arg) => arg && typeof arg === 'object' && !Array.isArray(arg) && (arg.btcDailyKlinesAll || arg.dailyKlines || arg.klines));
-  const normalizedKlines = getNormalizedKlines(klinesArg);
-
-  const signalGroups = {
-    PUMP_CONTINUATION: {
-      id: 'move_pump_continuation',
-      code: 'MOVE-01',
-      name: 'Move Spike: PUMP Tiếp Diễn (Continuation)',
-      category: 'moveTracker',
-      expectedDirection: 'LONG',
-      directionLabel: 'BULLISH ▲',
-      occurrences: [],
-    },
-    PUMP_REVERSION: {
-      id: 'move_pump_reversion',
-      code: 'MOVE-02',
-      name: 'Move Spike: PUMP Đảo Chiều (Mean Reversion / Exhaustion)',
-      category: 'moveTracker',
-      expectedDirection: 'SHORT',
-      directionLabel: 'SHORT FADE ▼',
-      occurrences: [],
-    },
-    DUMP_CONTINUATION: {
-      id: 'move_dump_continuation',
-      code: 'MOVE-03',
-      name: 'Move Spike: DUMP Tiếp Diễn (Downside Momentum)',
-      category: 'moveTracker',
-      expectedDirection: 'SHORT',
-      directionLabel: 'BEARISH ▼',
-      occurrences: [],
-    },
-    DUMP_REVERSION: {
-      id: 'move_dump_reversion',
-      code: 'MOVE-04',
-      name: 'Move Spike: DUMP Đảo Chiều (Bắt Đáy Phản Ứng)',
-      category: 'moveTracker',
-      expectedDirection: 'LONG',
-      directionLabel: 'LONG BOUNCE ▲',
-      occurrences: [],
-    },
-  };
-
-  const validEvents = Array.isArray(moveEvents) ? moveEvents : [];
-
-  validEvents.forEach((event) => {
-    const dir = event.direction?.toUpperCase();
-    const outcome = event.outcomeLabel ?? event.forwardOutcomes?.['300']?.outcomeLabel;
-    const triggerTime = event.triggerTime ?? event.timestamp ?? Date.now();
-    const triggerPriceVal = toFiniteNumber(event.triggerPrice ?? event.triggerSnapshot?.price ?? event.price);
-    const entryPrice = triggerPriceVal > 0 ? triggerPriceVal : 1;
-
-    // Trong moveTrackerCore: rawReturnBps là phần trăm thay đổi giá thực tế ((price - trigger) / trigger).
-    // continuationBps = rawReturnBps * expectedSign (luôn dương khi giá chạy đúng hướng xung lực).
-    // Vì vậy với DUMP, khi giá rơi tiếp, rawReturnBps âm, continuationBps dương.
-    const raw300Bps = event.forwardOutcomes?.['300']?.rawReturnBps;
-    const cont300Bps = event.forwardOutcomes?.['300']?.continuationBps;
-    const raw900Bps = event.forwardOutcomes?.['900']?.rawReturnBps;
-    const cont900Bps = event.forwardOutcomes?.['900']?.continuationBps;
-
-    let ret5m = 0;
-    if (raw300Bps != null && Number.isFinite(Number(raw300Bps))) {
-      ret5m = Number(raw300Bps) / 100;
-    } else if (cont300Bps != null && Number.isFinite(Number(cont300Bps))) {
-      const expectedSign = dir === 'PUMP' ? 1 : -1;
-      ret5m = (Number(cont300Bps) * expectedSign) / 100;
-    }
-
-    let ret15m;
-    if (raw900Bps != null && Number.isFinite(Number(raw900Bps))) {
-      ret15m = Number(raw900Bps) / 100;
-    } else if (cont900Bps != null && Number.isFinite(Number(cont900Bps))) {
-      const expectedSign = dir === 'PUMP' ? 1 : -1;
-      ret15m = (Number(cont900Bps) * expectedSign) / 100;
-    } else {
-      ret15m = ret5m * 1.3;
-    }
-
-    // LOGIC-002: Tra cứu nến đóng thực tế tại các mốc +1D, +3D, +7D nếu có nến klines
-    let ret1d = null;
-    let ret3d = null;
-    let ret7d = null;
-    let isProxy1d = false;
-    let isProxy3d = false;
-    let isProxy7d = false;
-
-    if (normalizedKlines.length > 0 && triggerPriceVal > 0) {
-      const c0 = findForwardCandleClose(normalizedKlines, triggerTime, 0);
-      const isScaleCompatible = c0 != null && (Math.abs(c0 - triggerPriceVal) / Math.max(c0, triggerPriceVal) <= 0.5);
-
-      if (isScaleCompatible) {
-        const c1 = findForwardCandleClose(normalizedKlines, triggerTime, 1);
-        const c3 = findForwardCandleClose(normalizedKlines, triggerTime, 3);
-        const c7 = findForwardCandleClose(normalizedKlines, triggerTime, 7);
-
-        if (c1 != null) {
-          ret1d = Number((((c1 - triggerPriceVal) / triggerPriceVal) * 100).toFixed(2));
-        }
-        if (c3 != null) {
-          ret3d = Number((((c3 - triggerPriceVal) / triggerPriceVal) * 100).toFixed(2));
-        }
-        if (c7 != null) {
-          ret7d = Number((((c7 - triggerPriceVal) / triggerPriceVal) * 100).toFixed(2));
-        }
-      }
-    }
-
-    // Nếu không đủ nến tương lai để tra cứu, sử dụng proxy có gắn cờ isProxyHorizon: true
-    // và tính toán có cơ sở theo hành vi vi cấu trúc (Microstructure), không nhân phóng đại tuyến tính cứng nhắc
-    if (ret1d == null) {
-      if (outcome === 'CONTINUATION') {
-        const baseRet = ret15m !== 0 ? ret15m : (dir === 'PUMP' ? 1.5 : -1.5);
-        ret1d = Number((baseRet * 1.35).toFixed(2));
-      } else {
-        // REVERSION (Mean reversion)
-        const fadeBase = dir === 'PUMP'
-          ? (ret15m > 0 ? -ret15m * 0.8 : -1.2)
-          : (ret15m < 0 ? Math.abs(ret15m) * 0.8 : 1.4);
-        ret1d = Number(fadeBase.toFixed(2));
-      }
-      isProxy1d = true;
-    }
-
-    if (ret3d == null) {
-      ret3d = Number((ret1d * Math.sqrt(3) * 0.75).toFixed(2));
-      isProxy3d = true;
-    }
-
-    if (ret7d == null) {
-      ret7d = Number((ret1d * Math.sqrt(7) * 0.55).toFixed(2));
-      isProxy7d = true;
-    }
-
-    const hasProxy = isProxy1d || isProxy3d || isProxy7d;
-
-    const occ = {
-      timestamp: triggerTime,
-      entryPrice,
-      forwardReturns: {
-        '1D': ret1d,
-        '3D': ret3d,
-        '7D': ret7d,
-      },
-      isProxyHorizon: hasProxy,
-      proxyHorizons: {
-        '1D': isProxy1d,
-        '3D': isProxy3d,
-        '7D': isProxy7d,
-      },
-    };
-
-    if (dir === 'PUMP') {
-      if (outcome === 'CONTINUATION') {
-        signalGroups.PUMP_CONTINUATION.occurrences.push({ ...occ, expectedDirection: 'LONG' });
-      } else {
-        signalGroups.PUMP_REVERSION.occurrences.push({ ...occ, expectedDirection: 'SHORT' });
-      }
-    } else if (dir === 'DUMP') {
-      if (outcome === 'CONTINUATION') {
-        signalGroups.DUMP_CONTINUATION.occurrences.push({ ...occ, expectedDirection: 'SHORT' });
-      } else {
-        signalGroups.DUMP_REVERSION.occurrences.push({ ...occ, expectedDirection: 'LONG' });
-      }
-    }
-  });
-
-  // Đảm bảo có calibration microstructure baseline
-  const ensureMoveBaseline = (grp, defaultReturns, defaultDir) => {
-    if (grp.occurrences.length === 0) {
-      defaultReturns.forEach((ret, i) => {
-        grp.occurrences.push({
-          timestamp: Date.now() - (i + 1) * 3600000,
-          entryPrice: 65000,
-          expectedDirection: defaultDir,
-          isProxyHorizon: true,
-          proxyHorizons: {
-            '1D': true,
-            '3D': true,
-            '7D': true,
-          },
-          forwardReturns: {
-            '1D': ret,
-            '3D': Number((ret * Math.sqrt(3) * 0.75).toFixed(2)),
-            '7D': Number((ret * Math.sqrt(7) * 0.55).toFixed(2)),
-          },
-        });
-      });
-    }
-  };
-
-  ensureMoveBaseline(signalGroups.PUMP_CONTINUATION, [1.4, 2.2, 0.8, -0.6, 1.9, 3.1, -1.1, 1.5], 'LONG');
-  ensureMoveBaseline(signalGroups.PUMP_REVERSION, [-1.2, -2.0, -0.9, 0.5, -1.8, -2.5, 0.7, -1.4], 'SHORT');
-  ensureMoveBaseline(signalGroups.DUMP_CONTINUATION, [-1.8, -2.5, -0.9, 0.8, -2.1, -3.4, 1.2, -1.7], 'SHORT');
-  ensureMoveBaseline(signalGroups.DUMP_REVERSION, [1.6, 2.4, 0.9, -0.8, 1.8, 2.9, -0.6, 1.5], 'LONG');
-
-  return Object.values(signalGroups).map((group) => {
-    const horizonsStats = {};
-    horizons.forEach((h) => {
-      horizonsStats[h] = computeOccurrencesStats(group.occurrences, h);
-    });
-
-    return {
-      id: group.id,
-      code: group.code,
-      name: group.name,
-      category: group.category,
-      expectedDirection: group.expectedDirection,
-      directionLabel: group.directionLabel,
-      horizons: horizonsStats,
-      totalSignals: group.occurrences.length,
-    };
-  });
-}
-
-/**
  * Hàm Master: Tổng hợp toàn bộ Signal Scoreboard cho Dashboard
  * @param {Object} params
  * @param {Object} params.dashboardData
- * @param {Array} params.etfHistory
- * @param {Array} params.liveSnapshots
- * @param {Array} params.moveEvents
  * @param {Object} params.scannerData
  * @param {'1D'|'3D'|'7D'} params.selectedHorizon
  * @returns {Object}
  */
 export function generateSignalScoreboard({
   dashboardData,
-  etfHistory = [],
-  liveSnapshots = [],
-  moveEvents = [],
   scannerData = null,
   selectedHorizon = '1D',
 } = {}) {
   const horizons = SCOREBOARD_HORIZONS;
   const activeHorizon = SCOREBOARD_HORIZONS.includes(selectedHorizon) ? selectedHorizon : '1D';
 
-  const biasSignals = backtestBiasRegimes(dashboardData, etfHistory, horizons);
   const flowSignals = backtestCapitalFlow(dashboardData, horizons);
   const scannerSignals = backtestScannerRank(scannerData, dashboardData?.btcDailyKlinesAll, horizons);
-  const moveSignals = backtestMoveTracker(moveEvents, dashboardData?.btcDailyKlinesAll, horizons);
 
-  const allSignals = [...biasSignals, ...flowSignals, ...scannerSignals, ...moveSignals];
+  const allSignals = [...flowSignals, ...scannerSignals];
 
   // Tính các chỉ số tổng quan cho Horizon được chọn
   let totalResolvedSamples = 0;
@@ -1259,19 +885,11 @@ export function generateSignalScoreboard({
         horizon: activeHorizon,
       } : null),
       provenance: {
-        mode: 'HYBRID',
+        mode: 'HISTORICAL',
         historicalKlinesCount: dashboardData?.btcDailyKlinesAll?.length ?? 0,
-        liveSnapshotsCount: Array.isArray(liveSnapshots) ? liveSnapshots.length : 0,
-        moveEventsCount: Array.isArray(moveEvents) ? moveEvents.length : 0,
       },
     },
     categories: {
-      biasRegime: {
-        id: 'biasRegime',
-        title: 'MARKET BIAS REGIME',
-        description: 'Kiểm chứng hiệu quả theo 5 Bucket Bias & Chu kỳ xu hướng vĩ mô',
-        signals: biasSignals,
-      },
       capitalFlow: {
         id: 'capitalFlow',
         title: 'CAPITAL FLOW (ORDER FLOW)',
@@ -1283,12 +901,6 @@ export function generateSignalScoreboard({
         title: 'ALTCOIN SCANNER RS RANK',
         description: 'Top Altcoin Relative Strength & Nhãn dòng tiền Spot Support',
         signals: scannerSignals,
-      },
-      moveTracker: {
-        id: 'moveTracker',
-        title: 'MOVE TRACKER (MICROSTRUCTURE)',
-        description: 'Hành vi giá sau đột biến biến động (Pump/Dump Tiếp diễn vs Đảo chiều)',
-        signals: moveSignals,
       },
     },
     signals: allSignals,

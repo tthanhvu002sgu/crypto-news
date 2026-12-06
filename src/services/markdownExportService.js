@@ -1,23 +1,19 @@
 /**
  * Sovereign Macro Terminal — Comprehensive Markdown Export Service
  * Exports exhaustive market data across all 12 analytical pillars:
- * 1. Market Bias Engine (Latest & History)
- * 2. Options Regime — BTC Deribit (Latest & Strike/Expiry Distribution)
- * 3. Spot Bitcoin ETF Flows (Latest & History)
- * 4. CME Bitcoin Futures COT (Latest & History)
- * 5. Macro Dashboard v2 (Valuator, PnL Matrix, Production Cost, FRED Macro - Latest & History)
- * 6. CVD & Order Flow (Futures & Spot - 24h, 7d, 30d History & Divergence)
- * 7. Flow Regime · 24H (Classification, Crowding, Quality)
- * 8. Long / Short Ratio (Binance Futures Global & Top Trader Accounts/Positions - Latest & 24h History)
- * 9. Open Interest (Latest BTC/USD & 24h History)
- * 10. Limit Orders (Whale Walls >= $500K across Binance, Bybit, OKX, Bitget)
- * 11. Order Book Imbalance (Aggregated OBI & Exchange Breakdown)
- * 12. Altcoin Scanner (Universe Rankings, 4-Pillar Scores, Flow Labels & Historical Tracking Deltas)
+ * 1. Options Regime — BTC Deribit (Latest & Strike/Expiry Distribution)
+ * 2. Spot Bitcoin ETF Flows (Latest & History)
+ * 3. CME Bitcoin Futures COT (Latest & History)
+ * 4. Macro Dashboard v3 (Valuator, PnL Matrix, Production Cost, FRED Macro - Latest & History)
+ * 5. CVD & Order Flow (Futures & Spot - 24h, 7d, 30d History & Divergence)
+ * 6. Flow Regime · 24H (Classification, Crowding, Quality)
+ * 7. Long / Short Ratio (Binance Futures Global & Top Trader Accounts/Positions - Latest & 24h History)
+ * 8. Open Interest (Latest BTC/USD & 24h History)
+ * 9. Limit Orders (Whale Walls >= $500K across Binance, Bybit, OKX, Bitget)
+ * 10. Order Book Imbalance (Aggregated OBI & Exchange Breakdown)
+ * 11. Altcoin Scanner (Universe Rankings, 4-Pillar Scores, Flow Labels & Historical Tracking Deltas)
  */
 
-import { calculateMarketBias } from './biasEngine.js';
-import { getBiasSnapshots } from './biasSnapshotStore.js';
-import { buildDailyBiasHistory, calculateBiasPriceCorrelation, detectBiasPriceDivergence } from './biasHistoryService.js';
 import { getDeribitOptionsAnalysis } from './deribitOptionsService.js';
 import { getOrderBookDepth, getWhaleWalls } from './api.js';
 import { calculateMacroDashboard, MACRO_SOP_PRESET } from './macroDashboardEngine.js';
@@ -104,105 +100,10 @@ const fmtDateVn = (dateInput = new Date()) => {
   }
 };
 
-// ─── Section 1: Market Bias Engine Builder ────────────────────────────────────
-
-function buildMarketBiasSection(dashboardData, biasData, etfHistory) {
-  const score = toFiniteNumber(biasData?.score);
-  const verdict = biasData?.verdict || 'NEUTRAL';
-  const regime = biasData?.regime || 'CHOP / CONSOLIDATION';
-  const confidence = toFiniteNumber(biasData?.confidence) ?? 85;
-  const breakdown = biasData?.breakdown || {};
-  const pillars = biasData?.pillars || {};
-
-  // Historical snapshots from store and reconstructed 30d history
-  const localSnapshots = getBiasSnapshots(15);
-  const dailyHistory = buildDailyBiasHistory(dashboardData, etfHistory, 30);
-  const divergenceAnalysis = detectBiasPriceDivergence(dailyHistory);
-  const correlation = calculateBiasPriceCorrelation(dailyHistory);
-
-  let md = `## 1. MARKET BIAS ENGINE (MỚI NHẤT & LỊCH SỬ)\n\n`;
-
-  md += `### 1.1. Nhận Định Thị Trường Mới Nhất (Current Bias Snapshot)\n\n`;
-  md += `- **Điểm Số Thị Trường (Market Bias Score):** \`${score != null ? fmtSigned(score, 0) : '0'}/100\`\n`;
-  md += `- **Phán Quyết Tổng Thể (Verdict):** **${verdict}**\n`;
-  md += `- **Chế Độ Thị Trường (Market Regime):** \`${regime}\`\n`;
-  md += `- **Độ Tin Cậy Định Lượng (Confidence Level):** \`${confidence}%\`\n`;
-  md += `- **Đánh Giá Tóm Lược:** ${biasData?.summary || biasData?.strategicNote || 'Dữ liệu được lượng hóa độc lập từ 5 trụ cột đa khung thời gian.'}\n\n`;
-
-  md += `#### Bảng Phân Rã 5 Trụ Cột Định Lượng (5-Pillar Decomposition)\n\n`;
-  md += `| Trụ Cột (Pillar) | Trọng Số | Điểm Thành Phần (-100 đến +100) | Trạng Thái Đánh Giá | Tín Hiệu Chi Tiết |\n`;
-  md += `| :--- | :---: | :---: | :---: | :--- |\n`;
-
-  const pillarRows = [
-    { name: '1. Xu Hướng & Cấu Trúc Giá (Trend)', weight: '30%', key: 'trend', data: pillars.trend || breakdown.trend },
-    { name: '2. Thanh Khoản & Dòng Tiền (Liquidity)', weight: '25%', key: 'liquidity', data: pillars.liquidity || breakdown.liquidity },
-    { name: '3. Định Vị Phái Sinh (Derivatives)', weight: '20%', key: 'derivatives', data: pillars.derivatives || breakdown.derivatives },
-    { name: '4. Tâm Lý & Đòn Bẩy (Sentiment)', weight: '15%', key: 'sentiment', data: pillars.sentiment || breakdown.sentiment },
-    { name: '5. Môi Trường Vĩ Mô (Macro)', weight: '10%', key: 'macro', data: pillars.macro || breakdown.macro },
-  ];
-
-  pillarRows.forEach((p) => {
-    const pScore = toFiniteNumber(p.data?.score ?? p.data);
-    const pStatus = p.data?.status || p.data?.label || (pScore > 20 ? 'TÍCH CỰC' : pScore < -20 ? 'TIÊU CỰC' : 'TRUNG LẬP');
-    const pDetail = p.data?.reason || p.data?.detail || p.data?.desc || '---';
-    md += `| **${p.name}** | ${p.weight} | \`${pScore != null ? fmtSigned(pScore, 1) : '---'}\` | **${pStatus}** | ${pDetail} |\n`;
-  });
-  md += `\n`;
-
-  md += `### 1.2. Phân Tích Lịch Sử & Tương Quan Giá (Historical Bias & Divergence)\n\n`;
-  if (correlation) {
-    const pearsonR = toFiniteNumber(correlation.r ?? correlation.pearson);
-    const pearsonLabel = correlation.label || correlation.interpretation || '---';
-    md += `- **Hệ Số Tương Quan Pearson (30D Bias vs Price):** \`${pearsonR != null ? fmtSigned(pearsonR, 2) : '---'}\` (${pearsonLabel})\n`;
-  }
-  if (divergenceAnalysis) {
-    const divState = divergenceAnalysis.label || divergenceAnalysis.type || 'Chưa phát hiện phân kỳ';
-    const divDesc = divergenceAnalysis.desc || divergenceAnalysis.description || 'Giá và điểm Bias đang đồng thuận xu hướng.';
-    md += `- **Tín Hiệu Phân Kỳ (Divergence State):** **${divState}**\n`;
-    md += `- **Mô Tả Phân Kỳ:** ${divDesc}\n\n`;
-  }
-
-  if (dailyHistory && dailyHistory.length > 0) {
-    md += `#### Chuỗi Lịch Sử Market Bias 30 Ngày Qua\n\n`;
-    md += `| Ngày (UTC) | Giá BTC Đóng ($) | Bias Score | Verdict | Chế Độ (Regime) | Trend | Liquidity | Deriv | Sent | Macro |\n`;
-    md += `| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n`;
-    // Take recent 15 entries for readability
-    const recentHistory = dailyHistory.slice(-15);
-    recentHistory.forEach((h) => {
-      const p = h.pillars || {};
-      const dateVal = h.fullDateStr || h.dateStr || h.date || h.time || (h.timestamp ? new Date(h.timestamp).toISOString().slice(0, 10) : '---');
-      const priceVal = toFiniteNumber(h.btcPrice ?? h.price);
-      const scoreVal = toFiniteNumber(h.biasScore ?? h.score);
-      const verdictVal = h.label || h.verdict || '---';
-      const regimeVal = h.regime || (scoreVal != null ? (scoreVal > 20 ? 'TĂNG TRƯỞNG' : scoreVal < -20 ? 'SUY YẾU' : 'CHOP / CONSOLIDATION') : '---');
-      const trendScore = p.trend?.score ?? p.trend;
-      const liqScore = p.liquidity?.score ?? p.liquidity;
-      const derivScore = p.derivatives?.score ?? p.derivatives;
-      const sentScore = p.sentiment?.score ?? p.sentiment;
-      const macroScore = p.macro?.score ?? p.macro;
-
-      md += `| ${dateVal} | ${fmtNum(priceVal, 0)} | \`${fmtSigned(scoreVal, 0)}\` | ${verdictVal} | ${regimeVal} | ${fmtNum(trendScore, 0)} | ${fmtNum(liqScore, 0)} | ${fmtNum(derivScore, 0)} | ${fmtNum(sentScore, 0)} | ${fmtNum(macroScore, 0)} |\n`;
-    });
-    md += `\n`;
-  }
-
-  if (localSnapshots && localSnapshots.length > 0) {
-    md += `#### Các Bản Ghi Snapshot Gần Nhất Được Lưu Trữ (Local Snapshot Log)\n\n`;
-    md += `| Thời Gian (GMT+7) | Giá BTC ($) | Điểm Bias | Verdict | Ghi Chú |\n`;
-    md += `| :--- | :---: | :---: | :---: | :--- |\n`;
-    localSnapshots.slice(0, 8).forEach((s) => {
-      md += `| ${s.timestampVn || fmtDateVn(s.timestamp)} | ${fmtNum(s.btcPrice, 0)} | \`${fmtSigned(s.score, 0)}\` | ${s.verdict || '---'} | ${s.note || 'Snapshot định kỳ'} |\n`;
-    });
-    md += `\n`;
-  }
-
-  return md;
-}
-
-// ─── Section 2: Options Regime Builder ─────────────────────────────────────────
+// ─── Section 1: Options Regime Builder ─────────────────────────────────────────
 
 function buildOptionsRegimeSection(optionsAnalysis, btcSpotPrice) {
-  let md = `## 2. OPTIONS REGIME — BTC (DERIBIT) (MỚI NHẤT & LỊCH SỬ PHÂN BỔ)\n\n`;
+  let md = `## 1. OPTIONS REGIME — BTC (DERIBIT) (MỚI NHẤT & LỊCH SỬ PHÂN BỔ)\n\n`;
 
   if (!optionsAnalysis) {
     md += `*Chưa có dữ liệu Options Deribit hoặc API Deribit chưa phản hồi tại thời điểm xuất.*\n\n`;
@@ -221,7 +122,7 @@ function buildOptionsRegimeSection(optionsAnalysis, btcSpotPrice) {
   const totalPuts = toFiniteNumber(optionsAnalysis.totalOI?.puts);
   const totalOI = toFiniteNumber(optionsAnalysis.totalOI?.total);
 
-  md += `### 2.1. Cấu Trúc Quyền Chọn & Trạng Thái Gamma Mới Nhất\n\n`;
+  md += `### 1.1. Cấu Trúc Quyền Chọn & Trạng Thái Gamma Mới Nhất\n\n`;
   md += `- **Giá BTC Cơ Sở (Underlying Spot Price):** ${fmtUsd(spot, 2)}\n`;
   md += `- **Chế Độ Gamma (Gamma Regime):** \`${regime}\` ${
     regime === 'POSITIVE_GAMMA'
@@ -256,7 +157,7 @@ function buildOptionsRegimeSection(optionsAnalysis, btcSpotPrice) {
 
   // Expiries Breakdown
   if (Array.isArray(optionsAnalysis.expiries) && optionsAnalysis.expiries.length > 0) {
-    md += `### 2.2. Phân Bổ Theo Ngày Đáo Hạn (Term Structure Breakdown)\n\n`;
+    md += `### 1.2. Phân Bổ Theo Ngày Đáo Hạn (Term Structure Breakdown)\n\n`;
     md += `| Kỳ Đáo Hạn (Expiry) | DTE (Số Ngày) | Tổng Call OI (BTC) | Tổng Put OI (BTC) | PCR Kỳ | Call/Put Trọng Tâm |\n`;
     md += `| :--- | :---: | :---: | :---: | :---: | :--- |\n`;
     optionsAnalysis.expiries.slice(0, 10).forEach((exp) => {
@@ -270,7 +171,7 @@ function buildOptionsRegimeSection(optionsAnalysis, btcSpotPrice) {
 
   // Strike Distribution (Top 12 Strikes by OI)
   if (Array.isArray(optionsAnalysis.strikeDistribution) && optionsAnalysis.strikeDistribution.length > 0) {
-    md += `### 2.3. Top 12 Mức Strike Có Khối Lượng OI Lớn Nhất (Major Strike Distribution)\n\n`;
+    md += `### 1.3. Top 12 Mức Strike Có Khối Lượng OI Lớn Nhất (Major Strike Distribution)\n\n`;
     md += `| Mức Strike ($) | Call OI (BTC) | Put OI (BTC) | Tổng OI (BTC) | Net GEX ($/BTC) | Khoảng Cách So Với Spot (%) | Vai Trò |\n`;
     md += `| :---: | :---: | :---: | :---: | :---: | :---: | :--- |\n`;
     const sortedStrikes = [...optionsAnalysis.strikeDistribution]
@@ -288,10 +189,10 @@ function buildOptionsRegimeSection(optionsAnalysis, btcSpotPrice) {
   return md;
 }
 
-// ─── Section 3: Spot Bitcoin ETF Flows Builder ─────────────────────────────────
+// ─── Section 2: Spot Bitcoin ETF Flows Builder ─────────────────────────────────
 
 function buildEtfFlowSection(etfHoldings, etfHistory, btcSpotPrice) {
-  let md = `## 3. SPOT BITCOIN ETF FLOW (MỚI NHẤT & LỊCH SỬ)\n\n`;
+  let md = `## 2. SPOT BITCOIN ETF FLOW (MỚI NHẤT & LỊCH SỬ)\n\n`;
 
   const totalBtc = toFiniteNumber(etfHoldings?.total);
   const spotPrice = toFiniteNumber(btcSpotPrice);
@@ -308,7 +209,7 @@ function buildEtfFlowSection(etfHoldings, etfHistory, btcSpotPrice) {
   const posDays7d = validFlows7d.filter((v) => v > 0).length;
   const negDays7d = validFlows7d.filter((v) => v < 0).length;
 
-  md += `### 3.1. Tổng Quan Dòng Vốn Thể Chế ETF Mới Nhất\n\n`;
+  md += `### 2.1. Tổng Quan Dòng Vốn Thể Chế ETF Mới Nhất\n\n`;
   md += `- **Tổng Lượng BTC Do Các Quỹ ETF Nắm Giữ:** \`${fmtNum(totalBtc, 0)} BTC\`\n`;
   md += `- **Tổng Giá Trị Tài Sản Quản Lý (AUM):** \`${fmtCompactUsd(totalUsd)}\` (${fmtUsd(spotPrice, 0)}/BTC)\n`;
   md += `- **Ngày Báo Cáo Gần Nhất:** \`${latestFlow?.date || etfHoldings?.date || '---'}\`\n`;
@@ -318,7 +219,7 @@ function buildEtfFlowSection(etfHoldings, etfHistory, btcSpotPrice) {
 
   // Detailed Flow History Table
   if (flows.length > 0) {
-    md += `### 3.2. Lịch Sử Dòng Tiền ETF Hằng Ngày (30 Phiên Gần Nhất)\n\n`;
+    md += `### 2.2. Lịch Sử Dòng Tiền ETF Hằng Ngày (30 Phiên Gần Nhất)\n\n`;
     md += `| Ngày (Date) | Dòng Tiền Ròng ($M USD) | Quy Đổi BTC Tương Đương | Trạng Thái Dòng Tiền | Ghi Chú |\n`;
     md += `| :--- | :---: | :---: | :---: | :--- |\n`;
     const recentFlows = flows.slice(-30).reverse();
@@ -333,7 +234,7 @@ function buildEtfFlowSection(etfHoldings, etfHistory, btcSpotPrice) {
 
   // Holdings by Issuers Table
   if (funds.length > 0) {
-    md += `### 3.3. Danh Mục Nắm Giữ Theo Từng Quỹ Phát Hành (ETF Fund Holdings)\n\n`;
+    md += `### 2.3. Danh Mục Nắm Giữ Theo Từng Quỹ Phát Hành (ETF Fund Holdings)\n\n`;
     md += `| Mã Quỹ (Ticker) | Tên Quỹ & Đơn Vị Phát Hành | Số BTC Nắm Giữ | Tỷ Trọng Thị Phần (%) | Biến Động Gần Nhất |\n`;
     md += `| :---: | :--- | :---: | :---: | :---: |\n`;
     funds.forEach((fund) => {
@@ -347,10 +248,10 @@ function buildEtfFlowSection(etfHoldings, etfHistory, btcSpotPrice) {
   return md;
 }
 
-// ─── Section 4: CME Bitcoin Futures COT Builder ───────────────────────────────
+// ─── Section 3: CME Bitcoin Futures COT Builder ───────────────────────────────
 
 function buildCmeCotSection(cotData) {
-  let md = `## 4. CME BITCOIN FUTURES COT (COMMITMENTS OF TRADERS) (MỚI NHẤT & LỊCH SỬ)\n\n`;
+  let md = `## 3. CME BITCOIN FUTURES COT (COMMITMENTS OF TRADERS) (MỚI NHẤT & LỊCH SỬ)\n\n`;
 
   if (!cotData) {
     md += `*Chưa có dữ liệu CME COT hoặc đang chờ đồng bộ từ CFTC.*\n\n`;
@@ -363,7 +264,7 @@ function buildCmeCotSection(cotData) {
   const nonRept = cotData.nonRept || cotData.nonReportable || {};
   const totalOi = toFiniteNumber(cotData.openInterest);
 
-  md += `### 4.1. Báo Cáo Vị Thế Thể Chế CME Mới Nhất\n\n`;
+  md += `### 3.1. Báo Cáo Vị Thế Thể Chế CME Mới Nhất\n\n`;
   md += `- **Ngày Báo Cáo CFTC (Report Date):** \`${cotData.date || cotData.rawDate || '---'}\` *(Dữ liệu chốt Thứ Ba, công bố tối Thứ Sáu hàng tuần)*\n`;
   md += `- **Tổng Open Interest Hợp Đồng CME:** \`${fmtNum(totalOi, 0)} hợp đồng\` (tương đương ~${fmtNum(totalOi ? totalOi * 5 : null, 0)} BTC)\n`;
   md += `- **Chế Độ Định Vị COT (Regime):** **${cotData.regime?.label || cotData.regime || 'THEO DÕI ĐỊNH KỲ'}**\n`;
@@ -393,7 +294,7 @@ function buildCmeCotSection(cotData) {
   // Historical COT Table
   const history = Array.isArray(cotData.history) ? cotData.history : [];
   if (history.length > 0) {
-    md += `### 4.2. Lịch Sử Vị Thế CME COT (16 Tuần Gần Nhất)\n\n`;
+    md += `### 3.2. Lịch Sử Vị Thế CME COT (16 Tuần Gần Nhất)\n\n`;
     md += `| Ngày Báo Cáo | Tổng OI | Asset Mgr Net | Leveraged Net | WoW Shift Asset Mgr | WoW Shift Lev Funds | Chế Độ COT |\n`;
     md += `| :---: | :---: | :---: | :---: | :---: | :---: | :--- |\n`;
     history.slice(0, 16).forEach((h) => {
@@ -411,10 +312,10 @@ function buildCmeCotSection(cotData) {
   return md;
 }
 
-// ─── Section 5: Macro Dashboard v2 Builder ────────────────────────────────────
+// ─── Section 4: Macro Dashboard v3 Builder ────────────────────────────────────
 
 function buildMacroDashboardSection(dashboardData, liveBtcPrice, macroDashboardCalculated) {
-  let md = `## 5. MACRO DASHBOARD v3 (MỚI NHẤT & LỊCH SỬ)\n\n`;
+  let md = `## 4. MACRO DASHBOARD v3 (MỚI NHẤT & LỊCH SỬ)\n\n`;
 
   const spotPrice = toFiniteNumber(liveBtcPrice ?? dashboardData?.btc?.price);
   const current = macroDashboardCalculated?.current || {};
@@ -436,7 +337,7 @@ function buildMacroDashboardSection(dashboardData, liveBtcPrice, macroDashboardC
   const pnlOverheatZ = toFiniteNumber(current.pnlOverheatZ);
   const pnlOverheatPct = toFiniteNumber(current.pnlOverheatPct);
 
-  md += `### 5.1. Định Giá Vĩ Mô & Ma Trận PnL Nhà Đầu Tư (Macro Valuator & PnL Matrix)\n\n`;
+  md += `### 4.1. Định Giá Vĩ Mô & Ma Trận PnL Nhà Đầu Tư (Macro Valuator & PnL Matrix)\n\n`;
   md += `- **Giá BTC Giao Ngay:** ${fmtUsd(spotPrice, 2)}\n`;
   md += `- **Vùng Định Giá Valuator (Zone):** **${valZone}**\n`;
   md += `- **Hệ Số Z-Score Dài Hạn (Long-term Z):** \`${fmtSigned(valZLong, 2)}\`${bandLower != null && bandUpper != null ? ` (Dải: [${fmtUsd(bandLower, 0)} - ${fmtUsd(bandUpper, 0)}])` : ''}\n`;
@@ -486,7 +387,7 @@ function buildMacroDashboardSection(dashboardData, liveBtcPrice, macroDashboardC
     upperCost = Math.round(rawCost * 1.35);
   }
 
-  md += `### 5.2. Chi Phí Sản Xuất Khai Thác Bitcoin (Mining Production Cost)\n\n`;
+  md += `### 4.2. Chi Phí Sản Xuất Khai Thác Bitcoin (Mining Production Cost)\n\n`;
   md += `- **Độ Khó Khai Thác (Network Difficulty):** \`${fmtNum(diffT, 2)} T\`\n`;
   md += `- **Tốc Độ Băm Toàn Mạng (Hashrate):** \`${fmtNum(hashEH, 2)} EH/s\`\n`;
   md += `- **Chi Phí Sàn Sản Xuất (Floor Cost):** ${fmtUsd(floorCost, 0)}\n`;
@@ -514,7 +415,7 @@ function buildMacroDashboardSection(dashboardData, liveBtcPrice, macroDashboardC
   const netLiq = toFiniteNumber(dashboardData?.netLiquidity);
   const fng = dashboardData?.fngData;
 
-  md += `### 5.3. Bảng Tổng Hợp Chỉ Số Vĩ Mô Đa Tài Sản (Global Macro Dashboard)\n\n`;
+  md += `### 4.3. Bảng Tổng Hợp Chỉ Số Vĩ Mô Đa Tài Sản (Global Macro Dashboard)\n\n`;
   md += `| Chỉ Số Vĩ Mô (Metric) | Giá Trị Hiện Tại | Đơn Vị | Đánh Giá Tác Động Lên Crypto |\n`;
   md += `| :--- | :---: | :---: | :--- |\n`;
   md += `| **Thanh Khoản Ròng Mỹ (US Net Liquidity)** | \`${netLiq != null ? fmtCompactUsd(netLiq * 1e9) : '---'}\` | Tỷ USD | ${netLiq > 6000 ? '🟢 Dư thừa thanh khoản' : '🟡 Thanh khoản thắt chặt'} |\n`;
@@ -534,7 +435,7 @@ function buildMacroDashboardSection(dashboardData, liveBtcPrice, macroDashboardC
   // Macro Dashboard Historical Series
   const series = Array.isArray(macroDashboardCalculated?.series) ? macroDashboardCalculated.series : [];
   if (series.length > 0) {
-    md += `### 5.4. Chuỗi Lịch Sử Định Giá Macro Valuator (15 Mốc Nến Gần Nhất)\n\n`;
+    md += `### 4.4. Chuỗi Lịch Sử Định Giá Macro Valuator (15 Mốc Nến Gần Nhất)\n\n`;
     md += `| Thời Gian | Giá BTC ($) | Long Z-Score | Vùng Định Giá | PnL Weighted ROI (%) | Percentile (%) | Underwater (%) |\n`;
     md += `| :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n`;
     series.slice(-15).reverse().forEach((bar) => {
@@ -553,10 +454,10 @@ function buildMacroDashboardSection(dashboardData, liveBtcPrice, macroDashboardC
   return md;
 }
 
-// ─── Section 6: CVD & Order Flow Builder ──────────────────────────────────────
+// ─── Section 5: CVD & Order Flow Builder ──────────────────────────────────────
 
 function buildCvdOrderFlowSection(dashboardData) {
-  let md = `## 6. CVD & ORDER FLOW (MỚI NHẤT & LỊCH SỬ 24H, 7D, 30D)\n\n`;
+  let md = `## 5. CVD & ORDER FLOW (MỚI NHẤT & LỊCH SỬ 24H, 7D, 30D)\n\n`;
 
   // 24H series
   const fut24 = Array.isArray(dashboardData?.cvdHistory24h?.points) ? dashboardData.cvdHistory24h.points : (Array.isArray(dashboardData?.cvdHistory24h) ? dashboardData.cvdHistory24h : []);
@@ -587,7 +488,7 @@ function buildCvdOrderFlowSection(dashboardData) {
     }
   }
 
-  md += `### 6.1. Dòng Tiền Taker Mua Bán Chủ Động (CVD Mới Nhất)\n\n`;
+  md += `### 5.1. Dòng Tiền Taker Mua Bán Chủ Động (CVD Mới Nhất)\n\n`;
   md += `- **CVD Futures 24 Giờ (Binance Futures Net Delta):** \`${fmtCompactUsd(futCvd24Val)}\`\n`;
   md += `- **CVD Spot 24 Giờ (Binance Spot Net Delta):** \`${fmtCompactUsd(spotCvd24Val)}\`\n`;
   md += `- **Trạng Thái Phân Kỳ Spot vs Futures:** **${divStatus}**\n`;
@@ -595,7 +496,7 @@ function buildCvdOrderFlowSection(dashboardData) {
 
   // 24H History Table (Hourly)
   if (fut24.length > 0) {
-    md += `### 6.2. Lịch Sử CVD 24 Giờ Qua (Chi Tiết Từng Giờ)\n\n`;
+    md += `### 5.2. Lịch Sử CVD 24 Giờ Qua (Chi Tiết Từng Giờ)\n\n`;
     md += `| Mốc Thời Gian (UTC) | Giá BTC ($) | Futures CVD Net Delta | Spot CVD Net Delta | Taker Mua ($) | Taker Bán ($) |\n`;
     md += `| :---: | :---: | :---: | :---: | :---: | :---: |\n`;
     fut24.slice(-12).reverse().forEach((row, i) => {
@@ -610,7 +511,7 @@ function buildCvdOrderFlowSection(dashboardData) {
   // 7D History
   const fut7d = Array.isArray(dashboardData?.cvdHistory7d?.points) ? dashboardData.cvdHistory7d.points : [];
   if (fut7d.length > 0) {
-    md += `### 6.3. Lịch Sử CVD Đa Khung Thời Gian (7-Day & 30-Day Synthesis)\n\n`;
+    md += `### 5.3. Lịch Sử CVD Đa Khung Thời Gian (7-Day & 30-Day Synthesis)\n\n`;
     const f7Val = toFiniteNumber(dashboardData?.cvdHistory7d?.windowNetDelta ?? fut7d[fut7d.length - 1]?.cumulativeWithinWindow);
     const s7Val = toFiniteNumber(dashboardData?.cvdHistory7dSpot?.windowNetDelta ?? dashboardData?.cvdHistory7dSpot?.points?.at(-1)?.cumulativeWithinWindow);
     const f30Val = toFiniteNumber(dashboardData?.cvdHistory30d?.windowNetDelta ?? dashboardData?.cvdHistory30d?.points?.at(-1)?.cumulativeWithinWindow);
@@ -623,10 +524,10 @@ function buildCvdOrderFlowSection(dashboardData) {
   return md;
 }
 
-// ─── Section 7: Flow Regime · 24H Builder ─────────────────────────────────────
+// ─── Section 6: Flow Regime · 24H Builder ─────────────────────────────────────
 
 function buildFlowRegimeSection(dashboardData, liveChangePct) {
-  let md = `## 7. FLOW REGIME · 24H (MỚI NHẤT & BỐI CẢNH VỊ THẾ)\n\n`;
+  let md = `## 6. FLOW REGIME · 24H (MỚI NHẤT & BỐI CẢNH VỊ THẾ)\n\n`;
 
   const futPoints = Array.isArray(dashboardData?.cvdHistory24h?.points) ? dashboardData.cvdHistory24h.points : [];
   const spotPoints = Array.isArray(dashboardData?.cvdHistory24hSpot?.points) ? dashboardData.cvdHistory24hSpot.points : [];
@@ -660,7 +561,7 @@ function buildFlowRegimeSection(dashboardData, liveChangePct) {
     spotNetDelta: netDeltaSpot,
   });
 
-  md += `### 7.1. Phân Loại Chế Độ Dòng Tiền 24 Giờ\n\n`;
+  md += `### 6.1. Phân Loại Chế Độ Dòng Tiền 24 Giờ\n\n`;
   md += `- **Trạng Thái Chế Độ (State):** \`${regime.state || 'CAPITAL_BALANCED'}\`\n`;
   md += `- **Huy Hiệu Hành Động (Action Badge):** **${regime.actionBadge || regime.flow}**\n`;
   md += `- **Nhãn Diễn Giải (Label):** **${regime.label}**\n`;
@@ -690,10 +591,10 @@ function buildFlowRegimeSection(dashboardData, liveChangePct) {
   return md;
 }
 
-// ─── Section 8: Long / Short Ratio Builder ─────────────────────────────────────
+// ─── Section 7: Long / Short Ratio Builder ─────────────────────────────────────
 
 function buildLongShortRatioSection(dashboardData) {
-  let md = `## 8. LONG / SHORT RATIO (L/S RATIO) (MỚI NHẤT & LỊCH SỬ 24H)\n\n`;
+  let md = `## 7. LONG / SHORT RATIO (L/S RATIO) (MỚI NHẤT & LỊCH SỬ 24H)\n\n`;
 
   const lsHist = Array.isArray(dashboardData?.lsHistory) ? dashboardData.lsHistory : [];
   const latestLs = lsHist.length > 0 ? lsHist[lsHist.length - 1] : null;
@@ -703,7 +604,7 @@ function buildLongShortRatioSection(dashboardData) {
   const longPct = rawLong != null ? (Math.abs(rawLong) <= 1.0 ? rawLong * 100 : rawLong) : null;
   const shortPct = rawShort != null ? (Math.abs(rawShort) <= 1.0 ? rawShort * 100 : rawShort) : null;
 
-  md += `### 8.1. Tỷ Lệ Vị Thế Long/Short Toàn Sàn Mới Nhất\n\n`;
+  md += `### 7.1. Tỷ Lệ Vị Thế Long/Short Toàn Sàn Mới Nhất\n\n`;
   md += `- **Tỷ Lệ Global Accounts Long/Short:** \`${fmtNum(currentRatio, 3)}\`\n`;
   if (longPct != null && shortPct != null) {
     md += `- **Tỷ Lệ Tài Khoản Phe Long:** \`${fmtNum(longPct, 2)}%\`\n`;
@@ -718,7 +619,7 @@ function buildLongShortRatioSection(dashboardData) {
   }\n\n`;
 
   if (lsHist.length > 0) {
-    md += `### 8.2. Lịch Sử Biến Động Tỷ Lệ L/S 24 Giờ Qua\n\n`;
+    md += `### 7.2. Lịch Sử Biến Động Tỷ Lệ L/S 24 Giờ Qua\n\n`;
     md += `| Thời Gian (UTC) | Tỷ Lệ L/S Ratio | % Phe Long | % Phe Short | Chiều Dịch Chuyển |\n`;
     md += `| :---: | :---: | :---: | :---: | :--- |\n`;
     lsHist.slice(-12).reverse().forEach((row) => {
@@ -736,10 +637,10 @@ function buildLongShortRatioSection(dashboardData) {
   return md;
 }
 
-// ─── Section 9: Open Interest Builder ──────────────────────────────────────────
+// ─── Section 8: Open Interest Builder ──────────────────────────────────────────
 
 function buildOpenInterestSection(dashboardData, liveBtcPrice) {
-  let md = `## 9. OPEN INTEREST (OI) (MỚI NHẤT & LỊCH SỬ 24H)\n\n`;
+  let md = `## 8. OPEN INTEREST (OI) (MỚI NHẤT & LỊCH SỬ 24H)\n\n`;
 
   const spot = toFiniteNumber(liveBtcPrice ?? dashboardData?.btc?.price);
   const currentOi = toFiniteNumber(dashboardData?.openInterest);
@@ -749,7 +650,7 @@ function buildOpenInterestSection(dashboardData, liveBtcPrice) {
   const firstOi = toFiniteNumber(oiHist[0]?.sumOpenInterest);
   const oiChange24h = firstOi && currentOi ? ((currentOi - firstOi) / firstOi) * 100 : null;
 
-  md += `### 9.1. Lượng Hợp Đồng Mở (Open Interest Mới Nhất)\n\n`;
+  md += `### 8.1. Lượng Hợp Đồng Mở (Open Interest Mới Nhất)\n\n`;
   md += `- **Tổng Open Interest (Số lượng BTC):** \`${fmtNum(currentOi, 0)} BTC\`\n`;
   md += `- **Tổng Giá Trị Quy Đổi (USD Value):** \`${fmtCompactUsd(oiUsd)}\`\n`;
   md += `- **Biến Động OI Trong 24 Giờ Qua:** \`${fmtSigned(oiChange24h, 2, '%')}\`\n\n`;
@@ -763,7 +664,7 @@ function buildOpenInterestSection(dashboardData, liveBtcPrice) {
   md += `| **GIÁ GIẢM** | **OI GIẢM** | Phe Long bị thanh lý cưỡng bức (Long Liquidation) | Lực bán kiệt quệ sau đợt rũ bỏ đòn bẩy |\n\n`;
 
   if (oiHist.length > 0) {
-    md += `### 9.2. Lịch Sử Biến Động OI 24 Giờ Qua (Chi Tiết Từng Giờ)\n\n`;
+    md += `### 8.2. Lịch Sử Biến Động OI 24 Giờ Qua (Chi Tiết Từng Giờ)\n\n`;
     md += `| Thời Gian (UTC) | Lượng OI (BTC) | Giá Trị Ước Tính ($) | Thay Đổi So Với Giờ Trước |\n`;
     md += `| :---: | :---: | :---: | :---: |\n`;
     oiHist.slice(-12).reverse().forEach((row, i, arr) => {
@@ -779,10 +680,10 @@ function buildOpenInterestSection(dashboardData, liveBtcPrice) {
   return md;
 }
 
-// ─── Section 10: Limit Orders (Whale Walls) Builder ───────────────────────────
+// ─── Section 9: Limit Orders (Whale Walls) Builder ───────────────────────────
 
 function buildWhaleWallsSection(whaleWalls, btcSpotPrice) {
-  let md = `## 10. LIMIT ORDERS (WHALE WALLS >= $500K)\n\n`;
+  let md = `## 9. LIMIT ORDERS (WHALE WALLS >= $500K)\n\n`;
 
   if (!whaleWalls) {
     md += `*Chưa có dữ liệu sổ lệnh cá voi đa sàn tại thời điểm xuất.*\n\n`;
@@ -795,14 +696,14 @@ function buildWhaleWallsSection(whaleWalls, btcSpotPrice) {
   const bids = Array.isArray(whaleWalls.whaleBids) ? whaleWalls.whaleBids : [];
   const asks = Array.isArray(whaleWalls.whaleAsks) ? whaleWalls.whaleAsks : [];
 
-  md += `### 10.1. Tỷ Trọng Tường Cá Voi Đa Sàn (Binance, Bybit, OKX, Bitget)\n\n`;
+  md += `### 9.1. Tỷ Trọng Tường Cá Voi Đa Sàn (Binance, Bybit, OKX, Bitget)\n\n`;
   md += `- **Tiêu Chuẩn Lọc Lệnh Lớn:** Các lệnh treo có giá trị \`>= $500,000 USD\`\n`;
   md += `- **Tỷ Trọng Tường Mua Cá Voi (Whale Bid Share):** \`${fmtNum(bidRatio != null ? bidRatio * 100 : null, 1)}%\`\n`;
   md += `- **Tỷ Trọng Tường Bán Cá Voi (Whale Ask Share):** \`${fmtNum(askRatio != null ? askRatio * 100 : null, 1)}%\`\n`;
   md += `- **Đánh Giá Cán Cân Lực Treo:** **${whaleWalls.signal || (bidRatio > 0.6 ? 'Lực mua đỡ giá chiếm ưu thế' : bidRatio < 0.4 ? 'Lực bán chặn trên đè nén' : 'Cân bằng hai đầu')}**\n\n`;
 
   if (bids.length > 0) {
-    md += `### 10.2. Top Tường Mua Cá Voi Lớn Nhất (Key Bid Walls - Hỗ Trợ)\n\n`;
+    md += `### 9.2. Top Tường Mua Cá Voi Lớn Nhất (Key Bid Walls - Hỗ Trợ)\n\n`;
     md += `| Mức Giá ($) | Khối Lượng (BTC) | Giá Trị Ước Tính ($) | Sàn Giao Dịch | Khoảng Cách Tới Spot (%) |\n`;
     md += `| :---: | :---: | :---: | :---: | :---: |\n`;
     bids.slice(0, 10).forEach((w) => {
@@ -817,7 +718,7 @@ function buildWhaleWallsSection(whaleWalls, btcSpotPrice) {
   }
 
   if (asks.length > 0) {
-    md += `### 10.3. Top Tường Bán Cá Voi Lớn Nhất (Key Ask Walls - Kháng Cự)\n\n`;
+    md += `### 9.3. Top Tường Bán Cá Voi Lớn Nhất (Key Ask Walls - Kháng Cự)\n\n`;
     md += `| Mức Giá ($) | Khối Lượng (BTC) | Giá Trị Ước Tính ($) | Sàn Giao Dịch | Khoảng Cách Tới Spot (%) |\n`;
     md += `| :---: | :---: | :---: | :---: | :---: |\n`;
     asks.slice(0, 10).forEach((w) => {
@@ -834,10 +735,10 @@ function buildWhaleWallsSection(whaleWalls, btcSpotPrice) {
   return md;
 }
 
-// ─── Section 11: Order Book Imbalance (OBI) Builder ───────────────────────────
+// ─── Section 10: Order Book Imbalance (OBI) Builder ───────────────────────────
 
 function buildOrderBookImbalanceSection(orderBook) {
-  let md = `## 11. ORDER BOOK IMBALANCE (OBI & CẤU TRÚC ĐỘ SÂU SỔ LỆNH)\n\n`;
+  let md = `## 10. ORDER BOOK IMBALANCE (OBI & CẤU TRÚC ĐỘ SÂU SỔ LỆNH)\n\n`;
 
   if (!orderBook) {
     md += `*Chưa có dữ liệu độ sâu sổ lệnh tổng hợp tại thời điểm xuất.*\n\n`;
@@ -849,14 +750,14 @@ function buildOrderBookImbalanceSection(orderBook) {
   const askVol = toFiniteNumber(orderBook.askVolUsd ?? orderBook.askVolumeUsd ?? orderBook.askVol);
   const exchanges = Array.isArray(orderBook.exchanges) ? orderBook.exchanges : [];
 
-  md += `### 11.1. Chỉ Số Mất Cân Bằng Sổ Lệnh Tổng Hợp (Aggregated OBI)\n\n`;
+  md += `### 10.1. Chỉ Số Mất Cân Bằng Sổ Lệnh Tổng Hợp (Aggregated OBI)\n\n`;
   md += `- **Chỉ Số OBI Tổng Hợp:** \`${fmtSigned(obiPct, 2, '%')}\` *(Công thức: \`(ΣBid - ΣAsk) / (ΣBid + ΣAsk)\`)*\n`;
   md += `- **Phân Loại Tín Hiệu Sổ Lệnh:** **${orderBook.signal || (obiPct > 15 ? 'Áp lực Mua áp đảo' : obiPct < -15 ? 'Áp lực Bán đè nén' : 'Sổ lệnh cân bằng')}**\n`;
   md += `- **Tổng Khối Lượng Bids Đang Treo:** \`${fmtCompactUsd(bidVol)}\`\n`;
   md += `- **Tổng Khối Lượng Asks Đang Treo:** \`${fmtCompactUsd(askVol)}\`\n\n`;
 
   if (exchanges.length > 0) {
-    md += `### 11.2. Mất Cân Bằng OBI Chi Tiết Từng Sàn Giao Dịch\n\n`;
+    md += `### 10.2. Mất Cân Bằng OBI Chi Tiết Từng Sàn Giao Dịch\n\n`;
     md += `| Sàn Giao Dịch | Chỉ Số OBI (%) | Lực Mua Khả Dụng ($) | Lực Bán Khả Dụng ($) | Nhận Định Sàn |\n`;
     md += `| :--- | :---: | :---: | :---: | :--- |\n`;
     exchanges.forEach((ex) => {
@@ -871,10 +772,10 @@ function buildOrderBookImbalanceSection(orderBook) {
   return md;
 }
 
-// ─── Section 12: Altcoin Scanner Builder ──────────────────────────────────────
+// ─── Section 11: Altcoin Scanner Builder ──────────────────────────────────────
 
 function buildAltcoinScannerSection(scannerData) {
-  let md = `## 12. ALTCOIN SCANNER (MỚI NHẤT & LỊCH SỬ TRACKING)\n\n`;
+  let md = `## 11. ALTCOIN SCANNER (MỚI NHẤT & LỊCH SỬ TRACKING)\n\n`;
 
   const snapshot = scannerData?.currentSnapshot;
   if (!snapshot || !Array.isArray(snapshot.assets)) {
@@ -888,7 +789,7 @@ function buildAltcoinScannerSection(scannerData) {
   const winLabel = WINDOW_LABELS[windowKey] || windowKey.toUpperCase();
   const summary = snapshot.summary?.[windowKey] || {};
 
-  md += `### 12.1. Tổng Quan Vũ Trụ Altcoins (Snapshot Mới Nhất)\n\n`;
+  md += `### 11.1. Tổng Quan Vũ Trụ Altcoins (Snapshot Mới Nhất)\n\n`;
   md += `- **Ngày Snapshot (As Of Date):** \`${asOf}\`\n`;
   md += `- **Quy Mô Vũ Trụ Theo Dõi:** \`${totalAssets} Altcoin USDT thanh khoản lớn nhất\`\n`;
   md += `- **Khung Thời Gian Khảo Sát:** **${winLabel}**\n`;
@@ -904,7 +805,7 @@ function buildAltcoinScannerSection(scannerData) {
   }
 
   // Top 25 Ranked Altcoins Table
-  md += `### 12.2. Bảng Xếp Hạng Top 25 Altcoins Điểm Định Lượng Cao Nhất (Khung ${winLabel})\n\n`;
+  md += `### 11.2. Bảng Xếp Hạng Top 25 Altcoins Điểm Định Lượng Cao Nhất (Khung ${winLabel})\n\n`;
   md += `| Hạng | Cặp Giao Dịch | Nhóm Ngành | Giá ($) | Biến Động 24H (%) | Điểm Tổng (/100) | Nhãn Dòng Tiền | Sức Mạnh RS/BTC (%) | Spot CVD ($) | Futures CVD ($) |\n`;
   md += `| :---: | :--- | :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: |\n`;
 
@@ -930,7 +831,7 @@ function buildAltcoinScannerSection(scannerData) {
   md += `\n`;
 
   // Historical Tracking Deltas Table
-  md += `### 12.3. Lịch Sử Biến Động Vị Thế & Điểm Số (Tracking Deltas vs 1D & 7D Ago)\n\n`;
+  md += `### 11.3. Lịch Sử Biến Động Vị Thế & Điểm Số (Tracking Deltas vs 1D & 7D Ago)\n\n`;
   md += `| Cặp Giao Dịch | Hạng Hiện Tại | Thay Đổi Hạng (ΔRank 1D) | Thay Đổi Điểm (ΔScore 1D) | Thay Đổi Hạng (ΔRank 7D) | Thay Đổi Điểm (ΔScore 7D) | Đánh Giá Dịch Chuyển |\n`;
   md += `| :--- | :---: | :---: | :---: | :---: | :---: | :--- |\n`;
 
@@ -961,7 +862,6 @@ function buildAltcoinScannerSection(scannerData) {
  */
 export function buildComprehensiveMarkdownReport({
   dashboardData = {},
-  biasData = null,
   optionsAnalysis = null,
   etfHoldings = null,
   etfHistory = [],
@@ -993,71 +893,66 @@ export function buildComprehensiveMarkdownReport({
   doc += `- **Tổng Vốn Hóa Thị Trường (Total Crypto Cap):** \`${fmtCompactUsd(dashboardData.globalData?.totalMarketCap)}\`\n\n`;
 
   doc += `### MỤC LỤC DỮ LIỆU (TABLE OF CONTENTS)\n\n`;
-  doc += `1. [Market Bias Engine (Mới Nhất & Lịch Sử)](#1-market-bias-engine-mới-nhất--lịch-sử)\n`;
-  doc += `2. [Options Regime — BTC Deribit (Mới Nhất & Lịch Sử Phân Bổ)](#2-options-regime--btc-deribit-mới-nhất--lịch-sử-phân-bổ)\n`;
-  doc += `3. [Spot Bitcoin ETF Flow (Mới Nhất & Lịch Sử)](#3-spot-bitcoin-etf-flow-mới-nhất--lịch-sử)\n`;
-  doc += `4. [CME Bitcoin Futures COT (Mới Nhất & Lịch Sử)](#4-cme-bitcoin-futures-cot-commitments-of-traders-mới-nhất--lịch-sử)\n`;
-  doc += `5. [Macro Dashboard v2 (Mới Nhất & Lịch Sử)](#5-macro-dashboard-v2-mới-nhất--lịch-sử)\n`;
-  doc += `6. [CVD & Order Flow (Mới Nhất & Lịch Sử 24h, 7d, 30d)](#6-cvd--order-flow-mới-nhất--lịch-sử-24h-7d-30d)\n`;
-  doc += `7. [Flow Regime · 24H (Mới Nhất & Bối Cảnh Vị Thế)](#7-flow-regime--24h-mới-nhất--bối-cảnh-vị-thế)\n`;
-  doc += `8. [Long / Short Ratio (L/S Ratio) (Mới Nhất & Lịch Sử 24h)](#8-long--short-ratio-ls-ratio-mới-nhất--lịch-sử-24h)\n`;
-  doc += `9. [Open Interest (OI) (Mới Nhất & Lịch Sử 24h)](#9-open-interest-oi-mới-nhất--lịch-sử-24h)\n`;
-  doc += `10. [Limit Orders (Whale Walls >= $500K)](#10-limit-orders-whale-walls--500k)\n`;
-  doc += `11. [Order Book Imbalance (OBI & Cấu Trúc Độ Sâu)](#11-order-book-imbalance-obi--cấu-trúc-độ-sâu-sổ-lệnh)\n`;
-  doc += `12. [Altcoin Scanner (Mới Nhất & Lịch Sử Tracking)](#12-altcoin-scanner-mới-nhất--lịch-sử-tracking)\n`;
-  doc += `13. [Phụ Lục: Nguyên Tắc Dữ Liệu & Kiểm Toán](#13-phụ-lục-nguyên-tắc-dữ-liệu--kiểm-toán-data-provenance)\n\n`;
+  doc += `1. [Options Regime — BTC (Deribit) (Mới Nhất & Lịch Sử Phân Bổ)](#1-options-regime--btc-deribit-mới-nhất--lịch-sử-phân-bổ)\n`;
+  doc += `2. [Spot Bitcoin ETF Flow (Mới Nhất & Lịch Sử)](#2-spot-bitcoin-etf-flow-mới-nhất--lịch-sử)\n`;
+  doc += `3. [CME Bitcoin Futures COT (Mới Nhất & Lịch Sử)](#3-cme-bitcoin-futures-cot-commitments-of-traders-mới-nhất--lịch-sử)\n`;
+  doc += `4. [Macro Dashboard v3 (Mới Nhất & Lịch Sử)](#4-macro-dashboard-v3-mới-nhất--lịch-sử)\n`;
+  doc += `5. [CVD & Order Flow (Mới Nhất & Lịch Sử 24h, 7d, 30d)](#5-cvd--order-flow-mới-nhất--lịch-sử-24h-7d-30d)\n`;
+  doc += `6. [Flow Regime · 24H (Mới Nhất & Bối Cảnh Vị Thế)](#6-flow-regime--24h-mới-nhất--bối-cảnh-vị-thế)\n`;
+  doc += `7. [Long / Short Ratio (L/S Ratio) (Mới Nhất & Lịch Sử 24h)](#7-long--short-ratio-ls-ratio-mới-nhất--lịch-sử-24h)\n`;
+  doc += `8. [Open Interest (OI) (Mới Nhất & Lịch Sử 24h)](#8-open-interest-oi-mới-nhất--lịch-sử-24h)\n`;
+  doc += `9. [Limit Orders (Whale Walls >= $500K)](#9-limit-orders-whale-walls--500k)\n`;
+  doc += `10. [Order Book Imbalance (OBI & Cấu Trúc Độ Sâu)](#10-order-book-imbalance-obi--cấu-trúc-độ-sâu-sổ-lệnh)\n`;
+  doc += `11. [Altcoin Scanner (Mới Nhất & Lịch Sử Tracking)](#11-altcoin-scanner-mới-nhất--lịch-sử-tracking)\n`;
+  doc += `12. [Phụ Lục: Nguyên Tắc Dữ Liệu & Kiểm Toán](#12-phụ-lục-nguyên-tắc-dữ-liệu--kiểm-toán-data-provenance)\n\n`;
   doc += `---\n\n`;
 
-  // 1. Market Bias
-  doc += buildMarketBiasSection(dashboardData, biasData, etfHistory);
-  doc += `---\n\n`;
-
-  // 2. Options Regime
+  // 1. Options Regime
   doc += buildOptionsRegimeSection(optionsAnalysis, spotPrice);
   doc += `---\n\n`;
 
-  // 3. ETF Flows
+  // 2. ETF Flows
   doc += buildEtfFlowSection(etfHoldings, etfHistory, spotPrice);
   doc += `---\n\n`;
 
-  // 4. CME COT
+  // 3. CME COT
   doc += buildCmeCotSection(dashboardData.cotData);
   doc += `---\n\n`;
 
-  // 5. Macro Dashboard v2
+  // 4. Macro Dashboard v3
   doc += buildMacroDashboardSection(dashboardData, spotPrice, macroDashboard);
   doc += `---\n\n`;
 
-  // 6. CVD & Order Flow
+  // 5. CVD & Order Flow
   doc += buildCvdOrderFlowSection(dashboardData);
   doc += `---\n\n`;
 
-  // 7. Flow Regime 24H
+  // 6. Flow Regime 24H
   doc += buildFlowRegimeSection(dashboardData, liveChange);
   doc += `---\n\n`;
 
-  // 8. L/S Ratio
+  // 7. L/S Ratio
   doc += buildLongShortRatioSection(dashboardData);
   doc += `---\n\n`;
 
-  // 9. Open Interest
+  // 8. Open Interest
   doc += buildOpenInterestSection(dashboardData, spotPrice);
   doc += `---\n\n`;
 
-  // 10. Limit Orders (Whale Walls)
+  // 9. Limit Orders (Whale Walls)
   doc += buildWhaleWallsSection(whaleWalls, spotPrice);
   doc += `---\n\n`;
 
-  // 11. Order Book Imbalance
+  // 10. Order Book Imbalance
   doc += buildOrderBookImbalanceSection(orderBook || dashboardData.orderBook);
   doc += `---\n\n`;
 
-  // 12. Altcoin Scanner
+  // 11. Altcoin Scanner
   doc += buildAltcoinScannerSection(scannerData);
   doc += `---\n\n`;
 
-  // 13. Appendix & Provenance
-  doc += `## 13. PHỤ LỤC: NGUYÊN TẮC DỮ LIỆU & KIỂM TOÁN (DATA PROVENANCE)\n\n`;
+  // 12. Appendix & Provenance
+  doc += `## 12. PHỤ LỤC: NGUYÊN TẮC DỮ LIỆU & KIỂM TOÁN (DATA PROVENANCE)\n\n`;
   doc += `- **Quy Tắc Tách Biệt CVD:** Spot CVD và Futures CVD là hai thước đo dòng tiền độc lập. Spot đại diện cho dòng tiền tích lũy rút ví, Futures đại diện cho đòn bẩy ngắn hạn. Không bao giờ gộp chung hai chỉ số này.\n`;
   doc += `- **Độ Trễ Báo Cáo:** CME COT phản ánh vị thế Thứ Ba tuần trước công bố Thứ Sáu (trễ 3-7 ngày); ETF flows công bố sau giờ đóng cửa thị trường Mỹ (T+1); Macro FRED công bố theo lịch thống kê chính phủ.\n`;
   doc += `- **Sổ Lệnh Treo (Limit Orders):** Các tường mua/bán cá voi có thể bị hủy bỏ (cancel/spoofing) trước khi khớp lệnh. Xem các tường này như vùng thanh khoản có điều kiện, không phải cam kết tuyệt đối.\n`;
@@ -1075,7 +970,6 @@ export function buildComprehensiveMarkdownReport({
  */
 export async function exportMarketDataToMarkdown({
   dashboardData = {},
-  biasData = null,
   etfHoldings = null,
   etfHistory = [],
   options = {},
@@ -1089,17 +983,7 @@ export async function exportMarketDataToMarkdown({
 
   updateProgress('init', 'Đang thu thập dữ liệu tổng quan...');
 
-  // 1. Calculate Market Bias if not passed
-  let resolvedBias = biasData;
-  if (!resolvedBias) {
-    try {
-      resolvedBias = calculateMarketBias(dashboardData, etfHistory);
-    } catch (e) {
-      console.warn('[MarkdownExport] calculateMarketBias fallback:', e.message);
-    }
-  }
-
-  // 2. Fetch or resolve Deribit Options Analysis
+  // 1. Fetch or resolve Deribit Options Analysis
   updateProgress('options', 'Đang nạp dữ liệu Options Deribit...');
   let optionsAnalysis = options.optionsAnalysis || null;
   if (!optionsAnalysis) {
@@ -1110,7 +994,7 @@ export async function exportMarketDataToMarkdown({
     }
   }
 
-  // 3. Fetch or resolve Whale Walls & Order Book Depth
+  // 2. Fetch or resolve Whale Walls & Order Book Depth
   updateProgress('orderflow', 'Đang nạp cấu trúc sổ lệnh & Whale Walls...');
   let whaleWalls = options.whaleWalls || null;
   let orderBook = options.orderBook || null;
@@ -1125,7 +1009,7 @@ export async function exportMarketDataToMarkdown({
     console.warn('[MarkdownExport] Orderbook/Whale fetch error:', e.message);
   }
 
-  // 4. Calculate Macro Dashboard candles & valuator
+  // 3. Calculate Macro Dashboard candles & valuator
   updateProgress('macro', 'Đang tính toán Macro Dashboard & PnL Matrix...');
   let macroDashboard = options.macroDashboard || null;
   if (!macroDashboard) {
@@ -1142,7 +1026,7 @@ export async function exportMarketDataToMarkdown({
     }
   }
 
-  // 5. Fetch Altcoin Scanner Snapshot & Deltas
+  // 4. Fetch Altcoin Scanner Snapshot & Deltas
   updateProgress('scanner', 'Đang nạp dữ liệu Altcoin Scanner...');
   let scannerData = options.scannerData || null;
   if (!scannerData) {
@@ -1173,11 +1057,10 @@ export async function exportMarketDataToMarkdown({
     }
   }
 
-  // 6. Generate Markdown
+  // 5. Generate Markdown
   updateProgress('build', 'Đang biên dịch file Markdown toàn diện...');
   const markdown = buildComprehensiveMarkdownReport({
     dashboardData,
-    biasData: resolvedBias,
     optionsAnalysis,
     etfHoldings,
     etfHistory,
@@ -1188,7 +1071,7 @@ export async function exportMarketDataToMarkdown({
     options,
   });
 
-  // 7. Download File
+  // 6. Download File
   updateProgress('download', 'Đang tải file xuống máy tính...');
   const now = new Date();
   const dateStr = now.toISOString().split('T')[0];

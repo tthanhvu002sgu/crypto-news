@@ -15,14 +15,11 @@
 ### 1. Alert Center + Push (Telegram / Discord / Web Notification) ⭐
 - **Giá trị:** cao nhất; không cần nguồn dữ liệu mới.
 - **Nội dung:** lớp luật cảnh báo chạy trên các tín hiệu sẵn có:
-  - Bias vượt ngưỡng (±60)
   - Funding cực trị
   - ΔOI spike
   - Giá chạm Max Pain / Call Wall / Put Wall
-  - Move Tracker trigger event
   - Scanner rank nhảy vào top 10
-  - Sự kiện kinh tế HIGH sắp diễn ra (T-60 phút)
-- **Kiến trúc:** thêm 1 phiên GitHub Actions (mỗi 5–15 phút) tái dùng `biasEngine` + Binance REST, đẩy qua Telegram Bot. Hạ tầng `scripts/syncGoogleSheet.mjs` đã có gần hết.
+- **Kiến trúc:** một GitHub Actions job định kỳ dùng dữ liệu chỉ báo hiện có để gửi qua Telegram Bot.
 
 ### 2. PWA (cài làm app trên điện thoại)
 - **Giá trị:** mobile đã responsive tốt (đã test 390px); chỉ thiếu manifest + service worker.
@@ -36,22 +33,15 @@
 - **Giá trị:** trả lời câu hỏi app chưa trả lời được: *"Capital Flow = IN + Spot Confluence trong 90 ngày qua → giá thường đi tiếp bao nhiêu % sau 24h?"*
 - **Nội dung:** thống kê hit-rate / median forward return cho từng tín hiệu:
   - Capital Flow classification (IN/OUT + Spot Alignment)
-  - Bias regime
   - Scanner rank (từ snapshot đã lưu trên nhánh `codex/scanner-data`)
-  - Move Tracker outcomes (đã lưu +15s/+30s/+60s/+5m/+15m trong 90 ngày IndexedDB)
 - **Nguồn dữ liệu:** đối chiếu với klines Binance đã fetch sẵn; tuân thủ nguyên tắc **no-look-ahead** hiện có.
-
-### 4. Bias History trang sâu
-- **Hiện trạng:** `biasHistoryService` đã tính correlation bias–giá.
-- **Nội dung:** mở rộng thành overlay Bias vs Price + phân phối forward return theo từng bucket bias (7d / 30d).
 
 ---
 
 ## Nhóm 3 — Dữ liệu mới, effort thấp
 
 ### 5. Liquidation feed THỰC (stream `btcusdt@forceOrder`) ⭐
-- **Hiện trạng:** liquidity zones hiện là **ước tính** từ mật độ đòn bẩy.
-- **Nội dung:** Binance WebSocket forceOrder (free) → lệnh thanh lý thật + aggregate 5m/1h; nuôi thêm context cho Move Tracker.
+- **Nội dung:** Binance WebSocket `forceOrder` cung cấp lệnh thanh lý để tổng hợp theo cửa sổ 5 phút và 1 giờ.
 
 ### 6. ETH Options Regime
 - **Hiện trạng:** `deribitOptionsService` viết cho `currency=BTC`.
@@ -71,7 +61,7 @@
 
 ### 9. AI Chat hỏi-đáp trên dữ liệu thật
 - **Hiện trạng:** openrouter đã tích hợp (3 personas trong AI Decision Lab).
-- **Nội dung:** cho AI ngữ cảnh = snapshot hiện tại + dữ liệu Sheets → hỏi kiểu *"tại sao bias hôm nay âm?"* và được trả lời dựa trên số liệu của chính app (kèm trích dẫn module), thay vì kiến thức chung chung.
+- **Nội dung:** cho AI ngữ cảnh từ snapshot hiện tại và Google Sheets để trả lời câu hỏi như *"Funding và OI hôm nay thay đổi thế nào?"* kèm nguồn dữ liệu.
 
 ### 10. Watchlist cá nhân
 - **Nội dung:** chọn subset coin từ Scanner, theo dõi delta rank/score riêng; gắn với Alert Center (mục 1).

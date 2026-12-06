@@ -306,7 +306,7 @@ export function detectTopImpulseMoves(klines = [], count = 3, options = {}) {
  * Tái dựng dữ liệu vi cấu trúc và đối chiếu sự kiện tại thời điểm giật giá
  *
  * @param {Array<Object>} moves Danh sách các cú giật giá từ detectTopImpulseMoves
- * @param {Object} context Bối cảnh gồm oiHistory, lsHistory, calendarEvents, localMoveStore, klines
+ * @param {Object} context Bối cảnh gồm oiHistory, lsHistory, klines
  * @returns {Array<Object>} Danh sách các cú giật đã được làm giàu dữ liệu
  */
 export function enrichMoveWithMicrostructure(moves = [], context = {}) {
@@ -316,8 +316,6 @@ export function enrichMoveWithMicrostructure(moves = [], context = {}) {
     oiHistory = [],
     lsHistory = [],
     fundingHistory = [],
-    calendarEvents = [],
-    localMoveStore = [],
     klines = []
   } = context;
 
@@ -437,58 +435,7 @@ export function enrichMoveWithMicrostructure(moves = [], context = {}) {
       }
     }
 
-    // 3. Khớp các sự kiện kinh tế vĩ mô trong phạm vi ±2 giờ
-    const TWO_HOURS_MS = 2 * 3600 * 1000;
-    const matchingCalendarEvents = [];
-    if (Array.isArray(calendarEvents)) {
-      for (const ev of calendarEvents) {
-        const evTime = toTimeMs(ev.date || ev.time || ev.timestamp);
-        if (evTime != null) {
-          if (evTime >= startTime - TWO_HOURS_MS && evTime <= endTime + TWO_HOURS_MS) {
-            matchingCalendarEvents.push({
-              title: ev.title || 'Sự kiện kinh tế',
-              country: ev.country || 'USD',
-              impact: (ev.impact || 'MEDIUM').toUpperCase(),
-              timeMs: evTime,
-              timeStr: ev.timeStr || formatIsoVn(evTime),
-              forecast: ev.forecast || 'N/A',
-              actual: ev.actual || 'N/A'
-            });
-          }
-        }
-      }
-    }
-
-    // 4. Khớp dữ liệu thực tế từ MoveTrackerResearch (IndexedDB / LocalStorage) nếu có lưu
-    let localTrackerMatch = null;
-    if (Array.isArray(localMoveStore) && localMoveStore.length > 0) {
-      const candleDuration = move.candleCount > 0 ? (endTime - startTime) / move.candleCount : 3600 * 1000;
-      const localToleranceMs = Math.max(30 * 60 * 1000, Math.round(candleDuration * 0.5));
-      const moveMidTime = (startTime + endTime) / 2;
-      let bestLocalDiff = Infinity;
-
-      for (const ev of localMoveStore) {
-        const t = ev.triggerTime ?? ev.startTime;
-        if (t == null) continue;
-        // Kiểm tra xem sự kiện có diễn ra trong khoảng thời gian diễn ra đợt sóng hay không
-        if (t >= startTime - localToleranceMs && t <= endTime + localToleranceMs) {
-          const diff = Math.abs(t - moveMidTime);
-          if (diff < bestLocalDiff) {
-            bestLocalDiff = diff;
-            localTrackerMatch = {
-              id: ev.id,
-              qualityTier: ev.qualityTier,
-              flowLabel: ev.flowLabel,
-              outcomeLabel: ev.outcomeLabel,
-              liqLongUsd: toFiniteNumber(ev.liqLongUsd ?? ev.triggerSnapshot?.liqLongUsd),
-              liqShortUsd: toFiniteNumber(ev.liqShortUsd ?? ev.triggerSnapshot?.liqShortUsd)
-            };
-          }
-        }
-      }
-    }
-
-    // 5. Phản ứng giá sau cú giật (Forward Reaction 1h, 4h, 12h, 24h)
+    // 3. Phản ứng giá sau cú giật (Forward Reaction 1h, 4h, 12h, 24h)
     const forwardReactions = {
       price1h: null,
       price4h: null,
@@ -555,25 +502,17 @@ export function enrichMoveWithMicrostructure(moves = [], context = {}) {
       }
     }
 
-    // 6. Xây dựng Giả Thuyết Cơ Chế (Forensic Hypothesis)
+    // 4. Xây dựng Giả Thuyết Cơ Chế (Forensic Hypothesis)
     let mechanismHypothesis = 'UNCLASSIFIED';
     let mechanismExplanation = 'Biến động theo quán tính cung cầu tự nhiên.';
     let confidence = 'MEDIUM';
 
-    const hasMacro = matchingCalendarEvents.some(e => e.impact === 'HIGH');
     const isOiDecreasing = oiDeltaPercent != null && oiDeltaPercent < -0.8;
     const isOiIncreasing = oiDeltaPercent != null && oiDeltaPercent > 0.8;
     const isHeavyPostRetracement = forwardReactions.retracementPercent != null && forwardReactions.retracementPercent > 70;
     const isIntracandleSweepTrap = (intracandleRetracePercent != null && intracandleRetracePercent >= 65) || moveType === 'LIQUIDITY_SWEEP_HIGH' || moveType === 'LIQUIDITY_SWEEP_LOW';
-    const hasMajorShortLiq = localTrackerMatch?.liqShortUsd != null && localTrackerMatch.liqShortUsd > 1000000;
-    const hasMajorLongLiq = localTrackerMatch?.liqLongUsd != null && localTrackerMatch.liqLongUsd > 1000000;
 
-    if (hasMacro) {
-      mechanismHypothesis = 'MACRO_NEWS_REACTION';
-      const ev = matchingCalendarEvents.find(e => e.impact === 'HIGH') || matchingCalendarEvents[0];
-      mechanismExplanation = `Phản ứng dữ dội trước tin tức/sự kiện vĩ mô: "${ev.title}".`;
-      confidence = 'HIGH';
-    } else if (moveType === 'LIQUIDITY_SWEEP_HIGH' || (direction === 'DUMP' && isIntracandleSweepTrap)) {
+    if (moveType === 'LIQUIDITY_SWEEP_HIGH' || (direction === 'DUMP' && isIntracandleSweepTrap)) {
       mechanismHypothesis = 'SWEEP_AND_REJECT_HIGH';
       mechanismExplanation = 'Quét thanh lý đỉnh (Buy-side Liquidity Grab) với râu trên dài rồi bị xả ngược trở lại.';
       confidence = 'HIGH';
@@ -587,17 +526,13 @@ export function enrichMoveWithMicrostructure(moves = [], context = {}) {
         ? 'Bẫy tăng giá (Bull Trap) - Lực mua bị chặn bởi tường xả Limit Sell, giá bị kéo ngược > 70%.'
         : 'Bẫy giảm giá (Bear Trap) - Quét thanh lý đáy rồi được hấp thụ gom hàng ngược lại.';
       confidence = 'HIGH';
-    } else if ((direction === 'PUMP' && isOiDecreasing) || hasMajorShortLiq) {
+    } else if (direction === 'PUMP' && isOiDecreasing) {
       mechanismHypothesis = 'SHORT_SQUEEZE';
-      mechanismExplanation = hasMajorShortLiq
-        ? `Phe Short bị thanh lý cưỡng bức lớn (${formatCompactUsd(localTrackerMatch.liqShortUsd)}) đẩy giá bật tăng mạnh.`
-        : 'Phe Short bị ép thanh lý hoặc cắt lỗ hàng loạt khiến OI sụt giảm mạnh trong khi giá giật tăng dựng đứng.';
+      mechanismExplanation = 'Phe Short bị ép thanh lý hoặc cắt lỗ hàng loạt khiến OI sụt giảm mạnh trong khi giá giật tăng dựng đứng.';
       confidence = 'HIGH';
-    } else if ((direction === 'DUMP' && isOiDecreasing) || hasMajorLongLiq) {
+    } else if (direction === 'DUMP' && isOiDecreasing) {
       mechanismHypothesis = 'LONG_LIQUIDATION_CASCADE';
-      mechanismExplanation = hasMajorLongLiq
-        ? `Thanh lý dây chuyền các vị thế Long lớn (${formatCompactUsd(localTrackerMatch.liqLongUsd)}) kích hoạt đà rơi giá.`
-        : 'Thanh lý dây chuyền các vị thế Long đòn bẩy cao, khiến OI bốc hơi nhanh chóng cùng nhịp rơi giá.';
+      mechanismExplanation = 'Thanh lý dây chuyền các vị thế Long đòn bẩy cao, khiến OI bốc hơi nhanh chóng cùng nhịp rơi giá.';
       confidence = 'HIGH';
     } else if (direction === 'PUMP' && isOiIncreasing && (move.takerCvdDelta > 0 || move.takerCvdDelta == null)) {
       mechanismHypothesis = 'AGGRESSIVE_TAKER_BUYING';
@@ -626,8 +561,6 @@ export function enrichMoveWithMicrostructure(moves = [], context = {}) {
       oiDelta,
       oiDeltaPercent,
       lsRatio: matchingLsRatio,
-      matchingCalendarEvents,
-      localTrackerMatch,
       forwardReactions,
       mechanismHypothesis,
       mechanismExplanation,
@@ -924,17 +857,6 @@ export function formatForensicsPayloadForAi(moves24h = [], moves7d = [], movesH4
       parts.push(`  - *Khối lượng & Dòng lệnh:* Quote Vol: ${formatCompactUsd(m.quoteVolume)} | Taker CVD Delta: **${formatCompactUsd(m.takerCvdDelta)}**.`);
       parts.push(`  - *Biến động Open Interest:* ${m.oiBefore != null ? `${m.oiBefore.toLocaleString()} -> ${m.oiAfter.toLocaleString()} BTC (${m.oiDeltaPercent >= 0 ? '+' : ''}${m.oiDeltaPercent.toFixed(2)}%)` : 'Chưa có chuỗi lịch sử OI'}.`);
       parts.push(`  - *Phản ứng sau cú giật:* Sau 1h: ${formatUsd(m.forwardReactions?.price1h)} | Sau 4h: ${formatUsd(m.forwardReactions?.price4h)} | Tỷ lệ thoái lui (Retracement): **${m.forwardReactions?.retracementPercent != null ? `${m.forwardReactions.retracementPercent.toFixed(1)}%` : 'N/A'}** (${m.forwardReactions?.trendContinuation || 'N/A'}).`);
-      if (m.localTrackerMatch) {
-        const liqL = m.localTrackerMatch.liqLongUsd ? `Long liq: ${formatCompactUsd(m.localTrackerMatch.liqLongUsd)}` : null;
-        const liqS = m.localTrackerMatch.liqShortUsd ? `Short liq: ${formatCompactUsd(m.localTrackerMatch.liqShortUsd)}` : null;
-        const liqInfo = [liqL, liqS].filter(Boolean).join(' | ');
-        if (liqInfo) {
-          parts.push(`  - *Thanh lý HFT khớp thời điểm:* ${liqInfo} (Flow: ${m.localTrackerMatch.flowLabel || 'N/A'}).`);
-        }
-      }
-      if (m.matchingCalendarEvents && m.matchingCalendarEvents.length > 0) {
-        parts.push(`  - *Sự kiện vĩ mô trùng khớp:* ${m.matchingCalendarEvents.map(e => `[${e.impact}] ${e.title} (${e.country})`).join('; ')}.`);
-      }
       parts.push(`  - *Nhận định cơ chế:* **${m.mechanismHypothesis}** — ${m.mechanismExplanation}`);
     });
   }
@@ -978,17 +900,6 @@ export function formatForensicsPayloadForAi(moves24h = [], moves7d = [], movesH4
         parts.push(`  - *Long/Short Ratio:* ${m.lsRatio.toFixed(2)}.`);
       }
       parts.push(`  - *Phản ứng sau cú giật (Retracement):* ${m.forwardReactions?.retracementPercent != null ? `${m.forwardReactions.retracementPercent.toFixed(1)}%` : 'N/A'} -> ${m.forwardReactions?.trendContinuation || 'N/A'}.`);
-      if (m.localTrackerMatch) {
-        const liqL = m.localTrackerMatch.liqLongUsd ? `Long liq: ${formatCompactUsd(m.localTrackerMatch.liqLongUsd)}` : null;
-        const liqS = m.localTrackerMatch.liqShortUsd ? `Short liq: ${formatCompactUsd(m.localTrackerMatch.liqShortUsd)}` : null;
-        const liqInfo = [liqL, liqS].filter(Boolean).join(' | ');
-        if (liqInfo) {
-          parts.push(`  - *Thanh lý HFT khớp thời điểm:* ${liqInfo} (Flow: ${m.localTrackerMatch.flowLabel || 'N/A'}).`);
-        }
-      }
-      if (m.matchingCalendarEvents && m.matchingCalendarEvents.length > 0) {
-        parts.push(`  - *Sự kiện vĩ mô trùng khớp:* ${m.matchingCalendarEvents.map(e => `[${e.impact}] ${e.title} (${e.country})`).join('; ')}.`);
-      }
       parts.push(`  - *Cơ chế chủ đạo:* **${m.mechanismHypothesis}** — ${m.mechanismExplanation}`);
     });
   }
@@ -1033,17 +944,6 @@ export function formatForensicsPayloadForAi(moves24h = [], moves7d = [], movesH4
           parts.push(`  - *Long/Short Ratio:* ${m.lsRatio.toFixed(2)}.`);
         }
         parts.push(`  - *Phản ứng sau cú giật (Retracement):* ${m.forwardReactions?.retracementPercent != null ? `${m.forwardReactions.retracementPercent.toFixed(1)}%` : 'N/A'} -> ${m.forwardReactions?.trendContinuation || 'N/A'}.`);
-        if (m.localTrackerMatch) {
-          const liqL = m.localTrackerMatch.liqLongUsd ? `Long liq: ${formatCompactUsd(m.localTrackerMatch.liqLongUsd)}` : null;
-          const liqS = m.localTrackerMatch.liqShortUsd ? `Short liq: ${formatCompactUsd(m.localTrackerMatch.liqShortUsd)}` : null;
-          const liqInfo = [liqL, liqS].filter(Boolean).join(' | ');
-          if (liqInfo) {
-            parts.push(`  - *Thanh lý HFT khớp thời điểm:* ${liqInfo} (Flow: ${m.localTrackerMatch.flowLabel || 'N/A'}).`);
-          }
-        }
-        if (m.matchingCalendarEvents && m.matchingCalendarEvents.length > 0) {
-          parts.push(`  - *Sự kiện vĩ mô trùng khớp:* ${m.matchingCalendarEvents.map(e => `[${e.impact}] ${e.title} (${e.country})`).join('; ')}.`);
-        }
         parts.push(`  - *Cơ chế chủ đạo:* **${m.mechanismHypothesis}** — ${m.mechanismExplanation}`);
       });
     }

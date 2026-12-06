@@ -1,10 +1,10 @@
 # Hướng dẫn cài đặt báo cáo Telegram định kỳ
 
-Hệ thống **mỗi 4 giờ** sẽ: thu thập đầy đủ dữ liệu thị trường → tính Market Bias → **AI tạo báo cáo Investment Committee đầy đủ** (Gemini, tự fallback sang OpenRouter) → gửi qua Telegram dưới dạng tin nhắn tóm tắt + báo cáo full chia thành nhiều tin nhắn (mỗi tin ≤4096 ký tự). Không cần mở trình duyệt.
+Hệ thống **mỗi 4 giờ** sẽ: thu thập đầy đủ dữ liệu thị trường → **AI tạo báo cáo Investment Committee đầy đủ** (Gemini, tự fallback sang OpenRouter) → gửi qua Telegram dưới dạng tin nhắn tóm tắt + báo cáo full chia thành nhiều tin nhắn (mỗi tin ≤4096 ký tự). Không cần mở trình duyệt.
 
 - Script: `scripts/sendTelegramReport.mjs`
 - Workflow: `.github/workflows/telegram-report.yml` (cron `0 */4 * * *` UTC = 07:00, 11:00, 15:00, 19:00, 23:00, 03:00 giờ VN)
-- Nếu cả 2 AI đều lỗi/chưa có key: vẫn gửi tin nhắn tóm tắt compact kèm cảnh báo.
+- Nếu cả 2 AI đều lỗi/chưa có key: vẫn gửi tin nhắn tóm tắt compact.
 
 ## Bước 1 — Tạo bot Telegram
 
@@ -83,12 +83,12 @@ node scripts/sendTelegramReport.mjs
 | `400 chat not found` | Chat ID sai, hoặc bạn chưa nhắn `/start` cho bot. |
 | `403 Forbidden: bot was blocked` | Bạn đã chặn bot — bỏ chặn và gửi lại `/start`. |
 | Job báo thiếu secrets | Chưa thêm secrets ở Bước 3 (lưu ý chọn đúng repo). |
-| Một số mục hiện `N/A` | API nguồn tạm lỗi; script vẫn gửi, bias tự chuẩn hóa lại theo dữ liệu sẵn có (confidence sẽ thấp hơn). |
+| Một số mục hiện `N/A` | API nguồn tạm lỗi; script vẫn gửi, các chỉ số không tải được hiển thị N/A. |
 
 ## Ghi chú kỹ thuật
 
-- Script dùng chung hàm `collectFullMarketData()` với worker Google Sheets (`scripts/syncGoogleSheet.mjs`) — cùng bộ dữ liệu đầy đủ: tickers, klines, CVD đa khung, phái sinh, Fear & Greed, stablecoin, on-chain, vĩ mô FRED/Yahoo, ETF, COT, lịch sự kiện.
+- Script dùng chung hàm `collectFullMarketData()` với worker Google Sheets (`scripts/syncGoogleSheet.mjs`) — cùng bộ dữ liệu đầy đủ: tickers, klines, CVD đa khung, phái sinh, Fear & Greed, stablecoin, on-chain, vĩ mô FRED/Yahoo, ETF và COT.
 - Báo cáo AI dùng chung system prompt Investment Committee (`src/services/aiPrompts.js`) và ngữ cảnh dữ liệu `ai_summary_md` từ `buildGoogleSheetPayload` — cùng chất lượng với tab Summary trong app.
-- Lưu ý: trên GitHub Actions (IP Mỹ), các API phái sinh Binance bị chặn (HTTP 451) nên funding/OI/long-short sẽ là `N/A` và confidence thấp hơn; chạy local ở VN thì đầy đủ.
+- Lưu ý: trên GitHub Actions (IP Mỹ), các API phái sinh Binance bị chặn (HTTP 451) nên funding/OI/long-short sẽ là `N/A`; chạy local ở VN thì đầy đủ.
 - Tin nhắn báo cáo full gửi dạng plain text (không parse HTML) để tránh lỗi ký tự đặc biệt từ markdown AI; tin tóm tắt đầu tiên dùng HTML.
 - Dữ liệu WebSocket-only (liquidation realtime, HFT) không có trong báo cáo headless này.

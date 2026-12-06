@@ -27,7 +27,6 @@ export const CACHE_TTL = {
   // WARM
   globalCrypto: 15 * MS.MIN,
   stablecoin: 15 * MS.MIN,
-  news: 15 * MS.MIN,
   yield10y: 30 * MS.MIN,
   dxy: 30 * MS.MIN,
   sp500: 30 * MS.MIN,

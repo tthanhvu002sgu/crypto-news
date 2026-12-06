@@ -35,9 +35,10 @@ function doPost(e) {
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // 1. Tab: OVERVIEW_BIAS
+    // 1. Tab: OVERVIEW
     if (payload.overview && Array.isArray(payload.overview)) {
-      writeTableToSheet(ss, "OVERVIEW_BIAS", payload.overview, "#0f172a", "#38bdf8");
+      renameLegacySheet(ss, "OVERVIEW_BIAS", "OVERVIEW");
+      writeTableToSheet(ss, "OVERVIEW", payload.overview, "#0f172a", "#38bdf8");
     }
 
     // 2. Tab: DERIVATIVES_FLOW
@@ -50,9 +51,10 @@ function doPost(e) {
       writeTableToSheet(ss, "ETF_ONCHAIN", payload.etf_onchain, "#0f172a", "#f59e0b");
     }
 
-    // 4. Tab: MACRO_CALENDAR
+    // 4. Tab: MACRO_INDICATORS
     if (payload.macro && Array.isArray(payload.macro)) {
-      writeTableToSheet(ss, "MACRO_CALENDAR", payload.macro, "#0f172a", "#ec4899");
+      renameLegacySheet(ss, "MACRO_CALENDAR", "MACRO_INDICATORS");
+      writeTableToSheet(ss, "MACRO_INDICATORS", payload.macro, "#0f172a", "#ec4899");
     }
 
     // 5. Tab: AI_PROMPT_SUMMARY (Markdown text format)
@@ -87,6 +89,12 @@ function doGet(e) {
     service: "Crypto News Google Sheets Sync Endpoint",
     time: new Date().toISOString()
   })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function renameLegacySheet(ss, oldName, newName) {
+  if (ss.getSheetByName(newName)) return;
+  var previous = ss.getSheetByName(oldName);
+  if (previous) previous.setName(newName);
 }
 
 /**
@@ -223,8 +231,6 @@ function appendHistoryLogRow(ss, sheetName, rowData) {
       "Tổng Vốn Hóa (Total Cap)",
       "Open Interest (BTC)",
       "Funding Rate 8h (%)",
-      "Bias Total Score",
-      "Bias Label",
       "CVD Spot 24h",
       "CVD Futures 24h",
       "Tóm Tắt Cú Giật 24h Mạnh Nhất",
@@ -251,7 +257,14 @@ function appendHistoryLogRow(ss, sheetName, rowData) {
     }
   }
 
-  // Append row mới
+  // Accept both payload versions and preserve the layout of existing history.
+  var hasLegacyColumns = sheet.getRange(1, 9).getValue() !== "CVD Spot 24h";
+  if (rowData.length === 14) {
+    rowData = rowData.slice(0, 8).concat(rowData.slice(10));
+  }
+  if (hasLegacyColumns && rowData.length === 12) {
+    rowData = rowData.slice(0, 8).concat(["", ""], rowData.slice(8));
+  }
   sheet.appendRow(rowData);
   var newRowNum = sheet.getLastRow();
   sheet.setRowHeight(newRowNum, 26);

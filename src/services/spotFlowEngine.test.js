@@ -4,14 +4,6 @@ import {
   calculateCoinbasePremium,
   calculateSpotFuturesVolumeRatio,
   selectAlignedSpotFuturesVolumes,
-  parseBinanceAggTrades,
-  parseBybitRecentTrades,
-  parseOkxTrades,
-  parseCoinbaseTrades,
-  summarizeTradeBatch,
-  createMultiExchangeSessionStore,
-  mergeTradesIntoSessionStore,
-  buildMultiExchangeCvdComparison,
   classifyOrderBookComparison,
   aggregateOrderBookSnapshots,
 } from './spotFlowEngine.js';
@@ -63,89 +55,6 @@ test('calculateSpotFuturesVolumeRatio computes share %, ratio and regime', () =>
   assert.equal(invalid.regime, 'UNAVAILABLE');
 });
 
-test('trade parsers normalize Binance, Bybit, OKX (with contract scale) and Coinbase (maker inversion)', () => {
-  const bn = parseBinanceAggTrades([
-    { a: 1, p: '100000', q: '0.5', T: 1000, m: false }, // taker buy
-    { a: 2, p: '100000', q: '0.2', T: 2000, m: true },  // taker sell
-  ], 'spot');
-  assert.equal(bn[0].side, 'buy');
-  assert.equal(bn[0].usdVol, 50000);
-  assert.equal(bn[1].side, 'sell');
-  assert.equal(bn[1].usdVol, 20000);
-
-  const byb = parseBybitRecentTrades({
-    result: { list: [{ execId: 'e1', price: '100000', size: '0.3', side: 'Buy', time: '1500' }] },
-  }, 'linear');
-  assert.equal(byb.length, 1);
-  assert.equal(byb[0].side, 'buy');
-  assert.equal(byb[0].usdVol, 30000);
-
-  // OKX SWAP: 10 contracts * 0.01 BTC/contract = 0.1 BTC @ 100,000 = $10,000
-  const okx = parseOkxTrades({
-    data: [{ tradeId: 't1', px: '100000', sz: '10', side: 'sell', ts: '1600' }],
-  }, 'futures', 0.01);
-  assert.equal(okx.length, 1);
-  assert.equal(okx[0].qty, 0.1);
-  assert.equal(okx[0].usdVol, 10000);
-  assert.equal(okx[0].side, 'sell');
-
-  // Coinbase: maker side === 'sell' means resting ask was hit -> TAKER BUY
-  const cb = parseCoinbaseTrades([
-    { trade_id: 101, price: '100100', size: '0.5', side: 'sell', time: '2026-11-14T00:00:00Z' },
-    { trade_id: 102, price: '100050', size: '0.1', side: 'buy', time: '2026-11-14T00:00:01Z' },
-  ]);
-  assert.equal(cb[0].side, 'buy');
-  assert.equal(cb[1].side, 'sell');
-});
-
-test('mergeTradesIntoSessionStore deduplicates repeated polls and accumulates cleanly', () => {
-  const store = createMultiExchangeSessionStore();
-  const batch1 = parseBinanceAggTrades([
-    { a: 1, p: '100000', q: '1', T: 1000, m: false },
-    { a: 2, p: '100000', q: '0.5', T: 2000, m: true },
-  ], 'spot');
-  mergeTradesIntoSessionStore(store, 'spot:BINANCE', batch1);
-
-  // Overlapping batch with trade a:2 repeated and a:3 new
-  const batch2 = parseBinanceAggTrades([
-    { a: 2, p: '100000', q: '0.5', T: 2000, m: true },
-    { a: 3, p: '100000', q: '0.5', T: 3000, m: false },
-  ], 'spot');
-  const summary = mergeTradesIntoSessionStore(store, 'spot:BINANCE', batch2);
-
-  assert.equal(summary.tradeCount, 3);
-  assert.equal(summary.buyVolUsd, 150000);
-  assert.equal(summary.sellVolUsd, 50000);
-  assert.equal(summary.netDeltaUsd, 100000);
-  assert.equal(summary.spanSec, 2);
-});
-
-test('buildMultiExchangeCvdComparison aligns Spot vs Futures across exchanges', () => {
-  const spotBin = summarizeTradeBatch(parseBinanceAggTrades([
-    { a: 1, p: '100000', q: '2', T: 1000, m: false },
-    { a: 2, p: '100000', q: '0.5', T: 2000, m: true },
-  ], 'spot'));
-  const spotCb = summarizeTradeBatch(parseCoinbaseTrades([
-    { trade_id: 1, price: '100050', size: '1', side: 'sell', time: 1500 },
-  ]));
-  const futBin = summarizeTradeBatch(parseBinanceAggTrades([
-    { a: 10, p: '100000', q: '0.4', T: 1000, m: false },
-    { a: 11, p: '100000', q: '2.0', T: 2000, m: true },
-  ], 'futures'));
-
-  const cmp = buildMultiExchangeCvdComparison({
-    spotVenues: { BINANCE: spotBin, COINBASE: spotCb },
-    futuresVenues: { BINANCE: futBin },
-  });
-
-  assert.equal(cmp.spotTotal.activeVenues, 2);
-  assert.equal(cmp.futuresTotal.activeVenues, 1);
-  assert.ok(cmp.spotTotal.netDeltaUsd > 0);
-  assert.ok(cmp.futuresTotal.netDeltaUsd < 0);
-  assert.equal(cmp.alignment.state, 'SPOT_ABSORPTION');
-  assert.equal(cmp.alignment.tone, 'constructive');
-});
-
 test('classifyOrderBookComparison detects Spot vs Futures divergence and confluence', () => {
   assert.equal(
     classifyOrderBookComparison({ obiPercent: -22 }, { obiPercent: 18 }).state,
@@ -159,33 +68,6 @@ test('classifyOrderBookComparison detects Spot vs Futures divergence and conflue
     classifyOrderBookComparison({ obiPercent: 16 }, { obiPercent: 21 }).state,
     'CONFLUENCE_BID'
   );
-});
-
-test('LOGIC-001: mergeTradesIntoSessionStore preserves summary fields on empty polls and hides internal sets', () => {
-  const store = createMultiExchangeSessionStore();
-  const emptyInitial = mergeTradesIntoSessionStore(store, 'spot:BYBIT', []);
-  assert.equal(emptyInitial.status, 'ERROR');
-  assert.equal(emptyInitial.deltaRatioPct, null);
-  assert.equal(emptyInitial.spanSec, 0);
-  assert.equal('seenSet' in emptyInitial, false);
-
-  const batch1 = parseBinanceAggTrades([
-    { a: 1, p: '100', q: '2', T: 1_700_000_000_000, m: false },
-    { a: 2, p: '100', q: '1', T: 1_700_000_060_000, m: true },
-  ], 'spot');
-  mergeTradesIntoSessionStore(store, 'spot:BINANCE', batch1);
-
-  const afterEmptyPoll = mergeTradesIntoSessionStore(store, 'spot:BINANCE', []);
-  assert.equal(afterEmptyPoll.status, 'OK');
-  assert.equal(afterEmptyPoll.tradeCount, 2);
-  assert.equal(afterEmptyPoll.spanSec, 60);
-  assert.ok(Math.abs(afterEmptyPoll.deltaRatioPct - (100 / 3)) < 1e-6);
-  assert.equal('seenSet' in afterEmptyPoll, false);
-  assert.equal('seenOrder' in afterEmptyPoll, false);
-
-  const afterNullPoll = mergeTradesIntoSessionStore(store, 'spot:BINANCE', null);
-  assert.equal(afterNullPoll.spanSec, 60);
-  assert.ok(Math.abs(afterNullPoll.deltaRatioPct - (100 / 3)) < 1e-6);
 });
 
 test('LOGIC-002: aggregateOrderBookSnapshots avoids 60000 fallback when primary fails and caps book levels by limit', () => {

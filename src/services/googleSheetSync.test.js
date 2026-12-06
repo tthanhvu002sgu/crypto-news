@@ -48,10 +48,9 @@ test('validateExportReadiness penalizes completeness score when fields are fallb
     cvdHistory24h: [{ cvd: 2000 }],
     cotData: { assetManager: { net: 1000 } }
   };
-  const mockBias = { score: 45 };
   const realEtfHistory = [{ date: '21/08/26', flow: 150.5 }];
 
-  const resReal = validateExportReadiness(realData, mockBias, { total: 1250000 }, realEtfHistory);
+  const resReal = validateExportReadiness(realData, { total: 1250000 }, realEtfHistory);
   assert.ok(resReal.completenessScore >= 90);
 
   // Now create fallback data
@@ -64,15 +63,14 @@ test('validateExportReadiness penalizes completeness score when fields are fallb
     cotData: { isFallback: true, assetManager: { net: 1000 } }
   };
 
-  const resFallback = validateExportReadiness(fallbackData, mockBias, { total: 1250000 }, fallbackEtf);
+  const resFallback = validateExportReadiness(fallbackData, { total: 1250000 }, fallbackEtf);
   assert.ok(resFallback.completenessScore < resReal.completenessScore, 'Fallback data must reduce completeness score');
   assert.ok(resFallback.warnings.some(w => w.includes('fallback')), 'Warnings must state fallback usage');
 });
 
 test('validateExportReadiness blocks when required fields are missing', () => {
   const emptyData = {};
-  const emptyBias = {};
-  const res = validateExportReadiness(emptyData, emptyBias, null, null);
+  const res = validateExportReadiness(emptyData, null, null);
   assert.equal(res.isValid, false);
   assert.ok(res.blockingErrors.length >= 3);
   assert.ok(res.blockingErrors.some(e => e.includes('Bitcoin')));
@@ -86,13 +84,11 @@ test('validateExportReadiness passes and identifies warnings and publication lag
     fundingRate: 0.0001,
     openInterest: 120000,
   };
-  const mockBias = { score: 45 };
   const mockEtfHistory = [{ date: '21/08/26', flow: 150.5 }];
   const mockCot = { date: '19/08/2026', assetManager: { net: 4500 } };
 
   const res = validateExportReadiness(
     { ...mockData, cotData: mockCot },
-    mockBias,
     { total: 1250000 },
     mockEtfHistory
   );
@@ -145,16 +141,6 @@ test('buildGoogleSheetPayload formats 5 distinct sheets with complete real value
     }
   };
 
-  const mockBias = {
-    score: 35,
-    label: 'BULLISH MẠNH (STRONG BUY)',
-    confidence: 85,
-    pillars: { microstructure: 30, onChain: 20, institutional: 40, newsRisk: 50 },
-    upcomingEvents: [
-      { date: '2026-08-21T14:30:00Z', title: 'US Core CPI y/y', country: 'USD', impact: 'high', forecast: '2.9%', previous: '3.0%', actual: '2.8%' }
-    ]
-  };
-
   const mockEtfHoldings = {
     total: 1258664,
     funds: [
@@ -168,7 +154,7 @@ test('buildGoogleSheetPayload formats 5 distinct sheets with complete real value
     { date: '21/08/26', flow: -45.2 }
   ];
 
-  const payload = buildGoogleSheetPayload(mockData, mockBias, mockEtfHoldings, mockEtfHistory);
+  const payload = buildGoogleSheetPayload(mockData, mockEtfHoldings, mockEtfHistory);
 
   assert.ok(payload.sessionName);
   assert.ok(payload.timestamp);
@@ -176,8 +162,8 @@ test('buildGoogleSheetPayload formats 5 distinct sheets with complete real value
   // Tab 1: Overview
   assert.ok(Array.isArray(payload.overview));
   assert.equal(payload.overview[0][0], 'DANH MỤC / CHỈ SỐ');
-  assert.ok(payload.overview.length >= 10);
-  assert.match(payload.overview[2][1], /\+35 \/ 100/);
+  assert.ok(payload.overview.some(r => r[0].includes('Bitcoin (BTC/USDT)')));
+  assert.doesNotMatch(JSON.stringify(payload), /MARKET BIAS TOTAL|FAIRECONOMY|FOREXFACTORY/i);
   // Real ETH & SOL prices
   assert.ok(payload.overview.some(r => r[0].includes('Ethereum') && r[1].includes('$2,700')));
   assert.ok(payload.overview.some(r => r[0].includes('Solana') && r[1].includes('$180')));
@@ -220,8 +206,8 @@ test('buildGoogleSheetPayload formats 5 distinct sheets with complete real value
   assert.equal(payload.history_log_row.length, 14);
   assert.match(payload.history_log_row[3], /\$95,000/);
   assert.match(payload.history_log_row[4], /\+3.50%/);
-  assert.equal(payload.history_log_row[8], '+35');
-  assert.equal(payload.history_log_row[9], 'BULLISH MẠNH (STRONG BUY)');
+  assert.equal(payload.history_log_row[8], '');
+  assert.equal(payload.history_log_row[9], '');
 });
 
 test('buildGoogleSheetPayload detects and extracts strongest 24h move into history_log_row', () => {
@@ -240,7 +226,6 @@ test('buildGoogleSheetPayload detects and extracts strongest 24h move into histo
 
   const payload = buildGoogleSheetPayload(
     mockData,
-    { score: 25, label: 'BULLISH' },
     null,
     null,
     { klines15m: mockKlines15m, source: 'Automated Test' }

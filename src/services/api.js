@@ -25,12 +25,6 @@ import {
 } from './correlationEngine.js';
 import {
   calculateCoinbasePremium,
-  parseBinanceAggTrades,
-  parseBybitRecentTrades,
-  parseOkxTrades,
-  parseCoinbaseTrades,
-  summarizeTradeBatch,
-  buildMultiExchangeCvdComparison,
   aggregateOrderBookSnapshots,
 } from './spotFlowEngine.js';
 import {
@@ -893,205 +887,6 @@ export const fetchWithJina = async (url, format = 'text') => {
     console.error('[API] Jina Reader:', e.message);
     return null;
   }
-};
-
-// ─── NEWS RSS & ECONOMIC CALENDAR (Today/Real-time Macro Events) ──────────────────
-
-const cleanNewsSnippet = (str, title = '') => {
-  if (!str) return '';
-  let text = str
-    .replace(/<[^>]*>?/gm, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (title && text.toLowerCase().startsWith(title.toLowerCase())) {
-    text = text.substring(title.length).replace(/^[\s\-\|:]+/, '').trim();
-  }
-  return text;
-};
-
-export const fetchEconomicCalendarRaw = async () => {
-  const calendarUrl = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
-  const candidates = [
-    ...(typeof window !== 'undefined' ? ['/api-calendar/ff_calendar_thisweek.json'] : []),
-    calendarUrl,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(calendarUrl)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(calendarUrl)}`,
-  ];
-
-  let lastError = null;
-  for (const url of candidates) {
-    try {
-      const res = await axios.get(url, { timeout: 8000 });
-      const parsed = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-      if (Array.isArray(parsed)) return parsed;
-    } catch (err) {
-      lastError = err;
-    }
-  }
-  throw lastError || new Error('Economic calendar unavailable');
-};
-
-export const fetchRealtimeFeed = async () => {
-  const now = new Date();
-
-  // 1. Fetch economic calendar events from FairEconomy
-  const fetchCalendar = async () => {
-    const items = [];
-    try {
-      const events = await fetchEconomicCalendarRaw();
-
-      if (events && Array.isArray(events)) {
-        events.forEach(e => {
-          if (!e.date) return;
-          const eventTime = new Date(e.date);
-          const t = eventTime.getTime();
-          
-          const isNear = Math.abs(now.getTime() - t) <= 24 * 60 * 60 * 1000;
-          const isHighImpact = e.impact?.toLowerCase() === 'high';
-          const isTargetCountry = ['USD', 'JPY', 'EUR'].includes(e.country?.toUpperCase());
-          
-          if (isNear && isHighImpact && isTargetCountry) {
-            items.push({
-              time: eventTime,
-              tag: `Calendar (${e.country})`,
-              cat: 'macro',
-              title: `[LỊCH SỰ KIỆN] ${e.title}`,
-              snippet: `Mức độ tác động: High (${e.country}) • Dự báo: ${e.forecast || 'N/A'} • Trước đó: ${e.previous || 'N/A'}. Lịch công bố dữ liệu kinh tế vĩ mô quan trọng.`,
-              link: 'https://www.forexfactory.com/calendar',
-            });
-          }
-        });
-      }
-    } catch (e) {
-      console.warn('[API] Error fetching economic calendar:', e.message);
-    }
-    return items;
-  };
-
-  // 2. Fetch geopolitical, war, and interest rate news from Google News search
-  const fetchGeoNews = async () => {
-    const items = [];
-    try {
-      const query = encodeURIComponent('war OR conflict OR military OR geopolitics OR "interest rate" OR "lãi suất" OR Fed OR BOJ OR ECB');
-      const googleNewsUrl = `https://news.google.com/rss/search?q=${query}&hl=en-US&gl=US&ceid=US:en`;
-      const res = await axios.get(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleNewsUrl)}`, { timeout: 6000 });
-      
-      if (res.data?.status === 'ok' && Array.isArray(res.data.items)) {
-        res.data.items.forEach(item => {
-          if (!item.pubDate) return;
-          const pubDate = new Date(item.pubDate);
-          
-          if (now.getTime() - pubDate.getTime() <= 24 * 60 * 60 * 1000) {
-            const rawSnippet = cleanNewsSnippet(item.description || item.content || '', item.title);
-            items.push({
-              time: pubDate,
-              tag: 'Geopolitics/Macro',
-              cat: 'macro',
-              title: item.title || '',
-              snippet: rawSnippet.length > 20 ? rawSnippet : 'Cập nhật tin tức vĩ mô, tình hình địa chính trị và chính sách tiền tệ ảnh hưởng đến thị trường tài chính.',
-              link: item.link || '',
-            });
-          }
-        });
-      }
-    } catch (e) {
-      console.warn('[API] Error fetching geopolitical news:', e.message);
-    }
-    return items;
-  };
-
-  // 3. Fetch crypto news with rich summaries from CryptoCompare
-  const fetchCryptoCompare = async () => {
-    const items = [];
-    try {
-      const ccUrl = typeof window === 'undefined'
-        ? 'https://min-api.cryptocompare.com/data/v2/news/?lang=EN'
-        : '/api-cryptocompare/data/v2/news/?lang=EN';
-      const ccRes = await axios.get(ccUrl, { timeout: 6000 });
-      if (ccRes.data?.Data && Array.isArray(ccRes.data.Data)) {
-        ccRes.data.Data.slice(0, 20).forEach(item => {
-          if (!item.published_on) return;
-          const pubDate = new Date(item.published_on * 1000);
-          if (now.getTime() - pubDate.getTime() <= 48 * 60 * 60 * 1000) {
-            const rawSnippet = cleanNewsSnippet(item.body || '', item.title);
-            items.push({
-              time: pubDate,
-              tag: item.source_info?.name ? `Crypto (${item.source_info.name})` : 'Crypto News',
-              cat: 'crypto',
-              title: item.title || '',
-              snippet: rawSnippet || 'Cập nhật diễn biến mới nhất về thị trường Bitcoin và tiền mã hóa từ các nguồn uy tín toàn cầu.',
-              link: item.url || '',
-            });
-          }
-        });
-      }
-    } catch (e) {
-      console.warn('[API] Error fetching CryptoCompare news:', e.message);
-    }
-    return items;
-  };
-
-  // 4. Fetch specific crypto news from Google News search
-  const fetchCryptoGoogle = async () => {
-    const items = [];
-    try {
-      const cryptoQuery = encodeURIComponent('(site:coindesk.com OR site:bloomberg.com/crypto OR site:reuters.com OR site:theblock.co OR site:glassnode.com) AND (bitcoin OR crypto OR cryptocurrency)');
-      const cryptoNewsUrl = `https://news.google.com/rss/search?q=${cryptoQuery}&hl=en-US&gl=US&ceid=US:en&_cb=${now.getTime()}`;
-      const res = await axios.get(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(cryptoNewsUrl)}&api_key=`, { timeout: 6000 });
-      
-      if (res.data?.status === 'ok' && Array.isArray(res.data.items)) {
-        res.data.items.forEach(item => {
-          if (!item.pubDate) return;
-          const pubDate = new Date(item.pubDate);
-          
-          if (now.getTime() - pubDate.getTime() <= 48 * 60 * 60 * 1000) {
-            const rawSnippet = cleanNewsSnippet(item.description || item.content || '', item.title);
-            items.push({
-              time: pubDate,
-              tag: 'Crypto News',
-              cat: 'crypto',
-              title: item.title || '',
-              snippet: rawSnippet.length > 20 ? rawSnippet : 'Phân tích và bình luận chuyên sâu về xu hướng thị trường tiền mã hóa và dòng tiền các tổ chức lớn.',
-              link: item.link || '',
-            });
-          }
-        });
-      }
-    } catch (e) {
-      console.warn('[API] Error fetching crypto news:', e.message);
-    }
-    return items;
-  };
-
-  // Run all 4 feeds concurrently
-  const results = await Promise.allSettled([
-    fetchCalendar(),
-    fetchGeoNews(),
-    fetchCryptoCompare(),
-    fetchCryptoGoogle(),
-  ]);
-
-  const combined = results.flatMap(r => (r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : []));
-
-  const seenTitles = new Set();
-  const uniqueCombined = [];
-  combined
-    .sort((a, b) => b.time - a.time)
-    .forEach(item => {
-      const normTitle = (item.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (normTitle && !seenTitles.has(normTitle)) {
-        seenTitles.add(normTitle);
-        uniqueCombined.push(item);
-      }
-    });
-
-  return uniqueCombined.map(item => ({ ...item, timeStr: item.time.toLocaleString('vi-VN') }));
 };
 
 // ─── COINALYZE API — REMOVED ───────────────────────────────────────────────────
@@ -2422,53 +2217,6 @@ export const getFearAndGreed = async () => {
   }
 };
 
-/** Fetch Top Markets from Polymarket Gamma API (Real Data Only) */
-export const getPolymarketTopMarkets = async () => {
-  const targetUrl = 'https://gamma-api.polymarket.com/markets?limit=100&active=true&closed=false&order=volume24hr&ascending=false';
-  
-  const parseMarkets = (data) => {
-    if (!data || !Array.isArray(data)) return null;
-    return data.map(m => {
-      let outcomePrices = [0.5, 0.5];
-      try {
-        if (m.outcomePrices) outcomePrices = typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices).map(Number) : m.outcomePrices.map(Number);
-      } catch {}
-      return {
-        id: m.id,
-        question: m.question || m.title,
-        slug: m.slug,
-        volume: Number(m.volume || 0),
-        liquidity: Number(m.liquidity || 0),
-        outcomePrices,
-        outcomes: m.outcomes ? (typeof m.outcomes === 'string' ? JSON.parse(m.outcomes) : m.outcomes) : ['Yes', 'No'],
-      };
-    });
-  };
-
-  const proxyPath = '/api-polymarket/markets?limit=100&active=true&closed=false&order=volume24hr&ascending=false';
-  const candidates = [
-    ...(typeof window !== 'undefined' ? [proxyPath] : []),
-    targetUrl,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-  ];
-
-  for (const url of candidates) {
-    try {
-      const res = await axios.get(url, { timeout: 8000 });
-      const raw = typeof res.data === 'string' ? JSON.parse(res.data) : res.data;
-      const parsed = parseMarkets(raw);
-      if (parsed && parsed.length > 0) return parsed;
-    } catch (err) {
-      if (url === candidates[candidates.length - 1]) {
-        console.warn('[API] Polymarket fetch error:', err.message);
-      }
-    }
-  }
-
-  return [];
-};
-
 // ─── MULTI-EXCHANGE FUNDING & BASIS (BINANCE, BYBIT, OKX, BITGET) ────────────
 
 export const getMultiExchangeFunding = async (symbol = 'BTCUSDT', force = false) => {
@@ -2502,7 +2250,7 @@ export const getMultiExchangeFunding = async (symbol = 'BTCUSDT', force = false)
   );
 };
 
-// ─── COINBASE PREMIUM INDEX & MULTI-EXCHANGE TAKER FLOW ──────────────────────
+// ─── COINBASE PREMIUM INDEX ──────────────────────
 
 /**
  * Fetches Coinbase Spot USD vs Binance Spot/Futures USDT prices + 24H hourly history
@@ -2590,62 +2338,6 @@ export const getCoinbasePremium = async (symbol = 'BTCUSDT', force = false) => {
     null,
     force
   );
-};
-
-/**
- * Fetches recent public market trades across Binance, Bybit, OKX, and Coinbase
- * for both Spot and Futures markets, returning normalized per-venue batches
- * plus a cross-exchange Spot vs Futures comparison snapshot.
- */
-export const getMultiExchangeTakerFlow = async (symbol = 'BTCUSDT') => {
-  const symbolUpper = symbol.toUpperCase();
-  const base = symbolUpper.replace('USDT', '');
-  const okxScale = getOKXContractSize(symbolUpper);
-
-  const [
-    bnSpotRes,
-    bybSpotRes,
-    okxSpotRes,
-    cbSpotRes,
-    bnFutRes,
-    bybFutRes,
-    okxFutRes,
-  ] = await Promise.allSettled([
-    axios.get(`https://data-api.binance.vision/api/v3/aggTrades?symbol=${symbolUpper}&limit=1000`, { timeout: 4500 }),
-    axios.get(`https://api.bybit.com/v5/market/recent-trade?category=spot&symbol=${symbolUpper}&limit=60`, { timeout: 4500 }),
-    axios.get(`https://www.okx.com/api/v5/market/trades?instId=${base}-USDT&limit=500`, { timeout: 4500 }),
-    axios.get(getCoinbaseExchangeUrl(`/products/${base}-USD/trades?limit=100`), { timeout: 4500 }),
-    axios.get(`https://fapi.binance.com/fapi/v1/aggTrades?symbol=${symbolUpper}&limit=1000`, { timeout: 4500 }),
-    axios.get(`https://api.bybit.com/v5/market/recent-trade?category=linear&symbol=${symbolUpper}&limit=1000`, { timeout: 4500 }),
-    axios.get(`https://www.okx.com/api/v5/market/trades?instId=${base}-USDT-SWAP&limit=500`, { timeout: 4500 }),
-  ]);
-
-  const spotTradesByVenue = {
-    BINANCE: bnSpotRes.status === 'fulfilled' ? parseBinanceAggTrades(bnSpotRes.value.data, 'spot') : [],
-    BYBIT: bybSpotRes.status === 'fulfilled' ? parseBybitRecentTrades(bybSpotRes.value.data, 'spot') : [],
-    OKX: okxSpotRes.status === 'fulfilled' ? parseOkxTrades(okxSpotRes.value.data, 'spot', 1) : [],
-    COINBASE: cbSpotRes.status === 'fulfilled' ? parseCoinbaseTrades(cbSpotRes.value.data) : [],
-  };
-
-  const futuresTradesByVenue = {
-    BINANCE: bnFutRes.status === 'fulfilled' ? parseBinanceAggTrades(bnFutRes.value.data, 'futures') : [],
-    BYBIT: bybFutRes.status === 'fulfilled' ? parseBybitRecentTrades(bybFutRes.value.data, 'futures') : [],
-    OKX: okxFutRes.status === 'fulfilled' ? parseOkxTrades(okxFutRes.value.data, 'futures', okxScale) : [],
-  };
-
-  const spotVenues = Object.fromEntries(
-    Object.entries(spotTradesByVenue).map(([venue, trades]) => [venue, summarizeTradeBatch(trades)])
-  );
-  const futuresVenues = Object.fromEntries(
-    Object.entries(futuresTradesByVenue).map(([venue, trades]) => [venue, summarizeTradeBatch(trades)])
-  );
-
-  return {
-    spotTradesByVenue,
-    futuresTradesByVenue,
-    snapshotComparison: buildMultiExchangeCvdComparison({ spotVenues, futuresVenues }),
-    timestamp: Date.now(),
-  };
 };
 
 // ─── YAHOO FINANCE HISTORICAL DAILY CHART ────────────────────────────────────

@@ -4,8 +4,8 @@
 
 | Module | Vị trí và nguồn |
 | --- | --- |
-| ADL Stress Radar | **Overview**. Basis giá perp so với chỉ số ≤ −0,25% và OI BTC 24h giảm ≥ 5% trên cùng sàn Binance hoặc Bybit. Cờ là tín hiệu gián tiếp từ dữ liệu công khai. |
-| BTC Open Interest Baseline 90D | **Overview**. Phân vị và drawdown theo cùng nhóm sàn trên ít nhất 81 ngày UTC. Bybit là nguồn công khai, OKX bổ sung khi có proxy. Một sàn được gắn nhãn độ phủ một sàn. |
+| ADL Stress Radar | **Order Flow**. Basis giá perp so với chỉ số ≤ −0,25% và OI BTC 24h giảm ≥ 5% trên cùng sàn Binance hoặc Bybit. Cờ là tín hiệu gián tiếp từ dữ liệu công khai. |
+| BTC Open Interest Baseline 90D | **Order Flow**. Phân vị và drawdown theo cùng nhóm sàn trên ít nhất 81 ngày UTC. Bybit là nguồn công khai, OKX bổ sung khi có proxy. Một sàn được gắn nhãn độ phủ một sàn. |
 | DAT mNAV Reflexivity | **Overview**. CoinGecko cung cấp mNAV, tổng giá trị kho crypto và BTC/ETH trên mỗi cổ phiếu của MSTR/BMNR. Khi lỗi tải, dữ liệu lưu tạm được gắn nhãn trong tối đa 45 phút kể từ lúc lấy. |
 | VPIN · Order Flow Toxicity | **Order Flow**. Trung bình độ lệch mua/bán tuyệt đối của 50 bucket liên tiếp, mỗi bucket 5 BTC. Dùng phía taker từ luồng Binance BTCUSDT perpetual và khởi động lại mẫu khi đứt chuỗi. |
 | Altcoin Supply Overhang | **Altcoin Scanner**. Float % và FDV/MC hiện tại từ CoinGecko cho danh sách tài sản của snapshot. Có bộ lọc mã và cảnh báo Float ≤ 30% hoặc FDV/MC ≥ 3×. |
@@ -15,82 +15,72 @@ Dự án là một Dashboard tổng hợp dữ liệu On-chain, Phân tích kỹ
 
 **Các tính năng cốt lõi:**
 - **Kiến Trúc Điều Hướng 5 Phân Hệ Chiến Lược (5 Strategic Workspaces):** Tái cấu trúc toàn bộ ứng dụng từ 7 tab phân mảnh thành 5 không gian làm việc theo luồng tác vụ giao dịch (Task-Centric Flow), bảo tồn 100% keep-alive không re-mount và tương thích ngược URL hash/localStorage:
-  1. `OVERVIEW`: Trung tâm vĩ mô, chu kỳ, xu hướng chủ đạo & cấu trúc Options (Market Bias Engine, Macro Pulse, Lịch kinh tế 7 ngày, Thác thanh khoản 4 Tiers, Options Regime Deribit GEX & Max Pain, Dòng vốn ETF TradFi, Vị thế CME COT và Macro Valuator).
-  2. `ORDER FLOW`: Bàn làm việc vi cấu trúc phái sinh thời gian thực (Capital Flow In/Out 24H, CVD Benchmark đa khung `1H/24H/7D/30D`, biểu đồ Long/Short Ratio 24H & Open Interest 24H đối chiếu trực tiếp, Move Tracker v2, Depth Orderbook OBI, Liquidity Walls và Whale Trades).
+  1. `OVERVIEW`: Trung tâm vĩ mô, chu kỳ, xu hướng chủ đạo & cấu trúc Options (Macro Pulse, Stablecoin Supply Delta, Multi-Asset Correlation Matrix, Options Regime Deribit GEX & Max Pain, Dòng vốn ETF TradFi, Vị thế CME COT và Macro Valuator).
+  2. `ORDER FLOW`: Bàn làm việc vi cấu trúc phái sinh thời gian thực (Capital Flow In/Out 24H, CVD Benchmark đa khung `1H/24H/7D/30D`, biểu đồ Long/Short Ratio 24H & Open Interest 24H đối chiếu trực tiếp, Leverage Stress, ADL Stress, OI Baseline 90D, Depth Orderbook OBI, Liquidity Walls và Whale Trades).
   3. `ALTCOIN SCANNER`: Hệ thống xếp hạng 50 Altcoin thanh khoản hàng đầu theo 4 Trụ cột định lượng (Relative Strength 40%, Dòng tiền & Phái sinh 25%, Cơ bản theo Sector 25%, Thanh khoản 10%), tracking đa khung thời gian (24H / 7D / 30D), snapshot daily lưu trữ JSON tự động qua GitHub Actions, loại bỏ hoàn toàn trade setup / LONG-SHORT / Entry-Stop-Target.
-  4. `AI DECISION LAB`: Phản biện chiến lược điều hành (AI Report 3 personas, Evidence Summary Charts, Trade Plan Auditor).
+  4. `AI DECISION LAB`: Phản biện chiến lược điều hành (AI Report 3 personas, Evidence Summary Charts).
   5. `SYSTEM & DOCS`: Trung tâm vận hành & cẩm nang (Thuật ngữ chuyên sâu, Nhật ký kết nối Crawler, Cài đặt API Keys, Google Sheets Webhook Sync).
-- **Lịch Kinh Tế Vĩ Mô 7 Ngày (7-Day Economic Calendar):** Hiển thị lịch sự kiện vĩ mô toàn cầu (CPI, FOMC, NFP, GDP, PMI...) dưới dạng bento grid 7 ô vuông tương ứng 7 ngày trong tuần (cố định 1 hàng trên PC, cuộn ngang trên Mobile). Tích hợp Modal phân tích chuyên sâu **tác động của từng sự kiện đến thanh khoản Bitcoin & Crypto** với dữ liệu thời gian thực và curated fallback.
-- **Market Bias Engine (Công Thức Bias Total & 3-Layer Regime):** Định lượng chỉ số xu hướng BTC tổng hợp từ 4 trụ cột (-100 đến +100): *Dòng tiền Định chế (40%)*, *On-Chain Fundamentals & Network (25%)*, *Vĩ mô & Thanh khoản Toàn cầu (20%)*, *Vi cấu trúc & BTC Trend Regime (15%)*. Spot/Futures CVD trong pillar vi cấu trúc sử dụng nguồn chuẩn **Binance Benchmark Proxy** có sổ cái bất biến từ 2020. Giao diện ưu tiên score và trạng thái hiện tại, kèm sparkline tối đa 30 snapshot realtime cùng delta để cung cấp ngữ cảnh hướng biến động mà không lấn át chỉ số chính.
-- **Thác Thanh Khoản Vĩ Mô (Cascade Flow — 4 Tiers):** Sơ đồ lưu chuyển dòng tiền từ Thượng nguồn Fed/Net Liquidity/M2 → Van USD & Lãi suất thực → Kênh Hấp thụ Chứng khoán/Credit → Bể chứa Crypto & Altcoins. Được tích hợp trực tiếp vào phân hệ `OVERVIEW & REGIME` (loại bỏ nhãn cũ `[BƯỚC 3]`).
-- **MOVE TRACKER Research v2:** Phát hiện nhịp biến động BTCUSDT realtime bằng champion ATR/Fixed USD, trong đó ATR(14) lấy từ **Binance Futures 5m đã đóng**. Mỗi event tách riêng snapshot tại trigger, snapshot cuối move và outcome `+15s/+30s/+60s/+5m/+15m`; shadow layer đo participation percentile và xác nhận executed flow Spot/Futures nhưng chưa lọc alert. Event được lưu IndexedDB 90 ngày, có thống kê theo detection horizon `15/30/60/120s`, context `5m/15m/1h`, và export CSV/JSON.
 - **Thống kê ETF & Cấu trúc dòng tiền:** Biểu đồ dòng tiền (Inflow/Outflow) của các quỹ ETF Bitcoin, Ethereum, Solana và đối chiếu vị thế CME Futures COT.
 - **Options Regime & Gamma Exposure (BTC Deribit):** Module phân tích vi cấu trúc cản tự nhiên phái sinh từ thị trường Bitcoin Options: Call Wall (kháng cự cứng), Put Wall (hỗ trợ cứng), Max Pain Strike (lực hút đáo hạn thứ Sáu 08:00 UTC), GEX Flip Level (ranh giới đảo chiều biến động) và Gamma Regime (+GEX hãm đà vs -GEX gia tốc squeeze). Trực quan hóa Strike Bar Profile đối xứng với bộ lọc kỳ hạn DTE (All, ≤ 7D, ≤ 30D), cache WARM 15 phút từ Deribit Public API.
 - **HFT Radar (Phân tích dòng tiền Phái sinh & Vi cấu trúc):**
-  - **Leverage Stress & Deleveraging Radar (Overview và Order Flow):** Tổng hợp OI một phía của BTC perpetual từ Binance, Bybit, OKX, Bitget và Hyperliquid bằng API công khai. Hiển thị OI theo BTC và USD ước tính, phân vị và mức giảm so với đỉnh OI 30D theo BTC, funding quy về 8 giờ có trọng số OI và OI/spot volume 24h trên các sàn có đủ hai vế. Nhãn `CALM / HEATED / CASCADE RISK` phụ thuộc độ phủ dữ liệu và các ngưỡng giám sát chưa được backtest.
+  - **Leverage Stress & Deleveraging Radar (Order Flow):** Tổng hợp OI một phía của BTC perpetual từ Binance, Bybit, OKX, Bitget và Hyperliquid bằng API công khai. Hiển thị OI theo BTC và USD ước tính, phân vị và mức giảm so với đỉnh OI 30D theo BTC, funding quy về 8 giờ có trọng số OI và OI/spot volume 24h trên các sàn có đủ hai vế. Nhãn `CALM / HEATED / CASCADE RISK` phụ thuộc độ phủ dữ liệu và các ngưỡng giám sát chưa được backtest.
   - **Độ phủ OI 30D:** Radar chọn nhóm lớn nhất có ít nhất 27 ngày OI chung. Hyperliquid đóng góp vào ảnh chụp hiện tại. Lịch sử OKX đi qua proxy của Vercel/Vite do API thiếu CORS, còn GitHub Pages dùng các nguồn lịch sử Binance, Bybit và Bitget. Radar kiểm tra timestamp của OI và giá quy đổi trong 5 phút, funding và spot trong 10 phút. Phần nguồn ghi riêng giờ nhận khi API thiếu timestamp quan sát.
   - **Market Fragility:** So OI với giá trị bid và ask trong dải ±2% quanh giá giữa của từng sàn. Chỉ cộng sổ lệnh phủ đủ hai biên và OI cùng sàn. Radar hiển thị `DỄ VỠ`, `ĐANG CASCADE` hoặc `ĐÃ GIẢM ĐÒN BẨY` theo các ngưỡng mô tả trong giao diện. Cascade và giảm đòn bẩy dùng ba khung 15 phút đã đóng với ΔOI theo BTC và thanh lý USD trên ít nhất hai hợp đồng BTC perpetual USDT khớp sàn. Dữ liệu thanh lý cần API key Coinalyze và proxy hiện có trên Vite/Vercel. Thiếu khung hoặc nguồn sẽ hiện trạng thái thiếu dữ liệu.
   - **ΔOI 15 phút độc lập:** Radar hiển thị thay đổi OI theo BTC từ API công khai ngay cả khi Coinalyze chưa sẵn sàng. Khi có dữ liệu thanh lý đủ, ΔOI hiển thị theo cùng nhóm sàn dùng để xác nhận pha.
 - **Crypto Carry & Basis Unwind:** Trong thẻ CME COT, so basis quy năm của hợp đồng Deribit BTC/USD có ngày đáo hạn gần 90 ngày với lợi suất Treasury Mỹ 3 tháng (FRED DGS3MO). Ngưỡng theo dõi `BASIS UNWIND RISK` là carry spread ≤ +1 điểm phần trăm trước phí. Δ short gộp của CME Leveraged Funds và ETF ròng 5 phiên cung cấp ngữ cảnh. Vite và Vercel dùng chung endpoint `/api/treasury-3m` để lấy lợi suất FRED. GitHub Pages vẫn hiển thị basis Deribit khi có giá hợp lệ.
-  - **Capital Flow In / Out (24H):** Module đầu tiên của tab ORDER FLOW phân rã trạng thái vốn phái sinh bằng Price + Futures CVD + ΔOI + Funding + Basis, đồng thời bổ sung đối chiếu độc lập **Spot CVD & Spot Alignment** (Confluence / Divergence). Engine tách `IN / OUT / ROTATION / NEUTRAL / UNKNOWN`, directional bias và mechanism (new position, short covering, long exit, absorption), đối chiếu dòng tiền Spot mà không gộp chung vào hợp đồng phái sinh, abstain khi thiếu dữ liệu lõi và không diễn giải Funding/Basis như dòng vốn trực tiếp.
+  - **Capital Flow In / Out (24H):** Module trong tab ORDER FLOW phân rã trạng thái vốn phái sinh bằng Price + Futures CVD + ΔOI + Funding + Basis, đồng thời bổ sung đối chiếu độc lập **Spot CVD & Spot Alignment** (Confluence / Divergence). Engine tách `IN / OUT / ROTATION / NEUTRAL / UNKNOWN`, directional bias và mechanism (new position, short covering, long exit, absorption), đối chiếu dòng tiền Spot mà không gộp chung vào hợp đồng phái sinh, abstain khi thiếu dữ liệu lõi và không diễn giải Funding/Basis như dòng vốn trực tiếp.
   - **CVD & Order Flow (Binance Benchmark):** Giữ CVD đa khung (`1H`, `24H`, `7D`, `30D`) với UTC Anchor cố định (`2020-01-01`) và immutable daily snapshot ledger, loại bỏ hoàn toàn hiện tượng trôi dạt baseline. Flow Pressure Cards và Market Flow Verdict lấy hướng mua/bán từ Delta/Volume toàn khung, kèm strength đối xứng, z-score độc lập và momentum theo phía mua/bán; thiếu dữ liệu thì chưa kết luận đồng thuận. Tích hợp Volume Ratio và Estimated Volume-by-Price Footprint $100 gap. Helper Futures Positioning (Price–CVD–OI–Funding) chưa tích hợp vào thẻ CVD.
   - **Lịch sử phái sinh Binance:** Cặp biểu đồ L/S và OI trong Order Flow có bộ chọn `24H / 7D / 30D` với cùng mốc kết thúc. L/S hiển thị tỷ lệ toàn bộ tài khoản và tỷ lệ quy mô vị thế Top Trader. Khung 24H và 7D lấy mẫu theo giờ, khung 30D lấy mẫu theo ngày UTC. Khi làm mới lỗi, biểu đồ đánh dấu chuỗi lưu tạm và chỉ giữ các điểm còn trong khung, tối đa 15 phút, 45 phút hoặc 3 giờ kể từ lần tải thành công tương ứng.
   - **Live Whale Trades:** Phát hiện các lệnh Market lớn (trên $100k) theo thời gian thực.
-  - **Advanced Price Action:** Biểu đồ TradingView linh hoạt đa khung thời gian (`1m` -> `4h`) tích hợp Volume Profile (POC, VAH, VAL), Limit Walls (Tường thanh khoản), Liquidity Zones (Vùng thanh lý đòn bẩy) và **Anomaly Volume Bubbles** (Đánh dấu khối lượng đột biến bằng Robust Z-Score & Taker Delta). Tường Mua (Limit Buy) bắt buộc nằm dưới giá hiện tại, Tường Bán (Limit Sell) bắt buộc nằm trên giá hiện tại.
   - **Order Book Imbalance (OBI):** Quét độ sâu sổ lệnh (Depth) từ nhiều sàn (Binance, Bybit, OKX, Bitget) để phân tích chênh lệch áp lực Mua/Bán (Bid/Ask Limit Walls).
 - **AI Market Decision Lab:** Tích hợp Gemini để kiểm định giả thuyết vĩ mô/on-chain/flow/phái sinh/HFT, phân biệt quan sát với suy luận, phản biện narrative, chấm chất lượng bằng chứng và tạo playbook quyết định có trigger/invalidation. Hỗ trợ **Tiếng Việt / English** và 3 chế độ: Investment Committee / Skeptical Execution Desk / Socratic Market Mentor.
 - **BTC Production Cost (range):** Ước tính chi phí khai thác 1 BTC mới dưới dạng **khoảng low → high** quanh baseline energy model (26 J/TH @ $0.05 + 10% opex), biên sai số **−5% / +10%**.
 - **Scanner v9 — Xếp Hạng Altcoin & Tracking Đa Khung Thời Gian (24H / 7D / 30D):** Thay thế toàn diện mô hình Scanner v8 (dò setup giao dịch) bằng bộ lọc xếp hạng tài sản từ mạnh đến yếu (thang điểm 0–100) trên vũ trụ 50 altcoin Binance Spot có khối lượng 30 ngày lớn nhất. Kết hợp 4 trụ cột khách quan: (1) **Relative Strength (40%)** đo sức mạnh tương đối percentiles so với BTC và ETH từ tỷ giá chéo tổng hợp; (2) **Dòng tiền & Phái sinh (25%)** phân rã 70% Spot CVD percentile + 30% điểm xác nhận phái sinh (Spot CVD > 0, Futures CVD > 0, Price & Base OI mở rộng, funding rate trung bình ngày $|\text{funding}| \le 0.03\%$); (3) **Cơ bản theo Sector (25%)** gồm 60% tăng trưởng chỉ số định lượng sector (áp dụng điều kiện $\ge 5$ peer sample) + 40% rubric định tính có bằng chứng (Sản phẩm 50% + Giá trị Token 50%, hết hạn 90 ngày, chống look-ahead); (4) **Thanh khoản (10%)** gồm 50% volume percentile + 50% độ ổn định khối lượng (nghịch đảo hệ số biến thiên 30d CV). Hệ thống tự động snapshot hằng ngày lúc 08:15 VN (01:15 UTC) phân tích nến đóng 00:00 UTC, lưu trữ JSON trên nhánh `codex/scanner-data`, bảo toàn metric thô khi thiếu pillar (`totalScore = null`, `rank = null` mà không tái phân bổ trọng số ảo), giao diện Minimalist-UI tích hợp dải chỉ số tổng quan, bảng so sánh 3 khung thời gian, drawer phân rã 4 trụ cột và bộ kiểm chứng rubric.
-- **Google Sheets Auto-Sync 3 Phiên (Á - Âu - Mỹ) & AI Prompt Staging:** Tự động tổng hợp và đồng bộ toàn bộ snapshot thị trường (Market Bias, On-Chain, Phái sinh, ETF, Macro Calendar, và Markdown Summary) lên file Google Sheets công khai thông qua Google Apps Script Webhook. Hoạt động tự động 24/7 theo 3 phiên giao dịch chính bằng GitHub Actions (08:00 Á, 14:00 Âu, 20:00 Mỹ) và hỗ trợ nút kích hoạt trực tiếp từ Settings Modal và tab System & Docs.
+- **Google Sheets Auto-Sync 3 Phiên (Á - Âu - Mỹ) & AI Prompt Staging:** Tự động tổng hợp và đồng bộ toàn bộ snapshot thị trường (Thị trường, On-Chain, Phái sinh, ETF, chỉ báo vĩ mô và Markdown Summary) lên file Google Sheets công khai thông qua Google Apps Script Webhook. Hoạt động tự động 24/7 theo 3 phiên giao dịch chính bằng GitHub Actions (08:00 Á, 14:00 Âu, 20:00 Mỹ) và hỗ trợ nút kích hoạt trực tiếp từ Settings Modal và tab System & Docs.
 
 ## 2. Kiến trúc hệ thống (System Architecture)
 - **Frontend Framework:** React.js (Vite).
 - **Thiết kế UI/UX System:** **Minimalist-UI Protocol** (Editorial typography, High-contrast monospace, Bento Grid 1px borders, zero emojis, adaptive Light/Dark Theme).
-- **Biểu đồ (Charting):** `lightweight-charts` (nến / profile / wall primitive / volume bubble primitive), `chart.js` & `react-chartjs-2` (ETF, CVD, macro, spectrum meter).
+- **Biểu đồ (Charting):** `chart.js` & `react-chartjs-2` (ETF, CVD, macro).
 - **Quản lý trạng thái:** React Hooks + Context (`ModuleVisibilityContext`, tooltip settings).
 - **Nguồn dữ liệu:**
-  - **REST API:** Binance, FairEconomy/ForexFactory (weekly calendar), CoinGecko, FRED, CoinMetrics, ETF/COT scrapers, news RSS, Yahoo/FRED equities.
+  - **REST API:** Binance, CoinGecko, FRED, CoinMetrics, ETF/COT scrapers, Yahoo/FRED equities.
   - **WebSocket:** Binance multi-ticker + `markPrice` (Funding, Mark, Index, Basis) + Binance Spot/USD-M aggTrades cho CVD & Volume realtime.
 - **Đồng bộ REST theo tầng (tiered sync):**
   - **HOT** mỗi 5 phút — Binance REST (ticker/klines/L-S/funding/OI), TTL cache 2–5 phút.
-  - **WARM** mỗi 15 phút — global mcap, stablecoin, news, equities/yields, CVD 24h/7d, Economic Calendar.
+  - **WARM** mỗi 15 phút — global mcap, stablecoin, equities/yields và CVD 24h/7d.
   - **COLD** mỗi 60 phút — FRED macro, on-chain, ETF, COT, Fear&Greed, CVD 30d, daily klines (TTL 2–12h).
   - Nút **SYNC NGAY** / auto 08:00 = full force (bỏ qua cache).
 - **Tự động hóa đồng bộ Google Sheets 3 Phiên:**
   - **GitHub Actions Worker:** Cron 3 phiên Á (01:00 UTC = 08:00 VN), Âu (07:00 UTC = 14:00 VN), Mỹ (13:00 UTC = 20:00 VN) chạy ngầm serverless hoàn toàn độc lập với web hosting (Vercel).
-  - **Google Apps Script Webhook:** Nhận payload JSON và ghi đè tự động 5 Tab: `OVERVIEW_BIAS`, `DERIVATIVES_FLOW`, `ETF_ONCHAIN`, `MACRO_CALENDAR`, `AI_PROMPT_SUMMARY`.
+  - **Google Apps Script Webhook:** Nhận payload JSON và ghi đè tự động 5 Tab: `OVERVIEW`, `DERIVATIVES_FLOW`, `ETF_ONCHAIN`, `MACRO_INDICATORS`, `AI_PROMPT_SUMMARY`.
   - **Client-side Web Sync:** Cho phép gửi trực tiếp từ browser mà không lo lỗi CORS.
 - **Lưu trữ cục bộ & Persistence Multi-layer:**
-  - **0ms Synchronous Hydration:** `localStorage` giữ settings và preview MOVE TRACKER gần nhất (`hft_move_preview_v2`) cùng theme/module visibility.
+  - **0ms Synchronous Hydration:** `localStorage` giữ cài đặt, giao diện sáng/tối và bố cục module.
   - **Scanner v9 Snapshot Engine & Branch Persistence (`codex/scanner-data`):** Sổ cái snapshot hằng ngày được tạo tự động qua GitHub Actions cron lúc 01:15 UTC (08:15 VN) hoặc CLI script, lưu trữ manifest `manifest.json` và file snapshot `YYYY-MM-DD.json` trên nhánh `codex/scanner-data`. Client tải snapshot bất biến kèm fallback local, kiểm tra trạng thái cảnh báo Stale (>36h) và tự động tính toán tracking deltas (thay đổi thứ hạng, điểm số, volume) đối chiếu với snapshot trước đó.
   - **Immutable Daily CVD Snapshot Ledger (`hft_cvd_daily_snapshots_v1`):** Lưu trữ sổ cái snapshot ngày đóng UTC bất biến của Spot và Futures từ mốc neo cố định `CVD_ANCHOR_UTC = '2020-01-01T00:00:00.000Z'`. Đảm bảo nến đang chạy được đánh dấu `isClosed: false` và chỉ khóa vào sổ cái một lần duy nhất khi kết thúc ngày UTC, loại bỏ hoàn toàn hiện tượng look-ahead và trôi dạt baseline.
   - **Versioned CVD Series Cache (`hft_cvd_series_*_v4`):** Cache đa khung thời gian 24h/7d/30d với Data Contract 3 lớp: `cumulativeFromAnchor` cho lưu trữ/audit bất biến, `cumulativeWithinWindow` cho biểu đồ rebase theo khung, và `windowNetDelta` cho Hero/các bộ tính toán chỉ báo/xuất dữ liệu.
   - **IndexedDB Research Storage:**
-    - `MoveTrackerResearch` (store `events`): lưu event schema v2 trong 90 ngày; migration từ `hft_move_history_v1` và legacy `CryptoSignalLog`.
     - `CryptoScannerResearch` (store `scanner_events`): giữ snapshot READY, các trường latest và cờ `isInvalidated` riêng biệt; khôi phục khóa vô hiệu từ cờ hoặc trạng thái legacy. Lưu các setup có formedAt ngoài Top 5; cập nhật outcome bằng transaction riêng sau khi đọc lại bản ghi mới nhất. Outcome dùng nến cùng thị trường, từ cặp confirmationPrice/confirmedAt khi có đủ dữ liệu, nếu thiếu giá xác nhận dùng giá ban đầu/mốc phát hiện được cố định. Kết quả theo mốc xác nhận lịch sử không đại diện cho giao dịch thực thi lúc scanner phát hiện muộn.
 
 ## 3. Các thành phần chính (Components)
 ### Giao diện / Bố cục (UI/Layout)
-- `App.jsx`: Component gốc quản lý Routing 5 tabs chiến lược (`overview`, `orderflow`, `scanner`, `ailab`, `system`), WebSocket manager, tính toán Market Bias, modal cài đặt API/Webhook và quản lý ẩn/hiện module.
+- `App.jsx`: Component gốc quản lý Routing 5 tabs chiến lược (`overview`, `orderflow`, `scanner`, `ailab`, `system`), WebSocket manager, modal cài đặt API/Webhook và quản lý ẩn/hiện module.
 - `DashboardTab.jsx`: Phân hệ `OVERVIEW & REGIME` được cấu trúc thành 3 khối nghiệp vụ rõ ràng:
   - *Khối 01: Vĩ mô & Thác Thanh Khoản:* Market Bias Engine, Macro Pulse cards, Lịch kinh tế 7 ngày, và Thác thanh khoản 4 Tiers (`CascadeTab`).
+  - *Khối 01: Vĩ mô:* Macro Pulse, Stablecoin Supply Delta và Multi-Asset Correlation Matrix.
   - *Khối 02: Tổ Chức TradFi & Định Giá Chu Kỳ:* US Spot Bitcoin ETFs (Holdings & Net Flows), CME Futures COT và Macro Valuator PnL Matrix.
-  - *Khối 03: Tin Tức & Dự Báo Phi Tập Trung:* News Feed slider và Polymarket Whale Tracker.
-- `SignalScoreboardPanel.jsx`: Component thống kê tự động Hit-rate, Median Forward Return, IQR (P25–P75), Profit Factor cho 4 nhóm tín hiệu (Capital Flow, Bias Regime, Scanner Rank, Move Tracker) không look-ahead bias theo kỳ hạn (+1D, +3D, +7D) dựa trên cơ chế Hybrid walk-forward + live snapshots.
-- `BiasComparisonChart.jsx`: Biểu đồ đối chiếu song song Market Bias Score vs BTC Price (7D/30D/Realtime), tích hợp Return Bars (+1D/+3D/+7D) và chế độ phân phối Forward Return theo 5 Bucket Bias chuẩn (-100..-30 Strong Bear, -30..-10 Bear, -10..+10 Neutral, +10..+30 Bull, +30..+100 Strong Bull).
-- `EconomicCalendarPanel.jsx`: Component Lịch kinh tế 7 ngày trong tuần với 7 ô bento card (nằm trên 1 hàng PC, scroll ngang Mobile), Modal phân tích tác động Crypto và bộ lọc Nhanh (ALL / HIGH / USD / CRYPTO).
-- `MarketBiasCard.jsx`: Component định lượng xu hướng BTC theo mô hình score-first, có sparkline tối đa 30 snapshot realtime chống look-ahead, thanh Gauge Spectrum, 4 bento card trụ cột, thanh tóm tắt 3 tầng Regime và drawer bẻ nhỏ 14+ tín hiệu định lượng.
+- `SignalScoreboardPanel.jsx`: Component thống kê tự động Hit-rate, Median Forward Return, IQR (P25–P75), Profit Factor cho Capital Flow và Scanner Rank không look-ahead bias theo kỳ hạn (+1D, +3D, +7D) dựa trên cơ chế Hybrid walk-forward + live snapshots.
 - `HftRadarTab.jsx`: Phân hệ `ORDER FLOW` đóng vai trò bàn làm việc vi cấu trúc phái sinh realtime toàn diện:
   - `CapitalFlowPanel` ở vị trí số 1 (phân rã trạng thái vốn 24H và đối chiếu Spot Alignment).
   - `MoveTrackerPanel` (nghiên cứu biến động giá realtime và shadow flow).
   - `CVDPanel` (Binance benchmark CVD đa khung `1H/24H/7D/30D`, Normalized Flow Pressure Cards, Volume Ratio, dual Y-axis). BUY/SELL và verdict theo `windowNetDelta / totalVolume` của khung đã chọn, trung tính khi trị tuyệt đối nhỏ hơn 0.35%; z-score chỉ đo độ lệch bucket cuối so với baseline. Strength 0–100 đo cường độ cho cả hai phía; momentum tăng/giảm theo phía đang chiếm ưu thế. Thiếu dữ liệu một thị trường thì không kết luận đồng thuận hoặc hiển thị confidence/tỷ lệ volume giả.
   - **Biểu đồ Phái sinh Intraday:** Long/Short Ratio 24H & Open Interest 24H được tích hợp ngay dưới CVD giúp đối chiếu tức thời nhịp hút/xả volume và vị thế hợp đồng.
-  - Khối thanh khoản & lệnh: `WhaleTradesPanel`, `AdvancedChart` (POC, walls, liquidity zones), `TargetLiquidityPanel`, `OrderBookPanel` (OBI đa sàn).
+  - Khối thanh khoản & lệnh: `WhaleTradesPanel`, `TargetLiquidityPanel`, `OrderBookPanel` (OBI đa sàn).
 - `SystemDocsTab.jsx`: Phân hệ `SYSTEM & DOCS` hợp nhất trung tâm tri thức và vận hành hệ thống với sub-navigation 3 tab con:
   - *Cẩm Nang Thuật Ngữ:* Tra cứu thuật ngữ vĩ mô, phái sinh, on-chain từ `GlossaryTab`.
   - *Crawler Activity Log:* Theo dõi console logs kết nối API và WebSocket từ `TerminalTab`.
   - *Cài Đặt & Đồng Bộ:* Quản lý cấu hình API keys, Google Sheets Webhook kèm nút "XUẤT GOOGLE SHEETS NGAY", khôi phục thứ tự tab và bỏ ẩn module.
-- `CascadeTab.jsx`: Sơ đồ Thác Thanh Khoản 4 Tiers (Fed/M2 → USD/VIX → Equity/Credit → Crypto), nhãn sạch không còn tiền tố `[BƯỚC 3]`, tích hợp trong tab Overview.
 - `ScannerTab.jsx`: Giao diện phân hệ Altcoin Scanner v9 Minimalist-UI: thanh điều khiển chọn ngày snapshot, chuyển đổi khung thời gian (24H / 7D / 30D), nút xuất dữ liệu CSV / JSON đầy đủ metadata, banner cảnh báo dữ liệu cũ (>36h), dải thẻ thống kê tổng quan (Top RS, Top Flow, Tỷ lệ tài sản đầy đủ dữ liệu, Đồng thuận Dòng tiền), thanh công cụ lọc Sector và Trạng thái dữ liệu, bảng xếp hạng chính có khả năng sắp xếp đa cột (Total Score, RS, Flow, Sector, Liquidity, 30d Quote Vol, Delta Rank/Score), drawer phân rã chi tiết 4 trụ cột và rubric evidence inspector.
 - `ModuleMenu.jsx`: Menu điều khiển bật/tắt (ẩn/hiện) các thẻ chức năng (widgets).
 
@@ -103,28 +93,28 @@ Dự án là một Dashboard tổng hợp dữ liệu On-chain, Phân tích kỹ
 - `src/services/scannerClient.js` & `src/services/coinScanner.js` — Client service nạp manifest, tải snapshot hằng ngày, cache cục bộ, tính toán tracking delta và xuất báo cáo CSV/JSON.
 - `src/services/assetRegistry.js`, `src/services/rubricRegistry.js`, `src/services/curatedFundamentalsService.js`, `src/services/defiLlamaAdapter.js` — Quản lý metadata tài sản, rubric định tính, và chỉ số cơ bản theo sector. Adapter chỉ dùng lịch sử phí khi cả kỳ hiện tại và kỳ trước có đủ từng ngày; service chỉ nhận dữ liệu công bố không muộn hơn mốc snapshot.
 - `src/services/cvdService.js` — Động cơ CVD trung tâm quản lý mốc neo cố định UTC Anchor (2020-01-01), sổ cái snapshot ngày đóng bất biến (`hft_cvd_daily_snapshots_v1`), cơ chế tự động backfill từ Binance, và Data Contract 3 lớp (`cumulativeFromAnchor`, `cumulativeWithinWindow`, `windowNetDelta`).
-- `src/services/cvdService.test.js` — Bộ 15 unit test tự động kiểm chứng tính bất biến của timestamp, tính độc lập Spot/Futures, an toàn rollover nửa đêm UTC, miễn nhiễm quy mô cho Bias Engine và đối chiếu đồng nhất Google Sheets.
+- `src/services/cvdService.test.js` — Bộ unit test tự động kiểm chứng tính bất biến của timestamp, tính độc lập Spot/Futures, an toàn rollover nửa đêm UTC và đối chiếu đồng nhất Google Sheets.
 - `src/services/orderFlowMetrics.js` — Chuẩn hóa Delta/Volume; phân loại BUY/SELL từ áp lực ròng toàn khung; tính z-score riêng, strength đối xứng, momentum theo phía và Spot–Futures verdict. Confidence là score heuristic `clamp(45 + strengthSpot/2 + strengthFutures/2, 45, 92)` (phía trung tính đóng góp 0), không phải xác suất dự báo giá; thiếu volume trả confidence `null`. Helper Futures positioning từ Price–CVD–OI–Funding có unit test nhưng chưa được gọi trong CVDPanel.
 - `src/services/orderFlowMetrics.test.js` — 12 tests cho normalized flow, ca hồi quy hai CVD âm/z-score dương, các bucket count đa khung, ngưỡng trung tính, thiếu dữ liệu, momentum hai phía, đủ 9 tổ hợp verdict và trạng thái vị thế Futures.
 - `src/components/CapitalFlowPanel.jsx` — Module DATA 24H hiển thị flow direction, directional bias, mechanism, đối chiếu Spot Alignment, metrics 7 cột (Price, Futures CVD, Spot CVD, OI, Funding, Basis, Crowding), data quality và crowding context.
 - `src/services/capitalFlowEngine.js` — Pure decision engine phân loại derivatives exposure `IN/OUT/ROTATION/NEUTRAL/UNKNOWN` từ Price, normalized Futures CVD và ΔOI; đánh giá đối chiếu `SPOT_CONFLUENCE / SPOT_DIVERGENCE` từ Spot CVD; Funding/Basis chỉ bổ sung crowding context.
 - `src/services/capitalFlowEngine.test.js` — 12 regression tests cho bốn ma trận flow lõi, absorption, spot confluence/divergence, missing-data abstention và crowding context.
-- `scripts/syncGoogleSheet.mjs` — Script Node.js độc lập cào dữ liệu từ Binance, DefiLlama, Alternative.me, FairEconomy, tính Bias trực tiếp bằng `biasEngine.js` và gửi webhook.
+- `scripts/syncGoogleSheet.mjs` — Script Node.js độc lập cào dữ liệu từ Binance, DefiLlama, Alternative.me và các nguồn vĩ mô để gửi webhook.
 - `google-apps-script/Code.gs` — Mã nguồn Google Apps Script nhận POST webhook, xóa cũ và ghi đè bảng dữ liệu formatted lên Google Sheet.
 - `src/services/googleSheetSync.js` — Client service format payload và gọi webhook trực tiếp từ Web UI.
-- `src/services/biasEngine.js` — Tính toán điểm xu hướng BTC (-100 đến +100) theo 4 pillars với Spot & Futures CVD từ Binance Benchmark Proxy trong 3-layer regime.
-- `src/services/biasEngine.test.js` — Bộ unit test tự động cho toàn bộ logic định lượng, parsing VIX an toàn, MVRV deduplication và trend calculation.
-- `src/services/biasHistoryService.js` & `biasHistoryService.test.js` — Cung cấp chuỗi đối chiếu song song Market Bias Score vs BTC Price, phát hiện phân kỳ Pearson r & Extrema, phân loại 5 Bucket Bias chuẩn và thống kê phân phối Forward Return (+1D, +3D, +7D) no-look-ahead.
-- `src/services/signalScoreboardService.js` & `signalScoreboardService.test.js` — Động cơ tự động backtest định lượng và kiểm chứng "Edge" cho 4 phân hệ (Capital Flow, Bias Regime, Scanner Rank, Move Tracker), tính toán Hit-Rate, Median Forward Return, IQR, Win/Loss Ratio và Profit Factor theo cơ chế Hybrid walk-forward + live provenance.
+- `src/services/signalScoreboardService.js` & `signalScoreboardService.test.js` — Động cơ tự động backtest định lượng và kiểm chứng "Edge" cho Capital Flow và Scanner Rank, tính toán Hit-Rate, Median Forward Return, IQR, Win/Loss Ratio và Profit Factor từ backtest walk-forward.
 - `.github/workflows/sync-sheets.yml` — Workflow GitHub Actions chạy định kỳ 3 phiên theo cron.
-- `services/moveTracker.js` — Điều phối champion detector, shadow flow research, trigger/end/outcome lifecycle và context OI/Funding/OBI.
-- `services/moveTrackerCore.js` — Các phép tính thuần cho detection windows, participation percentile, flow labels, MFE/MAE, recovery và thống kê timeframe.
-- `services/moveEventStore.js` — IndexedDB 90 ngày, migration legacy, query/filter, thống kê và export CSV/JSON cho MOVE TRACKER.
-- `services/economicCalendarService.js` — Fetch lịch kinh tế tuần từ FairEconomy JSON, phân tích tác động Crypto và fallback curated schedule.
 - `services/api.js` — REST multi-source (Binance, DefiLlama, FRED, ETF, COT, …) hỗ trợ SSR Z-Score Oscillator 200-day và `getStableCvdSeries`.
 - `services/websocket.js` — `useBinanceWebSocket` + `useCVDStream`.
 
 ## 4. Các Task đã làm (Completed Tasks)
+
+### [2026-12-06] Chuyển cụm rủi ro sang Order Flow và xóa chín tính năng
+
+- Order Flow hiển thị Leverage Stress, ADL Stress và OI Baseline 90D. Coinbase Premium, CVD Binance và Limit Order tiếp tục dùng các nguồn hiện có.
+- AI Decision Lab, Signal Scoreboard, Markdown, Google Sheets và Telegram đã bỏ các phần dữ liệu thuộc tính năng đã xóa. Apps Script giữ đúng vị trí các cột lịch sử khi ghi vào bảng cũ.
+- Kiểm tra bằng bộ test, bản build và smoke test Chrome trên desktop và mobile.
+
 
 ### [2026-11-21] Đổi màu nhãn Group Header Bullet trong AI Decision Lab (Light Theme) sang màu đen
 - **Mode / Type / Action:** UI / CSS / EXE

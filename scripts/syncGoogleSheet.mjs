@@ -2,7 +2,7 @@
  * Standalone Crypto Metrics Aggregator & Google Sheets Sync Worker
  * 
  * Chức năng:
- * - Thu thập toàn bộ chỉ số Crypto, Phái sinh, On-chain, ETF, Vĩ mô LIVE từ Binance, DefiLlama, Alternative.me, FairEconomy, CoinMetrics, FRED, Yahoo Finance.
+ * - Thu thập chỉ số crypto, phái sinh, on-chain, ETF và vĩ mô từ Binance, DefiLlama, Alternative.me, CoinMetrics, FRED và Yahoo Finance.
  * - Sử dụng chung Data Contract và hàm buildGoogleSheetPayload với Browser Web App.
  * - Loại bỏ toàn bộ fake hard-coded fallback để đảm bảo Data Integrity.
  * - Gửi Webhook ghi đè dữ liệu lên Google Sheet (5 Tab).
@@ -15,7 +15,6 @@
 import axios from 'axios';
 import { pathToFileURL } from 'node:url';
 import { buildGoogleSheetPayload, getCurrentSessionVN, validateExportReadiness } from '../src/services/googleSheetSync.js';
-import { calculateMarketBias } from '../src/services/biasEngine.js';
 import {
   getBTCTicker24h,
   getIntradayCVD,
@@ -62,28 +61,6 @@ async function fetchTickers() {
   } catch (err) {
     console.warn('[Sync] Lỗi fetch Tickers:', err.message);
     return null;
-  }
-}
-
-// ─── BINANCE DAILY KLINES ───────────────────────────────────────────────────
-
-async function fetchDailyKlines() {
-  try {
-    const res = await axios.get('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=300', { timeout: 10000 });
-    return res.data.map(k => ({
-      time: new Date(k[0]),
-      open: parseFloat(k[1]),
-      high: parseFloat(k[2]),
-      low: parseFloat(k[3]),
-      close: parseFloat(k[4]),
-      volume: parseFloat(k[5]),
-      quoteVolume: parseFloat(k[7]),
-      takerBuyQuoteVolume: parseFloat(k[10]),
-      isClosed: true,
-    }));
-  } catch (err) {
-    console.warn('[Sync] Lỗi fetch Daily Klines:', err.message);
-    return [];
   }
 }
 
@@ -144,50 +121,20 @@ async function fetchCvdData() {
   }
 }
 
-// ─── ECONOMIC CALENDAR ───────────────────────────────────────────────────────
-
-async function fetchEconomicCalendar() {
-  try {
-    const res = await axios.get('https://nfs.faireconomy.media/ff_calendar_thisweek.json', { timeout: 8000 });
-    const rawEvents = Array.isArray(res.data) ? res.data : [];
-    const now = Date.now();
-    const upcoming = rawEvents.filter(e => {
-      if (!e.date) return false;
-      const eventTime = new Date(e.date).getTime();
-      return eventTime >= (now - 4 * 3600 * 1000) && eventTime <= (now + 48 * 3600 * 1000);
-    }).slice(0, 10);
-
-    return upcoming.map(e => ({
-      title: e.title || 'Sự kiện kinh tế',
-      country: e.country || 'USD',
-      date: e.date,
-      timeStr: e.date ? e.date.replace('T', ' ').substring(11, 16) : '---',
-      impact: e.impact || 'Medium',
-      forecast: e.forecast || '---',
-      previous: e.previous || '---',
-      actual: e.actual || '---'
-    }));
-  } catch (err) {
-    console.warn('[Sync] Lỗi Economic Calendar:', err.message);
-    return [];
-  }
-}
-
 // ─── MAIN BUILDER & DISPATCHER ────────────────────────────────────────────────
 
 export async function collectFullMarketData(fredApiKey = '') {
-  console.log('[1/5] Đang lấy Tickers, Klines, CVD Đa khung & Phái sinh từ Binance...');
-  const [tickers, dailyKlines, derivatives, cvdData, orderBookDepth, whaleWalls] = await Promise.all([
+  console.log('[1/4] Đang lấy Tickers, CVD Đa khung & Phái sinh từ Binance...');
+  const [tickers, derivatives, cvdData, orderBookDepth, whaleWalls] = await Promise.all([
     fetchTickers(),
-    fetchDailyKlines(),
     fetchDerivativesFlow(),
     fetchCvdData(),
     getOrderBookDepth('BTCUSDT', 100),
     getWhaleWalls('BTCUSDT', 500000)
   ]);
 
-  console.log('[2/5] Đang lấy Fear & Greed, Stablecoins, Global Market, On-Chain & SSR...');
-  const [fng, stablecoins, globalCrypto, onChain, btcMvrv, ethMvrv, ssrMa, calendarEvents] = await Promise.all([
+  console.log('[2/4] Đang lấy Fear & Greed, Stablecoins, Global Market, On-Chain & SSR...');
+  const [fng, stablecoins, globalCrypto, onChain, btcMvrv, ethMvrv, ssrMa] = await Promise.all([
     getFearAndGreed(),
     getStablecoinData(),
     getGlobalCryptoData(),
@@ -195,10 +142,9 @@ export async function collectFullMarketData(fredApiKey = '') {
     getBTCOnChainMetrics(),
     getETHOnChainMetrics(),
     getSsrMovingAverageData(),
-    fetchEconomicCalendar()
   ]);
 
-  console.log('[3/5] Đang lấy chỉ số Vĩ mô (FRED / Yahoo Finance) & Dòng tiền Tổ chức (ETF/COT)...');
+  console.log('[3/4] Đang lấy chỉ số Vĩ mô (FRED / Yahoo Finance) & Dòng tiền Tổ chức (ETF/COT)...');
   const [
     fedFundsRate,
     cpiYoY,
@@ -248,7 +194,6 @@ export async function collectFullMarketData(fredApiKey = '') {
     btc: tickers?.BTCUSDT || null,
     ethTicker: tickers?.ETHUSDT || null,
     solTicker: tickers?.SOLUSDT || null,
-    btcDailyKlinesAll: dailyKlines,
     fundingRate: derivatives.fundingRate,
     openInterest: derivatives.openInterest,
     oiHistory: derivatives.oiHistory,
@@ -281,14 +226,9 @@ export async function collectFullMarketData(fredApiKey = '') {
     cvdHistory30d: cvdData.cvdHistory30d,
     orderBook: orderBookObj,
     cotData: cotDataLive,
-    news: calendarEvents.map(e => ({
-      title: `[LỊCH SỰ KIỆN] ${e.title}`,
-      time: e.date,
-      tag: `Calendar,${e.impact || 'Medium'}`
-    }))
   };
 
-  return { dashboardData, etfHoldingsLive, etfFlowLive, calendarEvents };
+  return { dashboardData, etfHoldingsLive, etfFlowLive };
 }
 
 async function main() {
@@ -301,31 +241,25 @@ async function main() {
   console.log(`  Thời gian: ${timestampVn}`);
   console.log(`======================================================\n`);
 
-  const { dashboardData, etfHoldingsLive, etfFlowLive, calendarEvents } = await collectFullMarketData(FRED_API_KEY);
+  const { dashboardData, etfHoldingsLive, etfFlowLive } = await collectFullMarketData(FRED_API_KEY);
 
-  console.log('[4/5] Đang tính toán Market Bias Engine chuẩn hóa...');
-  const biasData = calculateMarketBias(dashboardData, etfFlowLive || []);
-  biasData.upcomingEvents = calendarEvents;
 
-  const validation = validateExportReadiness(dashboardData, biasData, etfHoldingsLive, etfFlowLive);
+  const validation = validateExportReadiness(dashboardData, etfHoldingsLive, etfFlowLive);
   console.log(`Độ hoàn thiện dữ liệu: ${validation.completenessScore}% (Hợp lệ: ${validation.isValid})`);
   if (validation.warnings.length > 0) {
     console.log('Cảnh báo dữ liệu:', validation.warnings);
   }
 
-  const payload = buildGoogleSheetPayload(dashboardData, biasData, etfHoldingsLive, etfFlowLive, {
+  const payload = buildGoogleSheetPayload(dashboardData, etfHoldingsLive, etfFlowLive, {
     source: 'GitHub Actions / CLI Worker',
-    calendarEvents: calendarEvents
   });
 
   if (IS_DRY_RUN) {
     console.log('\n[DRY RUN MODE] Dữ liệu thu thập hoàn tất! Không gửi Webhook.');
-    console.log('Market Bias Score:', `${biasData.score > 0 ? '+' : ''}${biasData.score} / 100 (${biasData.label}) | Confidence: ${biasData.confidence}%`);
-    console.log('Bias Regime: Valuation =', biasData.regime?.valuation, '| Trend =', biasData.regime?.trend, '| Liquidity =', biasData.regime?.liquidity, '| Tactical =', biasData.regime?.tactical);
-    console.log('Tab 1 (OVERVIEW_BIAS):', payload.overview.length, 'dòng');
+    console.log('Tab 1 (OVERVIEW):', payload.overview.length, 'dòng');
     console.log('Tab 2 (DERIVATIVES_FLOW):', payload.derivatives.length, 'dòng');
     console.log('Tab 3 (ETF_ONCHAIN):', payload.etf_onchain.length, 'dòng');
-    console.log('Tab 4 (MACRO_CALENDAR):', payload.macro.length, 'dòng');
+    console.log('Tab 4 (MACRO_INDICATORS):', payload.macro.length, 'dòng');
     console.log('Tab 5 (AI_PROMPT_SUMMARY):', payload.ai_summary_md.length, 'ký tự');
     console.log('\n--- PREVIEW TAB 5 AI DECISION LAB PROMPT ---');
     console.log(payload.ai_summary_md.substring(0, 1000) + '...\n');
@@ -333,7 +267,7 @@ async function main() {
     return;
   }
 
-  console.log(`\n[5/5] Đang gửi payload lên Google Apps Script Webhook...`);
+  console.log(`\n[4/4] Đang gửi payload lên Google Apps Script Webhook...`);
   try {
     const res = await axios.post(WEBHOOK_URL, payload, {
       headers: { 'Content-Type': 'application/json' },

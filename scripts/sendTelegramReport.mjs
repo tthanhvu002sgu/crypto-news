@@ -2,7 +2,7 @@
  * Telegram AI Market Report Worker
  *
  * Pipeline: fetch FULL dữ liệu thị trường (reuse collectFullMarketData từ sync worker)
- * → tính Market Bias → AI tạo báo cáo Investment Committee đầy đủ (Gemini, fallback OpenRouter)
+ * → AI tạo báo cáo Investment Committee đầy đủ (Gemini, fallback OpenRouter)
  * → chia thành nhiều tin nhắn ≤4096 ký tự gửi tuần tự tới Telegram.
  * Nếu cả 2 AI lỗi: gửi tóm tắt compact để vẫn có báo cáo.
  *
@@ -13,7 +13,6 @@
 
 import axios from 'axios';
 import { getCurrentSessionVN, buildGoogleSheetPayload } from '../src/services/googleSheetSync.js';
-import { calculateMarketBias } from '../src/services/biasEngine.js';
 import { getSystemPrompt, getGenerationConfig } from '../src/services/aiPrompts.js';
 import { collectFullMarketData } from './syncGoogleSheet.mjs';
 
@@ -47,26 +46,8 @@ function fmtChange(change) {
 
 // ─── COMPACT SUMMARY (tin nhắn đầu + fallback khi AI lỗi) ─────────────────────
 
-function buildAlertLines(bias) {
-  const alerts = [];
-  const tactical = bias?.regime?.tactical;
-  if (tactical === 'LONG_SQUEEZE_RISK') alerts.push('LONG_SQUEEZE_RISK — spot yếu + funding dương cao, rủi ro quét long');
-  else if (tactical === 'SHORT_SQUEEZE_WATCH') alerts.push('SHORT_SQUEEZE_WATCH — spot mạnh + funding âm, theo dõi short squeeze');
-
-  if (bias?.calendarRisk === 'HIGH') alerts.push('Rủi ro lịch sự kiện vĩ mô HIGH');
-
-  const flagged = (bias?.signals || [])
-    .filter(s => !s.isFallback && /Extreme|Trap|Squeeze/i.test(s.status || ''))
-    .slice(0, 2)
-    .map(s => `${s.name}: ${s.status}`);
-  alerts.push(...flagged);
-
-  return alerts.slice(0, 3).map(a => `• ${escapeHtml(a)}`);
-}
-
-function buildCompactHtml(dashboardData, bias, session, timestampVn, alertLines) {
+function buildCompactHtml(dashboardData, session, timestampVn) {
   const { btc, ethTicker, fundingRate, openInterest, longShortRatio, fngData } = dashboardData;
-  const scoreStr = bias ? `${bias.score > 0 ? '+' : ''}${bias.score}` : 'N/A';
   const oiUsd = openInterest != null && btc?.price != null ? openInterest * btc.price : null;
   const fngValue = fngData?.value != null ? `${fngData.value} (${fngData.sentiment || 'N/A'})` : 'N/A';
 
@@ -77,25 +58,13 @@ function buildCompactHtml(dashboardData, bias, session, timestampVn, alertLines)
     `<b>BTC:</b> ${escapeHtml(fmtUsd(btc?.price))} (${escapeHtml(fmtChange(btc?.change))})`,
     `<b>ETH:</b> ${escapeHtml(fmtUsd(ethTicker?.price))} (${escapeHtml(fmtChange(ethTicker?.change))})`,
     '',
-    bias
-      ? `<b>Bias: ${escapeHtml(scoreStr)} — ${escapeHtml(bias.label)}</b> (confidence ${bias.confidence}%)`
-      : '<b>Bias:</b> N/A',
   ];
-
-  if (bias) {
-    lines.push(`Trend: ${escapeHtml(bias.regime?.trend || 'N/A')} | Tactical: ${escapeHtml(bias.regime?.tactical || 'N/A')}`);
-    if (bias.confirmation?.shortLabel) lines.push(`Giá xác nhận: ${escapeHtml(bias.confirmation.shortLabel)}`);
-  }
 
   lines.push(
     '',
     `<b>Funding:</b> ${fundingRate != null ? escapeHtml((fundingRate * 100).toFixed(4) + '%') : 'N/A'} | <b>OI:</b> ${oiUsd != null ? escapeHtml('$' + (oiUsd / 1e9).toFixed(2) + 'B') : 'N/A'}`,
     `<b>Long/Short:</b> ${longShortRatio != null ? escapeHtml(Number(longShortRatio).toFixed(2)) : 'N/A'} | <b>Fear &amp; Greed:</b> ${escapeHtml(fngValue)}`
   );
-
-  if (alertLines.length > 0) {
-    lines.push('', '<b>Cảnh báo:</b>', ...alertLines);
-  }
 
   return lines.join('\n');
 }
@@ -221,20 +190,15 @@ async function main() {
   const timestampVn = new Date(Date.now() + 7 * 3600 * 1000).toISOString().replace('T', ' ').substring(0, 19) + ' (GMT+7)';
 
   console.log(`[Telegram] ${timestampVn} — ${session.name}`);
-  const { dashboardData, etfHoldingsLive, etfFlowLive, calendarEvents } = await collectFullMarketData(FRED_API_KEY);
 
+  const { dashboardData, etfHoldingsLive, etfFlowLive } = await collectFullMarketData(FRED_API_KEY);
   if (!dashboardData.btc?.price) {
     console.error('[Telegram] Không lấy được ticker BTC — hủy gửi báo cáo.');
     process.exit(1);
   }
 
-  const bias = calculateMarketBias(dashboardData, etfFlowLive || []);
-  bias.upcomingEvents = calendarEvents;
-  console.log(`[Telegram] Bias: ${bias.score > 0 ? '+' : ''}${bias.score} (${bias.label}) | Confidence: ${bias.confidence}%`);
-
-  const payload = buildGoogleSheetPayload(dashboardData, bias, etfHoldingsLive, etfFlowLive, {
+  const payload = buildGoogleSheetPayload(dashboardData, etfHoldingsLive, etfFlowLive, {
     source: 'Telegram Report Worker',
-    calendarEvents
   });
 
   const systemPrompt = getSystemPrompt('professional', REPORT_LANG, 'none');
@@ -243,9 +207,7 @@ async function main() {
   if (ai) console.log(`[AI] Hoàn tất báo cáo qua ${ai.provider}: ${ai.text.length} ký tự`);
   else console.warn('[AI] Cả 2 provider đều lỗi hoặc chưa cấu hình API key — sẽ gửi tóm tắt compact.');
 
-  const alertLines = buildAlertLines(bias);
-  let compactHtml = buildCompactHtml(dashboardData, bias, session, timestampVn, alertLines);
-  if (compactHtml.length > 4096) compactHtml = buildCompactHtml(dashboardData, bias, session, timestampVn, []);
+  const compactHtml = buildCompactHtml(dashboardData, session, timestampVn);
 
   const reportHeader = REPORT_LANG === 'vi'
     ? `BÁO CÁO ĐẦU TƯ ĐẦY ĐỦ — ${timestampVn}`

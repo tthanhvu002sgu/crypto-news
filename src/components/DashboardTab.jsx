@@ -1,11 +1,6 @@
 import { useState } from 'react';
 import { Line, Bar } from 'react-chartjs-2';
-import MarketBiasCard from './MarketBiasCard';
-import LeverageStressPanel from './LeverageStressPanel';
 import MacroDashboardCard from './MacroDashboardCard';
-import PolymarketWhales from './PolymarketWhales';
-import EconomicCalendarPanel from './EconomicCalendarPanel';
-import CascadeTab from './CascadeTab';
 import OptionsRegimePanel from './OptionsRegimePanel';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
 import ModuleMenu from './ModuleMenu';
@@ -14,7 +9,6 @@ import DataOriginBadge, { DataOriginLegend } from './DataOriginBadge';
 import CmeCotCard from './CmeCotCard';
 import CorrelationMatrixPanel from './CorrelationMatrixPanel';
 import StablecoinSupplyPanel from './StablecoinSupplyPanel';
-import { AdlStressPanel, OiBaseline90dPanel } from './BtcRiskPanels';
 import DatMnavPanel from './DatMnavPanel';
 import { formatEtfFlowM } from '../utils/etfFlows';
 
@@ -26,17 +20,10 @@ const isPlausibleCpiYoY = (value) => {
 export default function DashboardTab({
   data,
   isActive,
-  leverageStress,
-  marketFragility,
   theme,
-  newsSliderRef,
   etfHoldings,
   fmt,
-  fmtB,
   btcDisplay,
-  fund,
-  CASCADE_KEY_MAP,
-  METRIC_METADATA,
   etfHistory,
   aumChangeStats,
   etfChartType,
@@ -54,11 +41,8 @@ export default function DashboardTab({
   const { isModuleHidden, getGroupOrder, MODULES_CONFIG } = useModuleVisibility();
   const [etfFlowTimeframe, setEtfFlowTimeframe] = useState('D');
 
-  const hasRiskCluster = !isModuleHidden('dash_leverage_stress') || !isModuleHidden('dash_adl_stress') || !isModuleHidden('dash_oi_baseline_90d');
   const hasSection1 = getGroupOrder('dash_sec1').some((id) => !isModuleHidden(id));
   const hasSection2 = !isModuleHidden('dash_etf_holdings') || !isModuleHidden('dash_etf_flows') || !isModuleHidden('dash_cme_cot') || !isModuleHidden('dash_dat_mnav') || !isModuleHidden('dash_macro_valuator');
-  const hasSection3 = (!isModuleHidden('dash_news') && data?.news && data.news.length > 0) || !isModuleHidden('dash_polymarket');
-
   // Helper to safely get macro values
   const getMacroValue = (key, fallback = '---') => {
     if (!data) return fallback;
@@ -71,56 +55,21 @@ export default function DashboardTab({
 
   return (
     <div className="dashboard-layout">
-      {/* ── HERO: Market Bias Engine Card ── */}
-      {!isModuleHidden('dash_bias') && (
-        <MarketBiasCard data={data} etfHistory={etfHistory} btcDisplay={btcDisplay} theme={theme} moduleId="dash_bias" />
-      )}
-
       {(() => {
         const visibleSectionIds = getGroupOrder('dash_sections').filter((secId) => {
-          if (secId === 'dash_risk_cluster') return hasRiskCluster;
           if (secId === 'dash_sec1') return hasSection1;
           if (secId === 'dash_options_regime') return !isModuleHidden(secId);
           if (secId === 'dash_sec2') return hasSection2;
-          if (secId === 'dash_sec3') return hasSection3;
           return false;
         });
 
         return visibleSectionIds.map((secId) => {
-          if (secId === 'dash_risk_cluster') {
-            const visibleSubPair = getGroupOrder('dash_risk_subpair').filter((id) => !isModuleHidden(id));
-            return (
-              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Rủi Ro Đòn Bẩy & Độ Dễ Vỡ" className="dashboard-layout">
-                <div className="overview-section-header">
-                  <h2 className="overview-section-title">Rủi ro đòn bẩy &amp; Độ dễ vỡ phái sinh</h2>
-                  <span className="overview-section-desc">Theo dõi phình đòn bẩy đa sàn, độ mỏng sổ lệnh, áp lực ADL và ngữ cảnh OI 90 ngày</span>
-                </div>
-
-                {!isModuleHidden('dash_leverage_stress') && (
-                  <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="dash_leverage_stress" />
-                )}
-
-                {visibleSubPair.length > 0 && (
-                  <div className={`risk-subgrid ${visibleSubPair.length === 1 ? 'risk-subgrid-single' : ''}`}>
-                    {visibleSubPair.map((subId) => (
-                      <SortableModuleItem key={subId} groupKey="dash_risk_subpair" itemId={subId} isHorizontal label={MODULES_CONFIG[subId]?.label} style={{ minWidth: 0 }}>
-                        {subId === 'dash_adl_stress'
-                          ? <AdlStressPanel isActive={isActive} moduleId={subId} />
-                          : <OiBaseline90dPanel isActive={isActive} moduleId={subId} />}
-                      </SortableModuleItem>
-                    ))}
-                  </div>
-                )}
-              </SortableModuleItem>
-            );
-          }
-
           if (secId === 'dash_sec1') {
             return (
-              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Vĩ Mô & Thác Thanh Khoản" className="dashboard-layout">
+              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Vĩ mô" className="dashboard-layout">
                 <div className="overview-section-header">
-                  <h2 className="overview-section-title">Vĩ mô &amp; Thác thanh khoản</h2>
-                  <span className="overview-section-desc">Chu kỳ kinh tế, van thanh khoản vĩ mô và lịch sự kiện</span>
+                  <h2 className="overview-section-title">Vĩ mô</h2>
+                  <span className="overview-section-desc">Chỉ báo vĩ mô, nguồn cung stablecoin và tương quan tài sản</span>
                 </div>
 
                 {getGroupOrder('dash_sec1').map((id) => {
@@ -212,35 +161,11 @@ export default function DashboardTab({
             </SortableModuleItem>
           );
         }
-        if (id === 'dash_calendar') {
-          if (isModuleHidden('dash_calendar')) return null;
-          return (
-            <SortableModuleItem key={id} groupKey="dash_sec1" itemId={id} label={MODULES_CONFIG[id]?.label}>
-              <EconomicCalendarPanel theme={theme} />
-            </SortableModuleItem>
-          );
-        }
         if (id === 'dash_stablecoin_supply') {
           if (isModuleHidden('dash_stablecoin_supply')) return null;
           return (
             <SortableModuleItem key={id} groupKey="dash_sec1" itemId={id} label={MODULES_CONFIG[id]?.label}>
               <StablecoinSupplyPanel isActive={isActive} moduleId="dash_stablecoin_supply" />
-            </SortableModuleItem>
-          );
-        }
-        if (id === 'tab_cascade') {
-          if (isModuleHidden('tab_cascade')) return null;
-          return (
-            <SortableModuleItem key={id} groupKey="dash_sec1" itemId={id} label={MODULES_CONFIG[id]?.label}>
-              <CascadeTab
-                data={data}
-                fmt={fmt}
-                fmtB={fmtB}
-                btcDisplay={btcDisplay}
-                fund={fund}
-                CASCADE_KEY_MAP={CASCADE_KEY_MAP}
-                METRIC_METADATA={METRIC_METADATA}
-              />
             </SortableModuleItem>
           );
         }
@@ -480,60 +405,6 @@ export default function DashboardTab({
           return (
             <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label={MODULES_CONFIG[id]?.label}>
               <MacroDashboardCard livePrice={btcDisplay?.price} theme={theme} moduleId="dash_macro_valuator" />
-            </SortableModuleItem>
-          );
-        }
-        return null;
-                })}
-              </SortableModuleItem>
-            );
-          }
-
-          if (secId === 'dash_sec3') {
-            return (
-              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Tin Tức & Dự Báo Phi Tập Trung" className="dashboard-layout">
-                <div className="overview-section-header">
-                  <h2 className="overview-section-title">Tin tức &amp; Dự báo phi tập trung</h2>
-                  <span className="overview-section-desc">Dòng tin tức thị trường và thị trường dự báo Polymarket</span>
-                </div>
-
-                {getGroupOrder('dash_sec3').map((id) => {
-        if (id === 'dash_news') {
-          if (isModuleHidden('dash_news') || !data.news || data.news.length === 0) return null;
-          return (
-            <SortableModuleItem key={id} groupKey="dash_sec3" itemId={id} label={MODULES_CONFIG[id]?.label}>
-        <div className="news-slider-wrapper glass-panel" style={{ position: 'relative' }}>
-          <div style={{ position: 'absolute', top: '8px', right: '8px', zIndex: 10 }}>
-            <ModuleMenu moduleId="dash_news" />
-          </div>
-          <div className="news-slider" ref={newsSliderRef}>
-            {data.news.map((item, idx) => {
-              const catColor = item.cat === 'macro' ? 'var(--color-amber-400)' : 'var(--color-emerald-400)';
-              const catBg = item.cat === 'macro' ? 'rgba(245,158,11,0.08)' : 'rgba(16,185,129,0.08)';
-              const catBorder = item.cat === 'macro' ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.2)';
-              return (
-                <div key={idx} className="news-slide-item" onDragStart={(e) => e.preventDefault()}>
-                  <div className="news-slide-meta font-mono">
-                    <span className="news-tag" style={{ color: catColor, background: catBg, borderColor: catBorder }}>{item.tag}</span>
-                    <span className="news-time">{item.timeStr}</span>
-                  </div>
-                  <a href={item.link} target="_blank" rel="noreferrer" className="news-link">
-                    <p className="news-slide-title">{item.title}</p>
-                    {item.snippet && <p className="news-slide-snippet">{item.snippet}</p>}
-                  </a>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-            </SortableModuleItem>
-          );
-        }
-        if (id === 'dash_polymarket') {
-          if (isModuleHidden('dash_polymarket')) return null;
-          return (
-            <SortableModuleItem key={id} groupKey="dash_sec3" itemId={id} label={MODULES_CONFIG[id]?.label}>
-              <PolymarketWhales moduleId="dash_polymarket" fmt={fmt} />
             </SortableModuleItem>
           );
         }

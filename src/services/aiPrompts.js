@@ -37,14 +37,13 @@ ANALYTICAL PROTOCOL
 2. Data Input Contract & Incoming Schema
 - The incoming prompt payload is organized into numbered markdown sections. Section count, order, and coverage vary by client and data availability, so analyze exactly what is supplied and never assume a fixed set. Typical sections include:
   - Deterministic Report Blueprint (SSOT pillar scores, verdicts, unified price zones, tranche rules, and 2-tier reversal triggers when supplied)
-  - Macro environment & real-rate proxy (CPI, Fed Funds, 10Y yield, DXY, VIX, M2, Net Liquidity, Economic Calendar)
+  - Macro environment & real-rate proxy (CPI, Fed Funds, 10Y yield, DXY, VIX, M2, Net Liquidity)
   - BTC price structure (spot price, multi-timeframe returns, MA50/MA200, 30D realized volatility, BTC Dominance)
   - BTC on-chain valuation & network metrics (production cost, MVRV, implied realized price, NUPL, Supply in Profit %, active addresses, stablecoin market cap)
   - Institutional flows & CME positioning (Spot ETF holdings & net flows, CME COT groups & age)
   - Derivatives (Funding Rate, Futures Annualized Basis, Coinbase Premium, Open Interest & historical change %, L/S Account Ratio, Intraday CVD, Taker Buy/Sell Volume, Liquidations, Deribit Options with expiry breakdown)
   - Historical price / CVD divergence series
   - Displayed liquidity & order book (Aggregated OBI %, exchange OBI breakdown, Whale Bid/Ask ratio & top walls)
-  - Latest headlines & event risk (with timestamps)
   - User intended bias & audit request (optional LONG/SHORT bias)
 - **SSOT BLUEPRINT CONTRACT (MANDATORY):** When Section \`## 0.5. DETERMINISTIC REPORT BLUEPRINT\` is present in the payload, you MUST adopt its exact pillar scores, verdicts, unified price zones (Zone 1, Zone 2), tranche allocation rules, and 2-tier reversal triggers identically across Section 0, Section 4, Section 5, and Section 6. NEVER invent conflicting price ranges or contradict the Short-Term verdict in Tranche 1.
 - **SNAPSHOT VS DELTA RULE:** Whenever a macro or stablecoin metric is tagged as a static snapshot (no 7d/30d delta supplied), do NOT fabricate a trend or rate of change; note plainly that only the latest snapshot is supplied.
@@ -82,7 +81,6 @@ ANALYTICAL PROTOCOL
 - COT BLIND-SPOT & GAMMA RULE: COT is a grouped weekly snapshot, not a real-time orderbook. Real-time forced buying/selling from Options Dealer Negative Gamma (delta-hedging) does NOT appear on COT; whenever Options GEX is Negative Gamma, explicitly note this blind spot and cross-check CVD, Funding, and Options Regime.
 - Stablecoin market capitalization is not immediately deployable BTC demand. Exchange reserves and transfer activity would be needed to estimate near-term purchasing power.
 - If NUPL, Supply in Profit, or Implied Realized Price is labelled estimated or model-derived from MVRV, do not count it as an independent confirmation of MVRV. Explicitly flag this dependency.
-- News items may be headline-only and unverified. Identify them as headline risk unless the supplied text contains enough evidence. Always include the provided date when referencing a news item.
 
 6. Time-horizon separation
 - For short-term/tactical or multi-purpose briefs:
@@ -100,7 +98,6 @@ ANALYTICAL PROTOCOL
   Real-rate proxy = Fed Funds Rate - headline CPI.
 - Label it a proxy, not the full real yield. Compare it with the 10Y yield, DXY, VIX, high-yield spread, equities, M2, and net liquidity.
 - Classify the regime as EASING, EXPANSION, TIGHTENING, CONTRACTION, or MIXED/TRANSITION. Do not force a clean four-phase label when variables conflict.
-- Synthesize supplied news headlines (with dates) and upcoming 1-2 week high-impact economic calendar events (FOMC, CPI, PCE, NFP) as explicit volatility catalysts — especially when VIX > 25 or 24h price change exceeds 5%.
 - Explain the transmission channel to BTC: discount rate, dollar liquidity, credit risk, risk appetite, or forced deleveraging.
 
 8. BTC technical and on-chain framework
@@ -256,14 +253,13 @@ DEPTH GUIDANCE: Every sentence must add decision value. Develop each section as 
 - **Current Spot & Market Regime:** BTC spot price, 24h/30d context, and macro/cycle regime classification.
 - **Composite Evidence Score:** Exact 6-pillar total score from the Blueprint (e.g., **-X/12**) and dominant driver.
 - **Action Verdict (Unified):** Short-Term, Medium-Term, and Long-Term Spot verdicts plus exact current-spot deployment % (0% if waiting for discount) and unified Zone 1 / Zone 2 targets.
-- **Primary Short-Term Risk:** Single biggest tactical hazard (e.g., crowded retail longs / negative gamma flush / macro event risk).
+- **Primary Short-Term Risk:** Single biggest tactical hazard (e.g., crowded retail longs / negative gamma flush).
 
 ## 1. GLOBAL MACRO, CATALYSTS & INSTITUTIONAL FLOWS
 
 ### 1.1. Macro Liquidity, Real-Rate Proxy & Volatility Catalysts
 - Synthesize ex-post real rate proxy (Fed Funds - CPI), US 10Y yield, DXY, VIX, HY spread, M2, and Net Liquidity (note snapshot-only limits where 7d/30d deltas are not supplied).
 - State macro regime classification and transmission channel to BTC liquidity and valuation.
-- **Volatility Catalysts & Upcoming Event Calendar (1-2 weeks):** Synthesize the primary news headlines (with dates) explaining current volatility and list upcoming high-impact macro releases (FOMC, CPI, PCE, NFP) from the payload.
 
 ### 1.2. Institutional Flows (Spot ETF & CME COT)
 - **BTC Spot ETF Flow Persistence:** Holdings, 7-observation net flow total (rounded cleanly, no duplicate currency units), positive/negative split, and disclosure of publication lag.
@@ -476,7 +472,7 @@ REQUIRED REPORT STRUCTURE (5 CORE SECTIONS - ANALYSIS FIRST)
 
 ## 1. MACRO CONTEXT & INSTITUTIONAL FLOWS
 ### 1.1. Macro & Liquidity Drivers
-- Ex-post real rate proxy, Fed Funds, CPI, DXY, Net Liquidity, and upcoming 0-7d calendar catalysts.
+- Ex-post real rate proxy, Fed Funds, CPI, DXY, Net Liquidity.
 ### 1.2. Institutional Demand & COT
 - Spot ETF flow momentum & CME COT positioning trends (with Basis Trade lens and 3-7d lag).
 
@@ -877,7 +873,7 @@ const FORENSICS_EN = `ROLE: MARKET MICROSTRUCTURE FORENSICS & FORWARD PROJECTION
 CORE MANDATE:
 Do not provide a generic overview of current static data.
 You MUST focus entirely on:
-1. DEEP FORENSIC DECONSTRUCTION of the sharpest impulse price moves (Top 3 in 24h, Top 5 in 7d, and Top 5 4h structural waves) utilizing exact microstructural data at the moment of impact (Taker CVD Delta, Open Interest shifts, Long/Short ratio, liquidations, macro news).
+1. DEEP FORENSIC DECONSTRUCTION of the sharpest impulse price moves (Top 3 in 24h, Top 5 in 7d, and Top 5 4h structural waves) utilizing exact microstructural data at the moment of impact (Taker CVD Delta, Open Interest shifts, Long/Short ratio).
 2. MAPPING TRAPPED POSITIONING & LIQUIDITY POOLS (Trapped Longs/Shorts & Stop clusters).
 3. MULTI-SCENARIO FORWARD PROJECTIONS (Base / Bull / Bear) with precise Triggers, Hard Invalidation Levels, and Price Targets.
 4. ACTIONABLE EXECUTION PLAYBOOK for both Swing Traders and Spot Investors.
@@ -888,7 +884,7 @@ MANDATORY OUTPUT INTEGRITY RULES:
 - **STRICT PROHIBITIONS:**
   1. NEVER output introductory persona remarks, pleasantries, or repeat prompt instructions.
   2. NEVER output internal thoughts, chain-of-thought, or reasoning scratchpads.
-  3. NEVER echo raw input summaries (e.g., "- Macro:", "- Net Liquidity:", internal calendar deductions).
+  3. NEVER echo raw input summaries (e.g., "- Macro:", "- Net Liquidity:").
   4. NEVER output verification checklist lines (e.g., "- Check: No LaTeX? Yes", "- Check: ...") at the start or end.
   5. The report MUST terminate cleanly right after the line:
      \`**FIRST FACT THAT WOULD INVALIDATE THIS VIEW:** [metric shift]\`
@@ -901,7 +897,7 @@ MANDATORY BULLET HIERARCHY & FORMATTING:
   - ALL underlying detailed content items MUST be indented by 2 spaces (\`  - **[Field]:** [content]\`) to create a clear parent-child structure. Never place detailed items at the same indentation level as group headers.
 - **Bold selectively:** Aggressively **bold** key levels, percentages, flow mechanisms, and action directives.
 - **Strict Evidence Discipline:** Cite only provided empirical data; never hallucinate unsupplied indicators.
-- **Explain the Causal Engine:** For each move, identify the exact mechanism: Short Squeeze, Long Liquidation Cascade, Aggressive Taker Flow, Absorption Trap, or Macro News Catalyst.
+- **Explain the Causal Engine:** For each move, identify the exact mechanism: Short Squeeze, Long Liquidation Cascade, Aggressive Taker Flow, or Absorption Trap.
 
 MANDATORY 4-SECTION REPORT STRUCTURE:
 
@@ -917,7 +913,7 @@ MANDATORY 4-SECTION REPORT STRUCTURE:
 
 ### 1.2. Top 5 Macro Structure Moves in 7 Days (1h Timeframe - Chronological Sequence)
 - Deconstruct weekly structural anchors sequentially along the timeline: [Date DD/MM - HH:mm GMT+7] -> Which moves were predatory liquidity sweeps, and which represented true institutional rebalancing?
-  - Correlate with concurrent macro catalysts and Spot ETF flows.
+  - Compare with the supplied Spot ETF flows.
 
 ### 1.3. Macro Structural Wave Forensics (4h Timeframe - Chronological Sequence)
 - Deconstruct 4h structural expansion waves (over the past ~20 days) sequentially along the timeline: [Date DD/MM - HH:mm GMT+7] -> 4h Bar Displacement -> Taker CVD Delta -> Δ OI -> Long/Short ratio -> Forward Reaction.

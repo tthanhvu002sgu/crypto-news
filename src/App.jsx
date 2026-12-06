@@ -4,7 +4,7 @@ import {
   getBTCTicker24h, getBTCKlines, getLongShortRatio,
   getFundingRate, getOpenInterest, getOIHistory,
   getGlobalCryptoData, getStablecoinData, getSsrMovingAverageData,
-  fetchRealtimeFeed, getBTCOnChain, getBTCOnChainMetrics, getETHOnChainMetrics,
+  getBTCOnChain, getBTCOnChainMetrics, getETHOnChainMetrics,
   getFREDMetric, getFREDStockQuote,
   getETFHoldings, getETFFlowHistory, getCMECot, getDXYQuote,
   getFearAndGreed, getHistoricalCVD,
@@ -24,14 +24,12 @@ import {
   ChevronDown, ChevronRight, FileSpreadsheet, FileDown, PanelLeftClose, PanelLeftOpen,
   LayoutGrid, RotateCcw, Check
 } from 'lucide-react';
-import { calculateMarketBias } from './services/biasEngine';
 import { syncToGoogleSheetsFromBrowser, validateExportReadiness } from './services/googleSheetSync';
 import { exportMarketDataToMarkdown } from './services/markdownExportService';
 import GlossaryTab from './components/GlossaryTab';
 import HftRadarTab from './components/HftRadarTab';
 import SummaryTab from './components/SummaryTab';
 import DashboardTab from './components/DashboardTab';
-import CascadeTab from './components/CascadeTab';
 import TerminalTab from './components/TerminalTab';
 import SortableModuleItem from './components/SortableModuleItem';
 import ScannerTab from './components/ScannerTab';
@@ -129,25 +127,6 @@ const getChartOpts = (theme) => {
 // ─── Metric Tooltip Data & Component ──────────────────────────────────────────
 // Imported from ./components/Tooltip
 
-const CASCADE_KEY_MAP = {
-  'Fed Funds Rate': 'fedRate',
-  'CPI Inflation': 'cpi',
-  'Unemployment Rate': 'unrate',
-  'Stablecoin Supply': 'stablecoin',
-  'MVRV Ratio': 'mvrv',
-  'DXY (Dollar Index)': 'dxy',
-  '10Y Treasury Yield': 'tenYearYield',
-  'BTC Dominance': 'btcDom',
-  'S&P 500 Index': 'sp500',
-  'Nasdaq 100 Index': 'qqq',
-  'High Yield Credit': 'highYield',
-  'VIX Volatility': 'vix',
-  'M2 Supply (Billion $)': 'm2Supply',
-  'Funding Rate': 'funding',
-  'US Net Liquidity (Billion $)': 'netLiquidity',
-  'Economic Cycle Phase': 'econCycle',
-};
-
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const FreshnessBadge = React.memo(function FreshnessBadge({ type }) {
@@ -204,24 +183,6 @@ const LiveDot = React.memo(function LiveDot({ active = true }) {
   );
 });
 
-const NewsItem = React.memo(function NewsItem({ item }) {
-  const catColor = item.cat === 'macro' ? 'var(--color-amber-400)' : 'var(--color-emerald-400)';
-  const catBg = item.cat === 'macro' ? 'rgba(245,158,11,0.1)' : 'rgba(16,185,129,0.1)';
-  const catBorder = item.cat === 'macro' ? 'rgba(245,158,11,0.25)' : 'rgba(16,185,129,0.25)';
-  return (
-    <div className="news-item">
-      <div className="news-meta font-mono">
-        <span className="news-tag" style={{ color: catColor, background: catBg, borderColor: catBorder }}>{item.tag}</span>
-        <span className="news-time">{item.timeStr}</span>
-      </div>
-      <a href={item.link} target="_blank" rel="noreferrer" className="news-link">
-        <p className="news-title">{item.title}</p>
-        {item.snippet && <p className="news-snippet">{item.snippet}</p>}
-      </a>
-    </div>
-  );
-});
-
 // ─── Main App ─────────────────────────────────────────────────────────────────
 
 const INIT = {
@@ -235,7 +196,6 @@ const INIT = {
   globalData: null,
   stablecoins: null,
       ssrMa: null,
-  news: [],
   logs: [],
   onChain: null,      // Blockchain.info network stats
   onChainMetrics: null, // CoinMetrics community data for BTC
@@ -322,75 +282,6 @@ const getCmeCotReleaseCacheKey = () => {
   return formatCacheDate(release);
 };
 
-function useDraggableScroll() {
-  const [node, setNode] = useState(null);
-  
-  const ref = useCallback(nodeEle => {
-    setNode(nodeEle);
-  }, []);
-
-  useEffect(() => {
-    if (!node) return;
-    const slider = node;
-    
-    let isDown = false;
-    let startX;
-    let scrollLeft;
-    let isDragging = false;
-
-    const onMouseDown = (e) => {
-      isDown = true;
-      isDragging = false;
-      slider.style.cursor = 'grabbing';
-      startX = e.pageX - slider.offsetLeft;
-      scrollLeft = slider.scrollLeft;
-    };
-    
-    const onMouseLeave = () => {
-      isDown = false;
-      slider.style.cursor = 'grab';
-    };
-    
-    const onMouseUp = () => {
-      isDown = false;
-      slider.style.cursor = 'grab';
-    };
-    
-    const onMouseMove = (e) => {
-      if (!isDown) return;
-      e.preventDefault();
-      isDragging = true;
-      const x = e.pageX - slider.offsetLeft;
-      const walk = (x - startX) * 2; // Scroll-fast
-      slider.scrollLeft = scrollLeft - walk;
-    };
-    
-    const onClick = (e) => {
-      if (isDragging) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    };
-
-    slider.style.cursor = 'grab';
-    slider.addEventListener('mousedown', onMouseDown);
-    slider.addEventListener('mouseleave', onMouseLeave);
-    slider.addEventListener('mouseup', onMouseUp);
-    slider.addEventListener('mousemove', onMouseMove);
-    slider.addEventListener('click', onClick, true); // capture phase
-
-    return () => {
-      slider.removeEventListener('mousedown', onMouseDown);
-      slider.removeEventListener('mouseleave', onMouseLeave);
-      slider.removeEventListener('mouseup', onMouseUp);
-      slider.removeEventListener('mousemove', onMouseMove);
-      slider.removeEventListener('click', onClick, true);
-    };
-  }, [node]);
-  
-  return ref;
-}
-
 const NAV_TABS_CONFIG = [
   { id: 'overview',  icon: <BarChart2 size={15} />, label: 'Overview' },
   { id: 'orderflow', icon: <Crosshair size={15} />, label: 'Order Flow' },
@@ -400,7 +291,6 @@ const NAV_TABS_CONFIG = [
 ];
 
 function AppContent() {
-  const newsSliderRef = useDraggableScroll();
   const { tooltipsEnabled, setTooltipsEnabled, setLastSyncTime } = useTooltipSettings();
   const {
     hiddenModules,
@@ -486,7 +376,6 @@ function AppContent() {
     const globalData = readCacheValue('globalCryptoData');
     const stablecoins = readCacheValue('stablecoinData');
     const ssrMa = readCacheValue('ssrOscillator_v2');
-    const news = readCacheValue('realtimeFeed', []);
 
     const fedFundsRateVal = readCacheValue('fedFundsRate');
     const cpiVal = readCacheValue('cpiYoYCalculatedV2');
@@ -536,7 +425,6 @@ function AppContent() {
       globalData: globalData ?? null,
       stablecoins: stablecoins ?? null,
       ssrMa: ssrMa ?? null,
-      news: Array.isArray(news) ? news : [],
       onChain: onChain ?? null,
       onChainMetrics: onChainMetrics ?? null,
       ethOnChainMetrics: ethOnChainMetrics ?? null,
@@ -571,8 +459,7 @@ function AppContent() {
     return normalizeTabId(hash);
   });
   const [leverageStress, setLeverageStress] = useState(undefined);
-  const leverageVisible = (activeTab === 'overview' && !isModuleHidden('dash_leverage_stress')) ||
-    (activeTab === 'orderflow' && !isModuleHidden('hft_leverage_stress'));
+  const leverageVisible = activeTab === 'orderflow' && !isModuleHidden('hft_leverage_stress');
 
   useEffect(() => {
     if (!leverageVisible) return;
@@ -742,9 +629,8 @@ function AppContent() {
       setIsSyncingSheet(true);
       addLog('Đang kiểm tra và chuẩn bị dữ liệu xuất Google Sheet...', 'info');
 
-      const biasData = calculateMarketBias(data, etfHistory);
       
-      const validation = validateExportReadiness(data, biasData, etfHoldings, etfHistory, {
+      const validation = validateExportReadiness(data, etfHoldings, etfHistory, {
         livePrice,
         liveChange,
         liveVolume,
@@ -765,7 +651,7 @@ function AppContent() {
         addLog(`[Google Sheets] Dữ liệu hoàn thiện ${validation.completenessScore}% (Có ${validation.warnings.length} cảnh báo: ${validation.warnings.slice(0, 2).join('; ')}${validation.warnings.length > 2 ? '...' : ''})`, 'warn');
       }
 
-      const result = await syncToGoogleSheetsFromBrowser(webhookUrl, data, biasData, etfHoldings, etfHistory, {
+      const result = await syncToGoogleSheetsFromBrowser(webhookUrl, data, etfHoldings, etfHistory, {
         livePrice,
         liveChange,
         liveVolume,
@@ -790,10 +676,8 @@ function AppContent() {
     setIsExportingMd(true);
     addLog('Đang chuẩn bị và tổng hợp 12 mục dữ liệu để xuất file Markdown (.md)...', 'system');
     try {
-      const currentBias = calculateMarketBias(data, etfHistory);
       const result = await exportMarketDataToMarkdown({
         dashboardData: data,
-        biasData: currentBias,
         etfHoldings,
         etfHistory,
         options: {
@@ -952,7 +836,7 @@ function AppContent() {
    * Progressive Tiered Sync — only requested tiers run.
    * force=true: bypass TTL for every key (manual SYNC / daily 08:00).
    * HOT  = Binance REST (short TTL; live price still from WS, updates UI immediately in ~100-200ms)
-   * WARM = global / news / equities / short CVD history (updates UI in ~400-800ms)
+   * WARM = global / equities / short CVD history (updates UI in ~400-800ms)
    * COLD = FRED macro, on-chain, ETF, COT, F&G, long history (background update)
    */
   const syncData = useCallback(async (force = false, tiers = ['hot', 'warm', 'cold']) => {
@@ -1031,12 +915,11 @@ function AppContent() {
       // ── TIER WARM: Market Context, Global, Equities & CVD (Medium Priority, ~400-800ms) ──
       const syncWarmTier = async () => {
         if (!wantWarm) return;
-        const keys = ['global', 'stable', 'ssrMa', 'news', 'yield10y', 'dxy', 'sp500', 'vix', 'qqq', 'cvd24h', 'cvd24hSpot', 'cvd7d', 'cvd7dSpot'];
+        const keys = ['global', 'stable', 'ssrMa', 'yield10y', 'dxy', 'sp500', 'vix', 'qqq', 'cvd24h', 'cvd24hSpot', 'cvd7d', 'cvd7dSpot'];
         const tasks = [
           fetchCached('globalCryptoData', () => getGlobalCryptoData(), CACHE_TTL.globalCrypto, addLog, 'Global Market (CoinGecko)', force),
           fetchCached('stablecoinData', () => getStablecoinData(), CACHE_TTL.stablecoin, addLog, 'Stablecoins (CoinGecko)', force),
           fetchCached('ssrOscillator_v2', () => getSsrMovingAverageData(), CACHE_TTL.onChain, addLog, 'SSR Oscillator (DefiLlama + Binance)', force),
-          fetchCached('realtimeFeed', () => fetchRealtimeFeed(), CACHE_TTL.news, addLog, 'News RSS (rss2json)', force),
           fetchCached('yield10y', () => getFREDMetric('DGS10', apiKeys.fred), CACHE_TTL.yield10y, addLog, 'Yield 10Y (Yahoo Finance)', force),
           fetchCached('dxyQuote', () => getDXYQuote(), CACHE_TTL.dxy, addLog, 'Chỉ số DXY (Yahoo Finance)', force),
           fetchCached('sp500Quote', () => getFREDStockQuote('SP500', apiKeys.fred), CACHE_TTL.sp500, addLog, 'S&P 500 Index (Yahoo Finance)', force),
@@ -1054,7 +937,6 @@ function AppContent() {
         const globalData = settled(byKey.global);
         const stablecoins = settled(byKey.stable);
         const ssrMa = settled(byKey.ssrMa);
-        const news = settled(byKey.news) || [];
         const tenYearYield = settled(byKey.yield10y);
         const dxy = settled(byKey.dxy);
         const sp500 = settled(byKey.sp500);
@@ -1070,7 +952,6 @@ function AppContent() {
           globalData: globalData ?? prev.globalData,
           stablecoins: stablecoins ?? prev.stablecoins,
           ssrMa: ssrMa ?? prev.ssrMa,
-          news: news.length > 0 ? news : prev.news,
           tenYearYield: tenYearYield ?? prev.tenYearYield,
           dxy: dxy ?? prev.dxy,
           sp500: sp500 ?? prev.sp500,
@@ -2131,17 +2012,10 @@ function AppContent() {
               <DashboardTab
                 data={data}
                 isActive={activeTab === 'overview'}
-                leverageStress={leverageStress}
-                marketFragility={marketFragility}
                 theme={theme}
-                newsSliderRef={newsSliderRef}
                 etfHoldings={etfHoldings}
                 fmt={fmt}
-                fmtB={fmtB}
                 btcDisplay={btcDisplay}
-                fund={fund}
-                CASCADE_KEY_MAP={CASCADE_KEY_MAP}
-                METRIC_METADATA={METRIC_METADATA}
                 etfHistory={etfHistory}
                 aumChangeStats={aumChangeStats}
                 etfChartType={etfChartType}

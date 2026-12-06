@@ -77,12 +77,11 @@ describe('Navigation Architecture & Migration Utilities', () => {
 
   it('MODULES_CONFIG preserves all required module keys and classifies categories cleanly', () => {
     const requiredKeys = [
-      'dash_bias', 'dash_macro_valuator', 'dash_news', 'dash_calendar', 'dash_polymarket',
+      'dash_macro_valuator', 'dash_adl_stress', 'dash_oi_baseline_90d', 'hft_leverage_stress',
       'dash_etf_holdings', 'dash_etf_flows', 'dash_cme_cot',
-      'tab_cascade',
-      'hft_capital_flow', 'hft_cvd', 'dash_ls_chart', 'dash_oi_chart', 'hft_move_tracker',
-      'hft_advanced_chart', 'hft_heatmap', 'hft_whale_walls', 'hft_orderbook', 'hft_liquidations',
-      'tab_summary', 'dash_trade_auditor',
+      'hft_capital_flow', 'hft_cvd', 'dash_ls_chart', 'dash_oi_chart',
+      'hft_whale_walls', 'hft_orderbook', 'hft_liquidations',
+      'tab_summary',
       'tab_glossary', 'tab_terminal'
     ];
 
@@ -94,12 +93,9 @@ describe('Navigation Architecture & Migration Utilities', () => {
     // Verify L/S and OI charts belong to Order Flow category
     assert.equal(MODULES_CONFIG.dash_ls_chart.category, 'Order Flow');
     assert.equal(MODULES_CONFIG.dash_oi_chart.category, 'Order Flow');
-
-    // Verify Trade Plan Auditor belongs to AI Decision Lab
-    assert.equal(MODULES_CONFIG.dash_trade_auditor.category, 'AI Decision Lab');
-
-    // Verify Cascade belongs to Overview & Regime
-    assert.equal(MODULES_CONFIG.tab_cascade.category, 'Overview & Regime');
+    for (const key of ['hft_leverage_stress', 'dash_adl_stress', 'dash_oi_baseline_90d']) {
+      assert.equal(MODULES_CONFIG[key].category, 'Order Flow');
+    }
   });
 
   it('handles uppercase, trailing spaces, and redundant hash symbols gracefully', () => {

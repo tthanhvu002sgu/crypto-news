@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, Fragment } from 'react';
+import { useState, useMemo, Fragment } from 'react';
 import {
   Award, Activity, ChevronDown, ChevronUp, HelpCircle,
   ShieldCheck, Database, Sparkles, Compass
@@ -6,33 +6,14 @@ import {
 import ModuleMenu from './ModuleMenu';
 import DataOriginBadge from './DataOriginBadge';
 import { generateSignalScoreboard, SCOREBOARD_HORIZONS } from '../services/signalScoreboardService';
-import { getBiasSnapshots } from '../services/biasSnapshotStore';
-import { loadMovePreview, queryMoveEvents } from '../services/moveEventStore';
 
 export default function SignalScoreboardPanel({
   data,
-  etfHistory = [],
   moduleId = 'dash_signal_scoreboard',
 }) {
   const [selectedHorizon, setSelectedHorizon] = useState('1D'); // '1D' | '3D' | '7D'
-  const [activeCategory, setActiveCategory] = useState('ALL'); // 'ALL' | 'biasRegime' | 'capitalFlow' | 'scannerRank' | 'moveTracker'
+  const [activeCategory, setActiveCategory] = useState('ALL');
   const [expandedSignalId, setExpandedSignalId] = useState(null);
-  const [liveSnapshots] = useState(() => getBiasSnapshots(100));
-  const [moveEvents, setMoveEvents] = useState(() => loadMovePreview());
-
-  // Tải đầy đủ chuỗi sự kiện IndexedDB MoveTracker (đến 90 ngày) thay vì chỉ preview 20 item
-  useEffect(() => {
-    let isMounted = true;
-    queryMoveEvents({ limit: 500 }).then((events) => {
-      if (isMounted && Array.isArray(events) && events.length > 0) {
-        setMoveEvents(events);
-      }
-    }).catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   const scannerDataProp = data?.scannerData;
 
   // Lấy scanner snapshot từ data hoặc localStorage cache nếu có
@@ -61,13 +42,10 @@ export default function SignalScoreboardPanel({
   const scoreboard = useMemo(() => {
     return generateSignalScoreboard({
       dashboardData: data,
-      etfHistory,
-      liveSnapshots,
-      moveEvents,
       scannerData: activeScannerData,
       selectedHorizon,
     });
-  }, [data, etfHistory, liveSnapshots, moveEvents, activeScannerData, selectedHorizon]);
+  }, [data, activeScannerData, selectedHorizon]);
 
   const { summary, categories, signals } = scoreboard;
 
@@ -79,10 +57,8 @@ export default function SignalScoreboardPanel({
 
   const categoryTabs = [
     { id: 'ALL', label: 'TẤT CẢ (ALL)' },
-    { id: 'biasRegime', label: 'BIAS REGIME' },
     { id: 'capitalFlow', label: 'CAPITAL FLOW' },
     { id: 'scannerRank', label: 'SCANNER RANK' },
-    { id: 'moveTracker', label: 'MOVE TRACKER' },
   ];
 
   return (
@@ -95,7 +71,7 @@ export default function SignalScoreboardPanel({
             <h3 className="scoreboard-title">
               SIGNAL SCOREBOARD — KIỂM CHỨNG "EDGE" &amp; BACKTEST TỰ ĐỘNG ⭐
             </h3>
-            <DataOriginBadge origin="hybrid" label="LỊCH SỬ + MỞ TAB" compact />
+            <DataOriginBadge origin="history" label="LỊCH SỬ" compact />
           </div>
           <span className="scoreboard-subtitle text-slate-400">
             Thống kê Hit-Rate, Median Forward Return &amp; IQR thực tế (No-Look-Ahead) trên lịch sử klines &amp; live snapshots
@@ -244,14 +220,8 @@ export default function SignalScoreboardPanel({
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                       <span className="sig-cat-badge">{categories[sig.category]?.title || sig.category}</span>
                       <DataOriginBadge
-                        origin={sig.category === 'moveTracker' ? 'session' : 'history'}
-                        label={
-                          sig.category === 'moveTracker'
-                            ? 'MỞ TAB'
-                            : sig.category === 'scannerRank'
-                              ? 'SNAPSHOT NGÀY'
-                              : 'LỊCH SỬ'
-                        }
+                        origin={sig.category === 'scannerRank' ? 'snapshot' : 'history'}
+                        label={sig.category === 'scannerRank' ? 'SNAPSHOT NGÀY' : 'LỊCH SỬ'}
                         compact
                       />
                     </div>

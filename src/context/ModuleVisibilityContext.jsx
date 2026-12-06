@@ -10,25 +10,22 @@ const LAYOUT_API_ENDPOINT = '/api/layout';
 export const DEFAULT_MODULE_ORDERS = {
   sidebar: ['sidebar_derivatives', 'sidebar_macro', 'sidebar_onchain'],
   dash_sections: [
-    'dash_risk_cluster',
     'dash_sec1',
     'dash_options_regime',
     'dash_sec2',
-    'dash_sec3',
   ],
   dash_risk_subpair: ['dash_adl_stress', 'dash_oi_baseline_90d'],
-  dash_sec1: ['dash_macro', 'dash_stablecoin_supply', 'dash_correlation_matrix', 'dash_calendar', 'tab_cascade'],
+  dash_sec1: ['dash_macro', 'dash_stablecoin_supply', 'dash_correlation_matrix'],
   dash_sec2: ['dash_etf_pair', 'dash_cme_cot', 'dash_dat_mnav', 'dash_macro_valuator'],
   dash_etf_pair: ['dash_etf_holdings', 'dash_etf_flows'],
-  dash_sec3: ['dash_news', 'dash_polymarket'],
   hft_main: [
+    'dash_risk_cluster',
     'hft_capital_flow',
     'hft_cvd',
     'hft_vpin',
     'hft_spot_pressure',
     'hft_ls_oi_pair',
-    'hft_move_tracker',
-    'hft_heatmap_whale_pair',
+    'hft_whale_walls',
     'hft_orderbook',
     'hft_multi_funding',
     'hft_liquidations',
@@ -39,16 +36,21 @@ export const DEFAULT_MODULE_ORDERS = {
 const HORIZONTAL_GROUPS = new Set(['dash_etf_pair', 'dash_risk_subpair', 'hft_ls_oi_pair']);
 
 const MODULE_GROUP_ALIASES = {
-  hft_heatmap: { groupKey: 'hft_main', itemId: 'hft_heatmap_whale_pair' },
-  dash_leverage_stress: { groupKey: 'dash_sections', itemId: 'dash_risk_cluster' },
+  hft_leverage_stress: { groupKey: 'hft_main', itemId: 'dash_risk_cluster' },
 };
+
+function filterHiddenModules(saved) {
+  return Array.isArray(saved) ? saved.filter((id) => Object.hasOwn(MODULES_CONFIG, id)) : [];
+}
 
 function mergeOrdersWithDefaults(saved) {
   const merged = {};
   for (const [groupKey, defaultList] of Object.entries(DEFAULT_MODULE_ORDERS)) {
     const savedList = Array.isArray(saved?.[groupKey]) ? saved[groupKey] : [];
-    const validSaved = savedList.filter((id) => defaultList.includes(id));
-    if (groupKey === 'dash_sections' && !validSaved.includes('dash_risk_cluster')) {
+    const validSaved = [...new Set(savedList.map((id) =>
+      groupKey === 'hft_main' && id === 'hft_heatmap_whale_pair' ? 'hft_whale_walls' : id
+    ))].filter((id) => defaultList.includes(id));
+    if (groupKey === 'hft_main' && !validSaved.includes('dash_risk_cluster')) {
       validSaved.unshift('dash_risk_cluster');
     }
     if (groupKey === 'dash_sec1' && validSaved.includes('dash_macro') && !validSaved.includes('dash_stablecoin_supply')) {
@@ -83,7 +85,7 @@ export function ModuleVisibilityProvider({ children }) {
   const [hiddenModules, setHiddenModules] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
+      return filterHiddenModules(saved ? JSON.parse(saved) : null);
     } catch (e) {
       console.error('Error loading hidden modules from localStorage:', e);
       return [];
@@ -198,9 +200,7 @@ export function ModuleVisibilityProvider({ children }) {
         if (cancelled || hasUserEditedRef.current) return;
 
         if (data.layout) {
-          const remoteHidden = Array.isArray(data.layout.hiddenModules)
-            ? data.layout.hiddenModules
-            : [];
+          const remoteHidden = filterHiddenModules(data.layout.hiddenModules);
           const remoteOrders = mergeOrdersWithDefaults(data.layout.moduleOrders);
           hiddenModulesRef.current = remoteHidden;
           moduleOrdersRef.current = remoteOrders;

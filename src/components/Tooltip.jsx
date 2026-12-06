@@ -208,11 +208,6 @@ export const METRIC_METADATA = {
     def: 'Tỷ trọng khối lượng giao dịch Spot so với tổng thị trường (Spot + Futures). Tỷ trọng Spot tăng khi phá cản xác nhận dòng tiền thật tham gia thay vì chỉ đầu cơ đòn bẩy.',
     formula: 'Spot Share % = SpotVol / (SpotVol + FuturesVol) × 100'
   },
-  multiExchangeCvd: {
-    api: 'Binance, Bybit, OKX (Spot + Futures) & Coinbase (Spot)',
-    def: 'Đối chiếu lực mua/bán chủ động (Taker Buy - Taker Sell) song song giữa Spot và Futures trên nhiều sàn để khắc phục điểm mù khi chỉ xem 1 sàn đơn lẻ.',
-    formula: 'Net Delta = Σ(Taker Buy USD) - Σ(Taker Sell USD)'
-  },
   dxy: {
     api: 'FRED API (REST)',
     def: 'Chỉ số sức mạnh đồng USD so với rổ tiền tệ lớn trên thế giới.'

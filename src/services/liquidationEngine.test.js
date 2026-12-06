@@ -10,7 +10,6 @@ import {
   summarizeHistoricalLiquidations,
   bucketHistoricalLiquidations,
 } from './liquidationEngine.js';
-import { describeLiquidationEvidence } from './moveTrackerCore.js';
 
 describe('liquidationEngine', () => {
   describe('parseForceOrderMessage', () => {
@@ -185,41 +184,6 @@ describe('liquidationEngine', () => {
       assert.equal(formatLiqUsd(2_500_000_000), '$2.50B');
       assert.equal(formatLiqUsd(-500_000), '-$500.0K');
       assert.equal(formatLiqUsd(0), '$0');
-    });
-  });
-
-  describe('describeLiquidationEvidence', () => {
-    it('returns quiet narrative when no liquidations occur', () => {
-      const event = { triggerSnapshot: { liquidations: { rolling5m: { totalLiqUsd: 0 }, rolling1h: { totalLiqUsd: 0 } } } };
-      assert.equal(describeLiquidationEvidence(event), '5m: Không có thanh lý đáng kể');
-    });
-
-    it('formats small liquidation amounts cleanly without $0.0M', () => {
-      const event = {
-        triggerSnapshot: {
-          liquidations: {
-            rolling5m: { totalLiqUsd: 25_000, dominanceLabel: 'LONG_FLUSH' },
-            rolling1h: { totalLiqUsd: 80_000 },
-          },
-        },
-      };
-      const text = describeLiquidationEvidence(event);
-      assert.match(text, /5m: \$25\.0K \(Long bị quét\)/);
-      assert.match(text, /1h: \$80\.0K/);
-    });
-
-    it('formats large liquidation cascades accurately', () => {
-      const event = {
-        triggerSnapshot: {
-          liquidations: {
-            rolling5m: { totalLiqUsd: 3_500_000, dominanceLabel: 'SHORT_SQUEEZE' },
-            rolling1h: { totalLiqUsd: 12_000_000 },
-          },
-        },
-      };
-      const text = describeLiquidationEvidence(event);
-      assert.match(text, /5m: \$3\.50M \(Short bị quét\)/);
-      assert.match(text, /1h: \$12\.00M/);
     });
   });
 

@@ -3,23 +3,20 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Sparkles, Loader2, Download, FileDown } from 'lucide-react';
 import Tooltip from './Tooltip';
-import { getOrderBookDepth, getWhaleWalls, getBTCKlines, getBTCFuturesKlines, getHistoricalCVD, fetchRealtimeFeed, getOIHistory, getLongShortRatio, getMultiExchangeFunding, getCoinbasePremium, getBTCDifficultyHistory } from '../services/api';
-import { getWeeklyEconomicCalendar } from '../services/economicCalendarService';
+import { getOrderBookDepth, getWhaleWalls, getBTCKlines, getBTCFuturesKlines, getHistoricalCVD, getOIHistory, getLongShortRatio, getMultiExchangeFunding, getCoinbasePremium, getBTCDifficultyHistory } from '../services/api';
 import { fetchCached } from '../utils/cache';
 import { fetchDeribitOptionChain } from '../services/deribitOptionsService';
 import { analyzeOptionsChain, parseInstrumentName } from '../services/optionsCalculations';
-import { calculateBtcTrendRegime } from '../services/biasEngine';
+import { calculateBtcTrendRegime } from '../services/btcTrendRegime';
 import { buildReportBlueprint, formatBlueprintForPrompt } from '../services/reportBlueprintEngine';
 import { fetchFuturesFundingHistory } from '../services/scannerDataEngine';
 import { getSystemPrompt, getGenerationConfig, AI_STYLE_LABELS } from '../services/aiPrompts';
 import { buildProfessionalReportLayout } from '../services/summaryReportLayout';
 import { fetchTop10FreeUniqueProviderModels, streamOpenRouterCompletion, FALLBACK_FREE_MODELS } from '../services/openrouter';
 import { detectTopImpulseMoves, enrichMoveWithMicrostructure, formatForensicsPayloadForAi, formatCompactUsd, formatUsd, formatDisplayDateVn } from '../services/moveForensicsEngine';
-import { loadMovePreview } from '../services/moveEventStore';
 import { cleanLatex, cleanReportMarkdown, stripOrphanedBold } from '../services/reportSanitizer';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
 import ModuleMenu from './ModuleMenu';
-import TradePlanAuditor from './TradePlanAuditor';
 import AiReportActions from './AiReportActions';
 import { 
   EtfChart, 
@@ -154,7 +151,7 @@ const SWEEP_TAG_STYLE = {
   fontWeight: 600,
 };
 
-const ForensicsMoveCard = ({ move: m, idx, candleUnit, isVi, showRetracement = false, showCalendarEvents = true }) => {
+const ForensicsMoveCard = ({ move: m, idx, candleUnit, isVi, showRetracement = false }) => {
   const isPump = m.direction === 'PUMP';
   const isCvdPositive = (m.takerCvdDelta || 0) >= 0;
 
@@ -241,17 +238,7 @@ const ForensicsMoveCard = ({ move: m, idx, candleUnit, isVi, showRetracement = f
           </span>
         )}
 
-        {m.localTrackerMatch?.liqLongUsd > 0 && (
-          <span style={{ ...FORENSICS_PILL_STYLE, color: 'var(--color-rose-500)' }}>
-            Liq Long: {formatCompactUsd(m.localTrackerMatch.liqLongUsd)}
-          </span>
-        )}
 
-        {m.localTrackerMatch?.liqShortUsd > 0 && (
-          <span style={{ ...FORENSICS_PILL_STYLE, color: 'var(--color-emerald-500)' }}>
-            Liq Short: {formatCompactUsd(m.localTrackerMatch.liqShortUsd)}
-          </span>
-        )}
 
         <span style={{ ...FORENSICS_PILL_STYLE, color: 'var(--text-slate-200, var(--text-contrast))', fontWeight: 600 }}>
           {m.mechanismHypothesis}
@@ -264,11 +251,6 @@ const ForensicsMoveCard = ({ move: m, idx, candleUnit, isVi, showRetracement = f
         )}
       </div>
 
-      {showCalendarEvents && m.matchingCalendarEvents && m.matchingCalendarEvents.length > 0 && (
-        <div style={{ fontSize: '0.62rem', color: 'var(--color-amber-500)', marginTop: '6px' }}>
-          ⚠️ {m.matchingCalendarEvents.map(e => `[${e.impact}] ${e.title}`).join(', ')}
-        </div>
-      )}
     </div>
   );
 };
@@ -285,7 +267,6 @@ export default function SummaryTab({
   const [reportMeta, setReportMeta] = useState(null);
   const { isModuleHidden, showModule } = useModuleVisibility();
   const isSummaryHidden = isModuleHidden('tab_summary');
-  const isAuditorHidden = isModuleHidden('dash_trade_auditor');
   const [aiProvider, setAiProvider] = useState(() => {
     return localStorage.getItem('ai-provider') || 'gemini';
   });
@@ -383,11 +364,10 @@ export default function SummaryTab({
 
     setIsForensicsLoading(true);
     try {
-      const [k15m, k1h, k4h, calRes, oi96_15m, ls96_15m, oi168_1h, ls168_1h, oi120_4h, ls120_4h] = await Promise.all([
+      const [k15m, k1h, k4h, oi96_15m, ls96_15m, oi168_1h, ls168_1h, oi120_4h, ls120_4h] = await Promise.all([
         getBTCFuturesKlines('BTCUSDT', '15m', 96),
         getBTCFuturesKlines('BTCUSDT', '1h', 168),
         getBTCFuturesKlines('BTCUSDT', '4h', 120),
-        getWeeklyEconomicCalendar().catch(() => null),
         getOIHistory('BTCUSDT', '15m', 96).catch(() => []),
         getLongShortRatio('BTCUSDT', '15m', 96).catch(() => []),
         getOIHistory('BTCUSDT', '1h', 168).catch(() => []),
@@ -395,7 +375,6 @@ export default function SummaryTab({
         getOIHistory('BTCUSDT', '4h', 120).catch(() => []),
         getLongShortRatio('BTCUSDT', '4h', 120).catch(() => []),
       ]);
-      const localEvents = loadMovePreview();
       const raw24h = detectTopImpulseMoves(k15m, 3, { maxClusterLength: 8 });
       const raw7d = detectTopImpulseMoves(k1h, 5, { maxClusterLength: 6 });
       const rawH4 = detectTopImpulseMoves(k4h, 5, { maxClusterLength: 4, candleDurationMs: 4 * 3600 * 1000 });
@@ -421,27 +400,20 @@ export default function SummaryTab({
         ? ls120_4h
         : ((Array.isArray(ls168_1h) && ls168_1h.length > 0) ? ls168_1h : (data?.lsHistory || []));
 
-      const activeCalendarEvents = calRes?.events || data?.calendarEvents || [];
 
       const enr24h = enrichMoveWithMicrostructure(raw24h, {
         oiHistory: activeOi24h,
         lsHistory: activeLs24h,
-        calendarEvents: activeCalendarEvents,
-        localMoveStore: localEvents,
         klines: k15m,
       });
       const enr7d = enrichMoveWithMicrostructure(raw7d, {
         oiHistory: activeOi7d,
         lsHistory: activeLs7d,
-        calendarEvents: activeCalendarEvents,
-        localMoveStore: localEvents,
         klines: k1h,
       });
       const enrH4 = enrichMoveWithMicrostructure(rawH4, {
         oiHistory: activeOiH4,
         lsHistory: activeLsH4,
-        calendarEvents: activeCalendarEvents,
-        localMoveStore: localEvents,
         klines: k4h,
       });
 
@@ -507,8 +479,6 @@ export default function SummaryTab({
     let cvd30d = [];
     let spotCvd7d = [];
     let spotCvd30d = [];
-    let latestNews = [];
-    let calendarRes = null;
     let fundingHistory = [];
     let optionsChain = null;
     let multiFunding = null;
@@ -527,8 +497,6 @@ export default function SummaryTab({
         cvd30d,
         spotCvd7d,
         spotCvd30d,
-        latestNews,
-        calendarRes,
         fundingHistory,
         optionsChain,
         multiFunding,
@@ -545,8 +513,6 @@ export default function SummaryTab({
         getHistoricalCVD('BTCUSDT', '1d', 30, 'futures'),
         getHistoricalCVD('BTCUSDT', '4h', 42, 'spot'),
         getHistoricalCVD('BTCUSDT', '1d', 30, 'spot'),
-        fetchRealtimeFeed(),
-        getWeeklyEconomicCalendar().catch(() => null),
         fetchFuturesFundingHistory('BTCUSDT', Date.now() - 3 * 86400000, Date.now()).catch(() => []),
         fetchCached('deribit_options_btc_v2', () => fetchDeribitOptionChain('BTC'), 15 * 60 * 1000).catch(() => null),
         getMultiExchangeFunding('BTCUSDT').catch(() => null),
@@ -599,7 +565,6 @@ export default function SummaryTab({
       difficultyHistory: Array.isArray(difficultyHistory) ? difficultyHistory : [],
       priceHistoryFallback: Array.isArray(klines90d) ? klines90d : [],
     });
-    const activeNews = latestNews?.length > 0 ? latestNews : (data.news || []);
     const klines48h = Array.isArray(data.klines) ? data.klines : [];
     const priceNow =
       toFiniteNumber(data.btc?.price) ??
@@ -959,27 +924,6 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
     requireSeries('Futures CVD 30d', activeCvd30d, 2);
     requireSeries('Spot CVD 7d', activeSpotCvd7d, 2);
     requireSeries('Spot CVD 30d', activeSpotCvd30d, 2);
-    requireSeries('Recent news', activeNews, 1);
-    requireSeries('Economic-calendar events', calendarRes?.allEvents, 1);
-
-    const formatNews = (items) => {
-      if (!Array.isArray(items) || items.length === 0) return '- N/A';
-      return items.slice(0, 15).map((item) => {
-        let source = 'Unknown source';
-        try {
-          source = item.link ? new URL(item.link).hostname.replace(/^www\./, '') : source;
-        } catch {
-          source = 'Unknown source';
-        }
-        const snippet = item.snippet
-          ? ` | Snippet: ${String(item.snippet).replace(/\s+/g, ' ').slice(0, 220)}`
-          : '';
-        return (
-          `- [${item.timeStr || safeIsoTime(item.time)}] ${item.title || 'Untitled'} | ` +
-          `Tag: ${item.tag || 'N/A'} | Source: ${source}${snippet}`
-        );
-      }).join('\n');
-    };
 
     const formatFundingHistory = (rows) => {
       if (!Array.isArray(rows) || rows.length === 0) return '  N/A';
@@ -1150,7 +1094,6 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
 - Macro observations may have publication lag. The dashboard currently supplies values but not every source observation date.
 - ETF history below contains only the latest seven completed observations strictly before the report's local calendar date. Same-day/future rows are provisional and excluded.
 - ETF holdings snapshot date is not supplied; freshness is unknown.
-- News is headline/snippet input, not independently verified full-text reporting.
 - Historical CVD is cumulative taker delta rebased at the start of each requested window. Cross-window absolute levels are not comparable.
 - BTC NUPL, Supply in Profit, and Implied Realized Price shown below are derived from MVRV by the dashboard. These are dependent signals and must not be triple-counted.
 - Order-book liquidity can be cancelled or spoofed. Treat walls as conditional, not guaranteed.
@@ -1172,20 +1115,6 @@ ${blueprintPromptBlock}
 - Nasdaq proxy / QQQ: ${formatNumber(data.qqq?.price, 2)} | Change: ${formatSigned(data.qqq?.changePercent, 2, '%')}
 - M2 Supply: ${data.m2Supply !== null && data.m2Supply !== undefined ? '$' + formatNumber(data.m2Supply, 2) + 'B' : 'N/A'} [Snapshot — no 7d/30d delta supplied]
 - Crypto Fear & Greed: ${data.fngData?.value ?? 'N/A'} (${data.fngData?.sentiment || 'N/A'})
-
-### HIGH-IMPACT ECONOMIC CALENDAR EVENTS (ForexFactory / FairEconomy)
-${(() => {
-  const events = calendarRes?.allEvents || [];
-  const highImpact = events.filter((e) => e.country === 'USD' || e.impact === 'High' || e.impact === 'Medium').slice(0, 8);
-  if (highImpact.length === 0) return '- High-Impact Events: N/A';
-  return highImpact
-    .map(
-      (e) =>
-        `- ${e.dateStr || ''} ${e.timeStr || ''} | ${e.country} | ${e.title} (${e.titleVN || ''}) | ` +
-        `Actual: ${e.actual || 'TBD'} | Forecast: ${e.forecast || 'N/A'} | Prev: ${e.previous || 'N/A'} | Impact: ${e.impact}`
-    )
-    .join('\n');
-})().trim()}
 
 ## 2. BTC PRICE STRUCTURE & HTF ANCHORS
 - BTC spot: ${priceNow === null ? 'N/A' : '$' + formatNumber(priceNow, 2)}
@@ -1304,10 +1233,7 @@ ${formatWalls(whaleWalls?.whaleBids)}
 ### Largest Displayed Ask Walls
 ${formatWalls(whaleWalls?.whaleAsks)}
 
-## 8. LATEST HEADLINES & EVENT RISK
-${formatNews(activeNews)}
-
-## 9. USER INTENDED BIAS & AUDIT REQUEST
+## 8. USER INTENDED BIAS & AUDIT REQUEST
 - User Selected Bias: **${selectedUserBias === 'none' ? 'NONE (Objective Evaluation)' : selectedUserBias.toUpperCase()}**
 ${selectedUserBias !== 'none' ? '' : '- Note: User selected Objective Evaluation (No specific bias).'}
 
@@ -1675,24 +1601,6 @@ ${promptData}
 
   return (
     <div className="summary-tab-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* ── Separate Trade Plan Auditor Widget ── */}
-      {!isAuditorHidden && (
-        <TradePlanAuditor
-          data={data}
-          cvd={cvd}
-          buyVolume={buyVolume}
-          sellVolume={sellVolume}
-          apiKeys={apiKeys}
-          aiProvider={aiProvider}
-          selectedModel={selectedModel}
-          selectedOpenRouterModel={selectedOpenRouterModel}
-          openrouterModels={openrouterModels}
-          isVi={isVi}
-          lastSync={lastSync}
-          moduleId="dash_trade_auditor"
-        />
-      )}
-
       {/* ── AI Market Decision Lab Main Panel ── */}
       {!isSummaryHidden && (
         <div className="summary-tab glass-panel panel-padded" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
@@ -1929,7 +1837,7 @@ ${promptData}
                 content={{
                   api: 'Hệ thống (Markdown Engine)',
                   def: isVi
-                    ? 'Xuất toàn bộ 12 mục dữ liệu định lượng (Market Bias, Options, ETF Flow, CME COT, Macro v2, CVD, Flow Regime, L/S, OI, Whale Walls, OBI, Altcoin Scanner - Mới nhất & Lịch sử) ra file Markdown.'
+                    ? 'Xuất toàn bộ 11 mục dữ liệu định lượng (Options, ETF Flow, CME COT, Macro v2, CVD, Flow Regime, L/S, OI, Whale Walls, OBI, Altcoin Scanner - Mới nhất & Lịch sử) ra file Markdown.'
                     : 'Export all 12 quantitative data modules (Latest & History) to a comprehensive Markdown file.',
                 }}
                 lastUpdated={lastSync}
@@ -2147,7 +2055,7 @@ ${promptData}
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {sortedMoves7d.map((m, idx) => (
-                    <ForensicsMoveCard key={idx} move={m} idx={idx} candleUnit="1h" isVi={isVi} showRetracement showCalendarEvents={false} />
+                    <ForensicsMoveCard key={idx} move={m} idx={idx} candleUnit="1h" isVi={isVi} showRetracement />
                   ))}
                 </div>
               )}
@@ -2314,11 +2222,10 @@ ${promptData}
     </div>
   )}
 
-  {/* ── Fallback when both modules are hidden ── */}
-  {isAuditorHidden && isSummaryHidden && (
+  {isSummaryHidden && (
     <div className="glass-panel text-slate-500 font-mono" style={{ padding: '40px 20px', textAlign: 'center', borderRadius: '8px' }}>
       <p style={{ margin: '0 0 12px', fontSize: '0.8rem' }}>
-        {isVi ? 'Tất cả module trong AI Decision Lab hiện đang bị ẩn.' : 'All modules in AI Decision Lab are currently hidden.'}
+        {isVi ? 'AI Decision Lab hiện đang bị ẩn.' : 'AI Decision Lab is currently hidden.'}
       </p>
       <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
         <button
@@ -2328,14 +2235,6 @@ ${promptData}
           style={{ background: 'transparent', border: '1px solid rgba(16,185,129,0.3)', padding: '4px 12px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.72rem' }}
         >
           {isVi ? 'Hiện lại AI Decision Lab' : 'Unhide AI Decision Lab'}
-        </button>
-        <button
-          type="button"
-          onClick={() => showModule('dash_trade_auditor')}
-          className="text-emerald"
-          style={{ background: 'transparent', border: '1px solid rgba(16,185,129,0.3)', padding: '4px 12px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.72rem' }}
-        >
-          {isVi ? 'Hiện lại Trade Plan Auditor' : 'Unhide Trade Plan Auditor'}
         </button>
       </div>
     </div>

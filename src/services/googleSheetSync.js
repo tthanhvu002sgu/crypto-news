@@ -100,7 +100,7 @@ const isFieldFallback = (val) => {
 /**
  * Kiểm tra tính đầy đủ, nguồn gốc và độ mới của dữ liệu trước khi xuất
  */
-export function validateExportReadiness(data, biasData, etfHoldings, etfHistory, options = {}) {
+export function validateExportReadiness(data, etfHoldings, etfHistory, options = {}) {
   const blockingErrors = [];
   const warnings = [];
   const laggedInfo = [];
@@ -108,7 +108,6 @@ export function validateExportReadiness(data, biasData, etfHoldings, etfHistory,
   const btcPrice = toFiniteNumber(data?.btc?.price ?? options?.livePrice);
   const fundingRate = toFiniteNumber(data?.fundingRate?.val ?? data?.fundingRate ?? options?.liveFunding);
   const openInterest = toFiniteNumber(data?.openInterest?.val ?? data?.openInterest);
-  const biasScore = toFiniteNumber(biasData?.score);
 
   // 1. REQUIRED FIELDS CHECK
   if (btcPrice == null || btcPrice <= 0 || data?.btc?.isFallback) {
@@ -119,9 +118,6 @@ export function validateExportReadiness(data, biasData, etfHoldings, etfHistory,
   }
   if (openInterest == null || openInterest <= 0 || data?.oiIsFallback || isFieldFallback(data?.openInterest)) {
     blockingErrors.push('Thiếu khối lượng Open Interest (OI) từ Binance Futures.');
-  }
-  if (biasScore == null) {
-    blockingErrors.push('Chưa tính toán được Market Bias Engine Score.');
   }
 
   // 2. OPTIONAL FIELDS CHECK (Check real vs fallback)
@@ -178,7 +174,7 @@ export function validateExportReadiness(data, biasData, etfHoldings, etfHistory,
     laggedInfo.push({ field: 'Spot ETF Flows', status: 'CHƯA CÓ LỊCH SỬ', detail: 'Chưa nạp lịch sử dòng tiền ETF từ Farside.' });
   } else if (isEtfFallback) {
     warnings.push('Dòng tiền Spot ETF đang dùng dữ liệu tĩnh fallback.');
-    laggedInfo.push({ field: 'Spot ETF Flows', status: 'FALLBACK_TĨNH', detail: `Dữ liệu tĩnh cũ (${flows[flows.length - 1]?.date || '---'}) - loại khỏi bias score.` });
+    laggedInfo.push({ field: 'Spot ETF Flows', status: 'FALLBACK_TĨNH', detail: `Dữ liệu tĩnh cũ (${flows[flows.length - 1]?.date || '---'}).` });
   } else {
     const latestFlow = flows[flows.length - 1];
     laggedInfo.push({ field: 'Spot ETF Flows', status: 'LAGGED_DAILY', detail: `Ngày quan sát gần nhất: ${latestFlow?.date || '---'}` });
@@ -190,7 +186,7 @@ export function validateExportReadiness(data, biasData, etfHoldings, etfHistory,
     laggedInfo.push({ field: 'CME COT Positioning', status: 'CHƯA CÓ DỮ LIỆU', detail: 'Chưa có báo cáo vị thế CME COT từ CFTC.' });
   } else if (isCotFallback) {
     warnings.push('Vị thế CME COT đang dùng baseline fallback.');
-    laggedInfo.push({ field: 'CME COT Positioning', status: 'FALLBACK_TĨNH', detail: `Báo cáo baseline (${data.cotData.date || '---'}) - loại khỏi bias score.` });
+    laggedInfo.push({ field: 'CME COT Positioning', status: 'FALLBACK_TĨNH', detail: `Báo cáo baseline (${data.cotData.date || '---'}).` });
   } else {
     laggedInfo.push({ field: 'CME COT Positioning', status: 'LAGGED_WEEKLY', detail: `Ngày báo cáo: ${data.cotData.date || 'Thứ 6 gần nhất'}` });
   }
@@ -212,13 +208,13 @@ export function validateExportReadiness(data, biasData, etfHoldings, etfHistory,
 /**
  * Xây dựng toàn bộ 5 tab dữ liệu chuẩn hóa cho Google Sheets
  */
-export function buildGoogleSheetPayload(data, biasData, etfHoldings, etfHistory, options = {}) {
+export function buildGoogleSheetPayload(data, etfHoldings, etfHistory, options = {}) {
   const session = getCurrentSessionVN();
   const now = new Date();
   const timestampUtc = now.toISOString();
   const timestampVn = new Date(now.getTime() + 7 * 3600 * 1000).toISOString().replace('T', ' ').substring(0, 19) + ' (GMT+7)';
   
-  const validation = validateExportReadiness(data, biasData, etfHoldings, etfHistory, options);
+  const validation = validateExportReadiness(data, etfHoldings, etfHistory, options);
 
   // ── 1. PRICES & TICKERS ───────────────────────────────────────────────────
   const btcPrice = toFiniteNumber(data?.btc?.price ?? options?.livePrice) || 0;
@@ -307,7 +303,7 @@ export function buildGoogleSheetPayload(data, biasData, etfHoldings, etfHistory,
   const cotData = data?.cotData || null;
   const cotDate = cotData?.date || null;
 
-  // ── 5. MACRO INDICATORS & CALENDAR ────────────────────────────────────────
+  // ── 5. MACRO INDICATORS ────────────────────────────────────────
   const fedFundsRate = toFiniteNumber(data?.fedFundsRate?.val ?? data?.fedFundsRate);
   const cpi = toFiniteNumber(data?.cpi?.val ?? data?.cpi);
   const realRateProxy = fedFundsRate != null && cpi != null ? parseFloat((fedFundsRate - cpi).toFixed(2)) : null;
@@ -330,10 +326,6 @@ export function buildGoogleSheetPayload(data, biasData, etfHoldings, etfHistory,
     else if (cpi > 3.5 && fedFundsRate >= 5.0) macroRegime = 'CO HẸP (CONTRACTION)';
   }
 
-  const calendarEvents = Array.isArray(biasData?.upcomingEvents) && biasData.upcomingEvents.length > 0
-    ? biasData.upcomingEvents
-    : (Array.isArray(options?.calendarEvents) ? options.calendarEvents : []);
-
   // ── 6. SENTIMENT & MARKET BREADTH ─────────────────────────────────────────
   const fngVal = toFiniteNumber(data?.fngData?.value);
   const fngSentiment = data?.fngData?.sentiment || (fngVal != null ? (fngVal <= 25 ? 'Extreme Fear' : fngVal <= 45 ? 'Fear' : fngVal <= 55 ? 'Neutral' : fngVal <= 75 ? 'Greed' : 'Extreme Greed') : null);
@@ -342,24 +334,12 @@ export function buildGoogleSheetPayload(data, biasData, etfHoldings, etfHistory,
   const stablecoins = data?.stablecoins || {};
   const stablecoinTotal = toFiniteNumber(stablecoins.total ?? stablecoins.totalCirculatingUsd);
 
-  // ── 7. BIAS ENGINE ────────────────────────────────────────────────────────
-  const biasTotal = toFiniteNumber(biasData?.score) ?? 0;
-  const biasLabel = biasData?.label ?? 'TRUNG LẬP';
-  const pillars = biasData?.pillars || { microstructure: 0, onChain: 0, institutional: 0, newsRisk: 0, macro: 0 };
-
   // ==========================================================================
-  // TAB 1: OVERVIEW_BIAS
+  // TAB 1: OVERVIEW
   // ==========================================================================
-  const regime = biasData?.regime || {};
   const overview = [
     ['DANH MỤC / CHỈ SỐ', 'GIÁ TRỊ HIỆN TẠI', 'BIÊN ĐỘ / TRẠNG THÁI', 'ĐÁNH GIÁ ĐỊNH LƯỢNG & NGUỒN'],
     ['THÔNG TIN ĐỒNG BỘ', session.name, timestampVn, `Độ hoàn thiện: ${validation.completenessScore}% | Nguồn: ${options?.source || 'Web Client'}`],
-    ['MARKET BIAS TOTAL', `${biasTotal > 0 ? '+' : ''}${biasTotal} / 100`, biasLabel, `Confidence: ${biasData?.confidence ?? '---'}% | Tổng hợp 4 trụ cột định lượng`],
-    ['CHẾ ĐỘ BIAS 3 TẦNG', `Trend: ${regime.trend || 'N/A'}`, `Valuation: ${regime.valuation || 'N/A'} | Liquidity: ${regime.liquidity || 'N/A'}`, `Tactical: ${regime.tactical || 'BALANCED'}`],
-    ['Trụ Cột 1: Institutional Flows (40%)', `${pillars.institutional > 0 ? '+' : ''}${pillars.institutional} / 100`, 'Spot ETF Flows + CME COT Positioning', 'Dòng tiền quỹ tổ chức Wall Street'],
-    ['Trụ Cột 2: On-Chain & Network (25%)', `${pillars.onChain > 0 ? '+' : ''}${pillars.onChain} / 100`, 'MVRV (Anchor) + SSR + Addrs + Cost Floor + Tx', 'Định giá chuỗi khối cơ bản & thợ đào'],
-    ['Trụ Cột 3: Macro Liquidity & Risk (20%)', `${(pillars.newsRisk ?? pillars.macro ?? 0) > 0 ? '+' : ''}${pillars.newsRisk ?? pillars.macro ?? 0} / 100`, 'Fed + CPI + Net Liq + HY Spread + DXY + 10Y + VIX', 'Môi trường thanh khoản vĩ mô toàn cầu'],
-    ['Trụ Cột 4: Microstructure & Trend (15%)', `${pillars.microstructure > 0 ? '+' : ''}${pillars.microstructure} / 100`, 'BTC Trend MA + CVD + Funding + OI + F&G + L/S', 'Cấu trúc xu hướng kỹ thuật & dòng lệnh phái sinh'],
     ['Bitcoin (BTC/USDT)', fmtUsd(btcPrice), btcChange != null ? `${btcChange >= 0 ? '+' : ''}${fmt(btcChange)}% (24h)` : '---', `Vol 24h: ${fmtB(btcVolume)} | Biên độ: ${fmtUsd(btcLow, 0)} - ${fmtUsd(btcHigh, 0)}`],
     ['Ethereum (ETH/USDT)', fmtUsd(ethPrice), ethChange != null ? `${ethChange >= 0 ? '+' : ''}${fmt(ethChange)}% (24h)` : '---', `Vol 24h: ${fmtB(ethVolume)} | Binance Spot`],
     ['Solana (SOL/USDT)', fmtUsd(solPrice), solChange != null ? `${solChange >= 0 ? '+' : ''}${fmt(solChange)}% (24h)` : '---', `Vol 24h: ${fmtB(solVolume)} | Binance Spot`],
@@ -472,7 +452,7 @@ export function buildGoogleSheetPayload(data, biasData, etfHoldings, etfHistory,
   );
 
   // ==========================================================================
-  // TAB 4: MACRO_CALENDAR
+  // TAB 4: MACRO_INDICATORS
   // ==========================================================================
   const macro = [
     ['THỜI GIAN / CHỈ SỐ VĨ MÔ', 'SỐ LIỆU HIỆN TẠI', 'KỲ TRƯỚC / DỰ BÁO', 'MỨC ĐỘ ẢNH HƯỞNG', 'ĐÁNH GIÁ TÁC ĐỘNG THANH KHOẢN CRYPTO'],
@@ -490,24 +470,8 @@ export function buildGoogleSheetPayload(data, biasData, etfHoldings, etfHistory,
     ['Đánh Giá Chế Độ Vĩ Mô (Macro Regime)', macroRegime, 'Tổng hợp đa biến', 'STRATEGIC', 'Kênh truyền dẫn thanh khoản chủ đạo sang thị trường tiền điện tử']
   ];
 
-  macro.push(['--- LỊCH SỰ KIỆN KINH TẾ TUẦN NÀY ---', '---', '---', '---', '---']);
-
-  if (calendarEvents.length > 0) {
-    for (const ev of calendarEvents.slice(0, 10)) {
-      macro.push([
-        ev.timeStr || (ev.date ? String(ev.date).replace('T', ' ').substring(0, 16) : '---'),
-        ev.title || 'Sự kiện kinh tế',
-        `${ev.country || 'USD'} | Dự báo: ${ev.forecast || '---'} | Trước đó: ${ev.previous || '---'} | Thực tế: ${ev.actual || 'TBD'}`,
-        (ev.impact || 'MEDIUM').toUpperCase(),
-        ev.analysis || ((ev.impact || '').toLowerCase() === 'high' ? '⚠ Biến động mạnh thanh khoản USD' : 'Theo dõi phản ứng lợi suất')
-      ]);
-    }
-  } else {
-    macro.push(['---', 'Không có sự kiện vĩ mô biến động cao trong 24h tới', 'ALL', 'LOW', 'Thị trường vận động thuần theo cung cầu kỹ thuật']);
-  }
-
   // ==========================================================================
-  // TAB 5: AI_PROMPT_SUMMARY (Decision Lab Standardized 9-Section Context)
+  // TAB 5: AI_PROMPT_SUMMARY (Decision Lab Standardized 7-Section Context)
   // ==========================================================================
   const ai_summary_md = `
 # BẢN NGỮ CẢNH DỮ LIỆU THỊ TRƯỜNG TOÀN DIỆN (AI DECISION LAB CONTRACT)
@@ -528,9 +492,6 @@ export function buildGoogleSheetPayload(data, biasData, etfHoldings, etfHistory,
 - **Cung tiền M2 Mỹ:** ${m2Supply != null ? fmtB(m2Supply * 1e9) : 'N/A'}
 - **Thanh khoản Ròng Fed (Net Liquidity):** ${netLiquidity != null ? `$${fmt(netLiquidity, 2)}B` : 'N/A'}
 - **Phân loại Chế độ Vĩ mô:** **${macroRegime}**
-
-### SỰ KIỆN KINH TẾ TRỌNG TÂM (FAIRECONOMY / FOREXFACTORY)
-${calendarEvents.length > 0 ? calendarEvents.slice(0, 6).map(e => `- [${(e.impact || 'MEDIUM').toUpperCase()}] **${e.title}** (${e.country || 'USD'}) lúc ${e.timeStr || (e.date ? String(e.date).substring(11, 16) : '---')} | Dự báo: ${e.forecast || 'N/A'} | Trước: ${e.previous || 'N/A'} | Thực tế: ${e.actual || 'TBD'}`).join('\n') : '- Không có sự kiện vĩ mô biến động cao trong 24h tới.'}
 
 ---
 
@@ -591,23 +552,8 @@ ${latest7Flows.length > 0 ? latest7Flows.map(f => `  - Ngày ${f.date || '---'}:
 
 ---
 
-## 7. ĐÁNH GIÁ MARKET BIAS ENGINE & 3-LAYER REGIME
-- **Tổng Điểm Định Lượng:** **${biasTotal > 0 ? '+' : ''}${biasTotal} / 100** -> Trạng thái: **${biasLabel}** (Độ tin cậy: ${biasData?.confidence ?? '---'}%)
-- **Phân Tầng Cấu Trúc (3-Layer Regime):**
-  - *Valuation Bias (Định giá):* **${regime.valuation || 'FAIR_VALUE'}**
-  - *Trend Bias (Cấu trúc xu hướng):* **${regime.trend || 'UNKNOWN'}**
-  - *Macro Liquidity (Thanh khoản vĩ mô):* **${regime.liquidity || 'NEUTRAL'}**
-  - *Tactical Bias (Chiến thuật/Đòn bẩy):* **${regime.tactical || 'BALANCED'}**
-- **Điểm 4 Trụ Cột Thành Phần:**
-  - *Institutional Flows (40%):* **${pillars.institutional}/100**
-  - *On-Chain & Network (25%):* **${pillars.onChain}/100**
-  - *Macro Liquidity & Risk (20%):* **${pillars.newsRisk ?? pillars.macro ?? 0}/100**
-  - *Microstructure & Trend (15%):* **${pillars.microstructure}/100**
-
----
-
-## 8. NGUYÊN TẮC PHÂN TÍCH DÀNH CHO AI (ANTI-HALLUCINATION CONTRACT)
-1. **Tuyệt đối tuân thủ bằng chứng:** Chỉ sử dụng và trích dẫn các số liệu thực tế có mặt trực tiếp trong 7 phần phía trên. Bất kỳ chỉ số nào mang giá trị 'N/A' hoặc 'UNKNOWN' phải được ghi rõ là N/A hoặc "thiếu dữ liệu", không tự suy đoán hay lấp số.
+## 7. NGUYÊN TẮC PHÂN TÍCH DÀNH CHO AI (ANTI-HALLUCINATION CONTRACT)
+1. **Tuyệt đối tuân thủ bằng chứng:** Chỉ sử dụng và trích dẫn các số liệu thực tế có mặt trực tiếp trong 6 phần phía trên. Bất kỳ chỉ số nào mang giá trị 'N/A' hoặc 'UNKNOWN' phải được ghi rõ là N/A hoặc "thiếu dữ liệu", không tự suy đoán hay lấp số.
 2. **Đối chiếu mâu thuẫn tín hiệu:** Phân tích rõ phân kỳ giữa Giá vs CVD, Spot vs Futures, Dòng tiền tổ chức ETF vs Vị thế đòn bẩy phái sinh.
 3. **Phân định rõ khung thời gian:** 
    - 0-24h (Chiến thuật): Ưu tiên Funding, CVD, OBI, Whale Walls.
@@ -645,8 +591,8 @@ ${latest7Flows.length > 0 ? latest7Flows.map(f => `  - Ngày ${f.date || '---'}:
     fmtB(globalData.totalMarketCap),
     openInterest != null ? `${fmt(openInterest, 0)} BTC` : '---',
     fundingRate != null ? `${(fundingRate * 100).toFixed(4)}%` : '---',
-    `${biasTotal > 0 ? '+' : ''}${biasTotal}`,
-    biasLabel,
+    // Blank positions preserve column alignment for existing Sheets webhooks.
+    '', '',
     fmtCompactUsd(spotCvd24),
     fmtCompactUsd(futCvd24),
     topMove24hSummary,
@@ -671,20 +617,20 @@ ${latest7Flows.length > 0 ? latest7Flows.map(f => `  - Ngày ${f.date || '---'}:
 /**
  * Gửi payload trực tiếp lên Google Apps Script Webhook từ trình duyệt
  */
-export async function syncToGoogleSheetsFromBrowser(webhookUrl, dashboardData, biasData, etfHoldings, etfHistory, options = {}) {
+export async function syncToGoogleSheetsFromBrowser(webhookUrl, dashboardData, etfHoldings, etfHistory, options = {}) {
   if (!webhookUrl || !webhookUrl.trim().startsWith('http')) {
     throw new Error('Chưa cấu hình Google Sheet Webhook URL hợp lệ trong Cài đặt.');
   }
 
   // 1. Chạy validation
-  const validation = validateExportReadiness(dashboardData, biasData, etfHoldings, etfHistory, options);
+  const validation = validateExportReadiness(dashboardData, etfHoldings, etfHistory, options);
   if (!validation.isValid) {
     const errorList = validation.blockingErrors.map(e => `• ${e}`).join('\n');
     throw new Error(`Không thể xuất Google Sheet do thiếu dữ liệu bắt buộc:\n${errorList}`);
   }
 
   // 2. Xây dựng payload chuẩn hóa
-  const payload = buildGoogleSheetPayload(dashboardData, biasData, etfHoldings, etfHistory, {
+  const payload = buildGoogleSheetPayload(dashboardData, etfHoldings, etfHistory, {
     ...options,
     source: 'Browser Web Client'
   });

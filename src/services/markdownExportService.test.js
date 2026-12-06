@@ -4,7 +4,7 @@ import {
   buildComprehensiveMarkdownReport,
 } from './markdownExportService.js';
 
-test('buildComprehensiveMarkdownReport produces complete 12-section markdown report', () => {
+test('buildComprehensiveMarkdownReport produces complete 11-section markdown report', () => {
   const mockDashboardData = {
     btc: { price: 68500, change: 2.45, volume: 32000000000, high: 69200, low: 67100 },
     ethTicker: { price: 2650, change: 1.2 },
@@ -63,21 +63,6 @@ test('buildComprehensiveMarkdownReport produces complete 12-section markdown rep
     m2Supply: { val: 21300 },
     netLiquidity: 6250,
     fngData: { value: 65, sentiment: 'Greed' },
-  };
-
-  const mockBiasData = {
-    score: 35,
-    verdict: 'MODERATELY BULLISH',
-    regime: 'LIQUIDITY EXPANSION',
-    confidence: 88,
-    summary: 'Dòng tiền ETF và CVD Spot hỗ trợ đà tăng giá.',
-    pillars: {
-      trend: { score: 40, status: 'TÍCH CỰC', detail: 'EMA 20 > EMA 50' },
-      liquidity: { score: 50, status: 'BƠM MẠNH', detail: 'ETF inflow liên tục 5 ngày' },
-      derivatives: { score: 20, status: 'CÂN BẰNG', detail: 'Funding duy trì 0.01%' },
-      sentiment: { score: 30, status: 'LẠC QUAN', detail: 'F&G ở vùng Greed 65' },
-      macro: { score: 25, status: 'THUẬN LỢI', detail: 'Net liquidity duy trì > $6.2T' },
-    },
   };
 
   const mockOptionsAnalysis = {
@@ -206,7 +191,6 @@ test('buildComprehensiveMarkdownReport produces complete 12-section markdown rep
 
   const markdown = buildComprehensiveMarkdownReport({
     dashboardData: mockDashboardData,
-    biasData: mockBiasData,
     optionsAnalysis: mockOptionsAnalysis,
     etfHoldings: mockEtfHoldings,
     etfHistory: mockEtfHistory,
@@ -222,21 +206,19 @@ test('buildComprehensiveMarkdownReport produces complete 12-section markdown rep
   });
 
   // Verify all 12 analytical sections are included
-  assert.ok(markdown.includes('## 1. MARKET BIAS ENGINE (MỚI NHẤT & LỊCH SỬ)'), 'Includes Section 1');
-  assert.ok(markdown.includes('## 2. OPTIONS REGIME — BTC (DERIBIT)'), 'Includes Section 2');
-  assert.ok(markdown.includes('## 3. SPOT BITCOIN ETF FLOW (MỚI NHẤT & LỊCH SỬ)'), 'Includes Section 3');
-  assert.ok(markdown.includes('## 4. CME BITCOIN FUTURES COT'), 'Includes Section 4');
-  assert.ok(markdown.includes('## 5. MACRO DASHBOARD v3 (MỚI NHẤT & LỊCH SỬ)'), 'Includes Section 5');
-  assert.ok(markdown.includes('## 6. CVD & ORDER FLOW (MỚI NHẤT & LỊCH SỬ 24H, 7D, 30D)'), 'Includes Section 6');
-  assert.ok(markdown.includes('## 7. FLOW REGIME · 24H (MỚI NHẤT & BỐI CẢNH VỊ THẾ)'), 'Includes Section 7');
-  assert.ok(markdown.includes('## 8. LONG / SHORT RATIO (L/S RATIO) (MỚI NHẤT & LỊCH SỬ 24H)'), 'Includes Section 8');
-  assert.ok(markdown.includes('## 9. OPEN INTEREST (OI) (MỚI NHẤT & LỊCH SỬ 24H)'), 'Includes Section 9');
-  assert.ok(markdown.includes('## 10. LIMIT ORDERS (WHALE WALLS >= $500K)'), 'Includes Section 10');
-  assert.ok(markdown.includes('## 11. ORDER BOOK IMBALANCE (OBI & CẤU TRÚC ĐỘ SÂU SỔ LỆNH)'), 'Includes Section 11');
-  assert.ok(markdown.includes('## 12. ALTCOIN SCANNER (MỚI NHẤT & LỊCH SỬ TRACKING)'), 'Includes Section 12');
+  assert.ok(markdown.includes('## 1. OPTIONS REGIME — BTC (DERIBIT)'), 'Includes Section 1');
+  assert.ok(markdown.includes('## 2. SPOT BITCOIN ETF FLOW (MỚI NHẤT & LỊCH SỬ)'), 'Includes Section 2');
+  assert.ok(markdown.includes('## 3. CME BITCOIN FUTURES COT'), 'Includes Section 3');
+  assert.ok(markdown.includes('## 4. MACRO DASHBOARD v3 (MỚI NHẤT & LỊCH SỬ)'), 'Includes Section 4');
+  assert.ok(markdown.includes('## 5. CVD & ORDER FLOW (MỚI NHẤT & LỊCH SỬ 24H, 7D, 30D)'), 'Includes Section 5');
+  assert.ok(markdown.includes('## 6. FLOW REGIME · 24H (MỚI NHẤT & BỐI CẢNH VỊ THẾ)'), 'Includes Section 6');
+  assert.ok(markdown.includes('## 7. LONG / SHORT RATIO (L/S RATIO) (MỚI NHẤT & LỊCH SỬ 24H)'), 'Includes Section 7');
+  assert.ok(markdown.includes('## 8. OPEN INTEREST (OI) (MỚI NHẤT & LỊCH SỬ 24H)'), 'Includes Section 8');
+  assert.ok(markdown.includes('## 9. LIMIT ORDERS (WHALE WALLS >= $500K)'), 'Includes Section 9');
+  assert.ok(markdown.includes('## 10. ORDER BOOK IMBALANCE (OBI & CẤU TRÚC ĐỘ SÂU SỔ LỆNH)'), 'Includes Section 10');
+  assert.ok(markdown.includes('## 11. ALTCOIN SCANNER (MỚI NHẤT & LỊCH SỬ TRACKING)'), 'Includes Section 11');
 
   // Verify specific data items are present
-  assert.ok(markdown.includes('MODERATELY BULLISH'), 'Includes bias verdict');
   assert.ok(markdown.includes('POSITIVE_GAMMA'), 'Includes options gamma regime');
   assert.ok(markdown.includes('$72,000'), 'Includes Call Wall');
   assert.ok(markdown.includes('$65,000'), 'Includes Put Wall');
@@ -254,7 +236,6 @@ test('buildComprehensiveMarkdownReport produces complete 12-section markdown rep
 test('buildComprehensiveMarkdownReport handles empty or null data defensively', () => {
   const markdown = buildComprehensiveMarkdownReport({
     dashboardData: {},
-    biasData: null,
     optionsAnalysis: null,
     etfHoldings: null,
     etfHistory: [],
@@ -266,7 +247,6 @@ test('buildComprehensiveMarkdownReport handles empty or null data defensively', 
 
   assert.ok(typeof markdown === 'string' && markdown.length > 500, 'Generates valid markdown even on empty data');
   assert.ok(markdown.includes('SOVEREIGN MACRO TERMINAL'), 'Has document header');
-  assert.ok(markdown.includes('MARKET BIAS ENGINE'), 'Has Market Bias section');
   assert.ok(markdown.includes('ALTCOIN SCANNER'), 'Has Altcoin Scanner section');
 });
 
@@ -414,7 +394,7 @@ test('LOGIC-005: Limit orders (Whale walls) and Order book depth with real API f
   assert.ok(markdown.includes('+22.40%'), 'Renders exchange OBI');
 });
 
-test('LOGIC-006: Altcoin scanner assets use metrics.currentPrice and historical bias uses btcPrice/biasScore', () => {
+test('LOGIC-006: Altcoin scanner assets use metrics.currentPrice', () => {
   const markdown = buildComprehensiveMarkdownReport({
     scannerData: {
       windowKey: '24h',
@@ -448,15 +428,4 @@ test('LOGIC-006: Altcoin scanner assets use metrics.currentPrice and historical 
   assert.ok(markdown.includes('1,653.1200'), 'Renders Altcoin price from metrics.currentPrice without --- fallback');
   assert.ok(markdown.includes('+6.26%'), 'Renders Altcoin 24h change');
   assert.ok(markdown.includes('88.5'), 'Renders total score');
-});
-
-test('LOGIC-007: null dateInput never evaluates to 1970-01-01', () => {
-  const markdown = buildComprehensiveMarkdownReport({
-    biasData: {
-      score: 10,
-      verdict: 'NEUTRAL',
-    },
-  });
-
-  assert.ok(!markdown.includes('1970-01-01'), 'Never prints 1970-01-01 for null dates');
 });

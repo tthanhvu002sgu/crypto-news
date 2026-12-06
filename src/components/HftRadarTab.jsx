@@ -5,10 +5,10 @@ import { getCompletedHourCVD, getOrderBookDepth, getSpotOrderBookDepth, getWhale
 import { bucketHistoricalLiquidations } from '../services/liquidationEngine';
 import Tooltip, { METRIC_METADATA } from './Tooltip';
 import DataOriginBadge, { DataOriginLegend } from './DataOriginBadge';
-import AdvancedChart from './AdvancedChart';
 import CapitalFlowPanel from './CapitalFlowPanel';
 import MultiExchangeFundingPanel from './MultiExchangeFundingPanel';
 import LeverageStressPanel from './LeverageStressPanel';
+import { AdlStressPanel, OiBaseline90dPanel } from './BtcRiskPanels';
 import BinancePositioningCharts from './BinancePositioningCharts';
 import VpinPanel from './VpinPanel';
 import SpotPressurePanel from './SpotPressurePanel';
@@ -16,41 +16,9 @@ import VolumeConfirmation from './VolumeConfirmation';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
 import ModuleMenu from './ModuleMenu';
 import SortableModuleItem from './SortableModuleItem';
-import {
-  downloadMoveResearch,
-  subscribeMoveTracker,
-  updateMoveTrackerContext,
-  updateMoveTrackerSettings,
-  MOVE_CONFIG,
-} from '../services/moveTracker';
-import { describeMoveEvent } from '../services/moveTrackerCore';
-import { subscribeCrosshair } from '../services/crosshairSync';
 import { classifySpotFutures, computeFlowMetrics } from '../services/orderFlowMetrics';
 import { calculateSpotFuturesVolumeRatio, classifyOrderBookComparison } from '../services/spotFlowEngine';
 import { withWindowCumulative } from '../services/cvdService';
-
-// Plugin vẽ đường dọc highlight trên chart CVD theo crosshair của AdvancedChart
-const cvdSyncPlugin = {
-  id: 'cvdSync',
-  afterDatasetsDraw(chart, args, opts) {
-    if (opts == null || opts.index == null || opts.index < 0) return;
-    const { ctx, chartArea, scales } = chart;
-    if (!ctx || !scales || !scales.x || !chartArea) return;
-    try {
-      const x = typeof scales.x.getPixelForValue === 'function' ? scales.x.getPixelForValue(opts.index) : null;
-      if (x == null || !Number.isFinite(x) || x < chartArea.left || x > chartArea.right) return;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.moveTo(x, chartArea.top);
-      ctx.lineTo(x, chartArea.bottom);
-      ctx.stroke();
-      ctx.restore();
-    } catch {}
-  }
-};
 
 // Plugin vẽ mốc 0 (Zero Baseline) đậm nét, nổi bật trên biểu đồ CVD & ORDER FLOW
 const cvdZeroLinePlugin = {
@@ -580,35 +548,6 @@ function CVDPanel({
   }), [spotList, spotSeries.displayVol.buy, spotSeries.displayVol.sell, latestCvdS]);
   const flowVerdict = useMemo(() => classifySpotFutures(spotMetrics, futuresMetrics), [spotMetrics, futuresMetrics]);
 
-  // ── Crosshair sync từ AdvancedChart ──
-  const [syncIdx, setSyncIdx] = useState(null);
-  const syncSourceRef = useRef(futuresList.length > 0 ? futuresList : spotList);
-  syncSourceRef.current = futuresList.length > 0 ? futuresList : spotList;
-
-  useEffect(() => {
-    return subscribeCrosshair((payload) => {
-      if (!payload || !payload.timeMs) {
-        setSyncIdx(null);
-        return;
-      }
-      const src = syncSourceRef.current;
-      if (!src || src.length === 0) {
-        setSyncIdx(null);
-        return;
-      }
-      let best = null;
-      let bestDist = Infinity;
-      for (let i = 0; i < src.length; i++) {
-        const t = src[i].time;
-        if (t == null) continue;
-        const d = Math.abs(t - payload.timeMs);
-        if (d < bestDist) { bestDist = d; best = i; }
-      }
-      // Bỏ qua nếu lệch quá xa (>3h) — crosshair không tương ứng dữ liệu hiện tại
-      setSyncIdx(best != null && bestDist <= 3 * 3600 * 1000 ? best : null);
-    });
-  }, []);
-
   // Fixed 1H data comes from the prior completed hourly bucket.
   const chartOpts = useMemo(() => {
     const base = getChartOptsBase(theme);
@@ -618,7 +557,6 @@ function CVDPanel({
       interaction: { mode: 'index', intersect: false },
       plugins: {
         ...base.plugins,
-        cvdSync: { index: syncIdx },
         cvdZeroLine: { isLight },
         tooltip: {
           ...base.plugins.tooltip,
@@ -727,7 +665,7 @@ function CVDPanel({
         }
       }
     };
-  }, [theme, futuresList, spotList, syncIdx]);
+  }, [theme, futuresList, spotList]);
 
   const chartData = useMemo(() => {
     const labelSource = futuresList.length > 0 ? futuresList : spotList;
@@ -948,41 +886,12 @@ function CVDPanel({
       {/* CVD Line Chart (FUTURES vs SPOT) */}
       <div className="cvd-chart-container" style={{ height: '180px', width: '100%', marginBottom: '16px', position: 'relative' }}>
         {(futuresList.length > 1 || spotList.length > 1) ? (
-          <Line data={chartData} options={chartOpts} plugins={[cvdSyncPlugin, cvdZeroLinePlugin]} />
+          <Line data={chartData} options={chartOpts} plugins={[cvdZeroLinePlugin]} />
         ) : (
           <div className="hft-empty font-mono" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-slate-400)', fontSize: '0.75rem' }}>
             {cvdTf === '1H' ? 'Đang tải dữ liệu CVD của giờ đã chốt...' : 'Đang tải dữ liệu biểu đồ CVD...'}
           </div>
         )}
-
-        {/* Chip hiển thị CVD 2 thị trường tại điểm crosshair của AdvancedChart */}
-        {syncIdx != null && syncSourceRef.current?.[syncIdx] ? (() => {
-          const item = syncSourceRef.current[syncIdx];
-          const d = item?.time != null ? new Date(item.time) : null;
-          const timeLabel = d && !isNaN(d.getTime())
-            ? (cvdTf === '24H'
-              ? `${String(d.getHours()).padStart(2, '0')}:00`
-              : cvdTf === '1H'
-                ? `${d.getHours()}h${d.getMinutes() > 0 ? String(d.getMinutes()).padStart(2, '0') : ''}`
-                : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:00`)
-            : '';
-          return (
-            <div className="font-mono" style={{
-              position: 'absolute', top: 4, right: 8, zIndex: 10,
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'rgba(10, 12, 18, 0.9)', border: '1px solid rgba(253, 224, 71, 0.5)',
-              borderRadius: '6px', padding: '3px 8px', fontSize: '0.58rem',
-              pointerEvents: 'none', whiteSpace: 'nowrap',
-            }}>
-              <span style={{ color: '#facc15' }}>⌖ {timeLabel}</span>
-              <span style={{ color: '#a78bfa' }}>F {fmtCvdUsd(futuresList[syncIdx]?.cvd)}</span>
-              <span style={{ color: '#34d399' }}>S {fmtCvdUsd(spotList[syncIdx]?.cvd)}</span>
-              {btcPriceSeries.prices[syncIdx] != null && (
-                <span style={{ color: '#f59e0b' }}>BTC ${Number(btcPriceSeries.prices[syncIdx]).toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
-              )}
-            </div>
-          );
-        })() : null}
       </div>
 
       {isActive && <VolumeConfirmation timeframe={cvdTf} hourStart={completedHourStart} />}
@@ -1142,16 +1051,13 @@ const clusterOrders = (orders, gap) => {
 // Linear gap slider removed non-linear mapping functions
 
 function TargetLiquidityPanel({
-  clusteredBids, clusteredAsks, bidWallTotal, askWallTotal, bidRatio, signal, signalCls, gap, setGap, isNested
+  clusteredBids, clusteredAsks, bidWallTotal, askWallTotal, bidRatio, signal, signalCls, gap, setGap
 }) {
   const [expandedRows, setExpandedRows] = useState({});
 
   const toggleRow = (key) => {
     setExpandedRows(prev => ({ ...prev, [key]: !prev[key] }));
   };
-
-  const containerStyle = isNested ? { display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '16px' } : undefined;
-  const containerClass = isNested ? "" : "hft-panel glass-panel";
 
   const handleGapChange = (e) => {
     const val = Number(e.target.value);
@@ -1174,7 +1080,7 @@ function TargetLiquidityPanel({
 
   if (!clusteredBids.length && !clusteredAsks.length && !bidRatio) {
     return (
-      <div className={containerClass} style={containerStyle}>
+      <div className="hft-panel glass-panel">
         <div className="hft-panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <Tooltip content={METRIC_METADATA.whaleWalls}>
@@ -1197,7 +1103,7 @@ function TargetLiquidityPanel({
   }
 
   return (
-    <div className={containerClass} style={containerStyle}>
+    <div className="hft-panel glass-panel">
       <div className="hft-panel-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <Tooltip content={METRIC_METADATA.whaleWalls}>
@@ -1915,7 +1821,7 @@ const MemoTargetLiquidityPanel = React.memo(TargetLiquidityPanel);
 
 // ─── Wrapper: computes clustered data from raw whaleData + gap ────────────────
 
-function TargetLiquidityPanelWrapper({ whaleData, whaleGap, setWhaleGap, isNested }) {
+function TargetLiquidityPanelWrapper({ whaleData, whaleGap, setWhaleGap }) {
   const { whaleBids, whaleAsks, bidRatio, signal, signalCls } = whaleData || {};
 
   const clusteredBids = useMemo(() => clusterOrders(whaleBids || [], whaleGap), [whaleBids, whaleGap]);
@@ -1935,271 +1841,7 @@ function TargetLiquidityPanelWrapper({ whaleData, whaleGap, setWhaleGap, isNeste
       signalCls={signalCls}
       gap={whaleGap}
       setGap={setWhaleGap}
-      isNested={isNested}
     />
-  );
-}
-
-function AdvancedChartWrapper({ theme, whaleData, whaleGap, children }) {
-  const clusteredWhaleData = useMemo(() => {
-    if (!whaleData) return null;
-    const clusteredBids = clusterOrders(whaleData.whaleBids || [], whaleGap);
-    const clusteredAsks = clusterOrders(whaleData.whaleAsks || [], whaleGap);
-    return {
-      ...whaleData,
-      whaleBids: clusteredBids,
-      whaleAsks: clusteredAsks,
-    };
-  }, [whaleData, whaleGap]);
-
-  return <AdvancedChart theme={theme} whaleData={clusteredWhaleData} moduleId="hft_heatmap">{children}</AdvancedChart>;
-}
-
-// ─── PANEL: Move Tracker — realtime trigger + research log ───────────────────
-
-const OUTCOME_LABELS = {
-  CONTINUATION: 'Tiếp diễn ngắn hạn',
-  PARTIAL_RETRACE: 'Hồi lại một phần',
-  MEAN_REVERSION: 'Đảo chiều về trung bình',
-  DATA_INCOMPLETE: 'Dữ liệu chưa đủ',
-  UNRESOLVED: 'Đang chờ',
-};
-
-const formatBps = (value) => value == null ? 'N/A' : `${value > 0 ? '+' : ''}${Number(value).toFixed(1)} bps`;
-
-function MoveStatsTable({ title, groups = [] }) {
-  return (
-    <div className="move-stats-block">
-      <div className="move-stats-title font-mono">{title}</div>
-      <div className="move-table-container">
-        <table className="move-table move-stats-table font-mono">
-          <thead><tr><th>Nhóm</th><th>N</th><th>Đủ dữ liệu</th><th>Trung vị +5m</th><th>MFE / MAE</th><th>Tiếp diễn / Đảo chiều</th></tr></thead>
-          <tbody>
-            {groups.length === 0 ? (
-              <tr><td colSpan="6" className="move-stats-empty">Chưa đủ event đã hoàn tất +5m.</td></tr>
-            ) : groups.map((group) => (
-              <tr key={group.key}>
-                <td>{group.key}{group.smallSample && <span className="move-small-sample">MẪU NHỎ</span>}</td>
-                <td>{group.n}</td>
-                <td>{group.dataCompleteRate}%</td>
-                <td>{formatBps(group.medianReturnBps)}</td>
-                <td>{formatBps(group.medianMfeBps)} / {formatBps(group.medianMaeBps)}</td>
-                <td>{group.continuationRate == null ? 'N/A' : `${group.continuationRate}% / ${group.reversionRate}%`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function MoveTrackerPanel() {
-  const [trackerState, setTrackerState] = useState({
-    status: 'IDLE', activeMove: null, pendingRecoveries: [], moveHistory: [], health: {}, thresholdUsd: null,
-    atrState: { value: null, status: 'UNAVAILABLE' }, researchStats: null,
-    settings: { mode: MOVE_CONFIG.MODE_ATR, atrMult: MOVE_CONFIG.DEFAULT_ATR_MULT, fixedUsd: MOVE_CONFIG.DEFAULT_FIXED_USD, enabled: true },
-  });
-  const [expandedMoveId, setExpandedMoveId] = useState(null);
-  const [historyDirection, setHistoryDirection] = useState('ALL');
-  const [historyFlow, setHistoryFlow] = useState('ALL');
-  const [nowTick, setNowTick] = useState(0);
-  const [exporting, setExporting] = useState(false);
-
-  useEffect(() => subscribeMoveTracker(setTrackerState), []);
-  useEffect(() => {
-    const timer = setInterval(() => setNowTick(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const { status, activeMove, pendingRecoveries = [], moveHistory = [], settings, health = {}, thresholdUsd, atrState = {}, researchStats } = trackerState;
-  const pendingMove = pendingRecoveries[0] || null;
-  const displayMove = activeMove || pendingMove || moveHistory[0] || null;
-  const recoveryRemaining = pendingMove ? (nowTick ? Math.max(0, Math.ceil((pendingMove.recoveryEndsAt - nowTick) / 1000)) : 60) : 0;
-  const futuresAge = health.futuresLastTradeAt ? nowTick - health.futuresLastTradeAt : Infinity;
-  const spotAge = health.spotLastTradeAt ? nowTick - health.spotLastTradeAt : Infinity;
-  const connectionState = futuresAge < 10_000 && spotAge < 10_000 ? 'LIVE' : futuresAge === Infinity && spotAge === Infinity ? 'WARMING' : 'DATA GAP';
-  const filteredHistory = useMemo(() => moveHistory.filter((move) =>
-    (historyDirection === 'ALL' || move.direction === historyDirection) &&
-    (historyFlow === 'ALL' || move.flowLabel === historyFlow)
-  ), [moveHistory, historyDirection, historyFlow]);
-
-  const statusBadge = useMemo(() => {
-    if (!settings.enabled) return { label: 'ĐÃ TẠM DỪNG', cls: 'status-tag--idle' };
-    if (status === 'TRACKING') return { label: 'ĐANG TRACKING', cls: 'status-tag--tracking' };
-    if (pendingMove) return { label: `POST-EVENT ${recoveryRemaining}s`, cls: 'status-tag--recovery' };
-    return { label: 'ĐANG CHỜ EVENT', cls: 'status-tag--idle' };
-  }, [status, settings.enabled, pendingMove, recoveryRemaining]);
-
-  const trigger = displayMove?.triggerSnapshot;
-  const end = displayMove?.endSnapshot;
-  const interpretation = useMemo(() => describeMoveEvent(displayMove), [displayMove]);
-  const currentPrice = displayMove?.endPrice ?? displayMove?.triggerPrice;
-  const triggerMovePct = displayMove ? ((displayMove.triggerPrice - displayMove.startPrice) / displayMove.startPrice) * 100 : 0;
-  const atrText = atrState.value == null ? 'N/A' : `$${Number(atrState.value).toFixed(0)}`;
-  const thresholdText = Number.isFinite(thresholdUsd) ? `$${Math.round(thresholdUsd)}` : 'WAITING';
-
-  const handleExport = async (format) => {
-    setExporting(true);
-    try { await downloadMoveResearch(format); } finally { setExporting(false); }
-  };
-
-  return (
-    <section className="hft-panel glass-panel move-tracker-panel" aria-label="BTC move tracker">
-      <header className="hft-panel-header move-tracker-header">
-        <div className="move-heading-block">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <div className="hft-panel-title font-mono"><span className="hft-icon">↕</span> MOVE TRACKER</div>
-            <DataOriginBadge
-              origin="session"
-              label="CHỈ TỪ LÚC MỞ TAB"
-              title="Chỉ phát hiện xung lực & ghi log vào IndexedDB khi đang mở trình duyệt (ngưỡng ATR(14) lấy từ nến 5m lịch sử)."
-              compact
-            />
-          </div>
-          <div className="move-source-line font-mono">
-            <span>BINANCE BTCUSDT</span>
-            <span className={`move-health move-health--${connectionState.toLowerCase().replace(' ', '-')}`}>{connectionState}</span>
-            <span>CHAMPION PRICE DETECTOR · SHADOW FLOW RESEARCH</span>
-          </div>
-        </div>
-        <div className="move-header-actions">
-          <span className={`move-status-badge ${statusBadge.cls}`}>{statusBadge.label}</span>
-          <button type="button" className={`move-enable-btn ${settings.enabled ? 'is-on' : ''}`} onClick={() => updateMoveTrackerSettings({ enabled: !settings.enabled })} aria-pressed={settings.enabled}>{settings.enabled ? 'ON' : 'OFF'}</button>
-          <ModuleMenu moduleId="hft_move_tracker" />
-        </div>
-      </header>
-
-      <div className="move-controls font-mono">
-        <label className="move-control-field"><span>Cách phát hiện</span><select className="move-select" value={settings.mode} onChange={(event) => updateMoveTrackerSettings({ mode: event.target.value })}><option value={MOVE_CONFIG.MODE_ATR}>Futures ATR (nến 5m đã đóng)</option><option value={MOVE_CONFIG.MODE_FIXED}>Ngưỡng USD cố định</option></select></label>
-        {settings.mode === MOVE_CONFIG.MODE_ATR ? (
-          <label className="move-control-field"><span>Độ nhạy</span><select className="move-select" value={settings.atrMult} onChange={(event) => updateMoveTrackerSettings({ atrMult: Number(event.target.value) })}>{[1, 1.5, 2, 3].map((value) => <option key={value} value={value}>{value.toFixed(1)} × ATR</option>)}</select></label>
-        ) : (
-          <label className="move-control-field"><span>Ngưỡng</span><select className="move-select" value={settings.fixedUsd} onChange={(event) => updateMoveTrackerSettings({ fixedUsd: Number(event.target.value) })}>{[300, 500, 1000, 1500].map((value) => <option key={value} value={value}>≥ ${value.toLocaleString()}</option>)}</select></label>
-        )}
-        <span className={`move-atr-info move-atr-info--${String(atrState.status).toLowerCase()}`}>Futures ATR(14) {atrText} · 120s threshold {thresholdText} · {atrState.status}</span>
-      </div>
-
-      {displayMove ? (
-        <div className={`move-card move-card--${displayMove.direction?.toLowerCase() || 'pump'}`}>
-          <div className="move-timeline font-mono">
-            {['PHÁT HIỆN', 'THEO DÕI', 'HẬU SỰ KIỆN', 'KẾT QUẢ'].map((phase, index) => {
-              const activeIndex = activeMove ? 1 : pendingMove ? 2 : displayMove.forwardOutcomes?.['900'] ? 3 : 2;
-              return <span key={phase} className={index <= activeIndex ? 'is-complete' : ''}>{phase}</span>;
-            })}
-          </div>
-          <div className="move-card-header">
-            <div className="move-main-title">
-              <span className={`move-dir-tag move-dir-tag--${displayMove.direction?.toLowerCase()}`}>{displayMove.direction === 'PUMP' ? '▲ XUNG LỰC TĂNG' : '▼ XUNG LỰC GIẢM'}</span>
-              <span className="move-price-delta font-mono">Trigger {displayMove.direction === 'PUMP' ? '+' : '-'}${Math.round(Math.abs(displayMove.triggerPrice - displayMove.startPrice)).toLocaleString()} ({triggerMovePct > 0 ? '+' : ''}{triggerMovePct.toFixed(2)}%) · {displayMove.detectionWindowSec}s</span>
-            </div>
-            <span className={`move-decision-state move-decision-state--${interpretation?.tone || 'neutral'} font-mono`}>{interpretation?.stateLabel}</span>
-          </div>
-
-          {pendingMove && <div className="move-recovery-progress" aria-label={`${recoveryRemaining} seconds remaining`}><span style={{ width: `${((60 - recoveryRemaining) / 60) * 100}%` }} /></div>}
-
-          <div className={`move-decision-brief move-decision-brief--${interpretation?.tone || 'neutral'}`}>
-            <div className="move-decision-copy">
-              <span className="move-decision-eyebrow font-mono">ĐIỀU HỆ THỐNG ĐANG QUAN SÁT</span>
-              <strong>{interpretation?.summary}</strong>
-              <p>{interpretation?.implication}</p>
-            </div>
-            <div className="move-decision-guardrail">
-              <span className="font-mono">KHÔNG CÓ NGHĨA</span>
-              <p>{interpretation?.limitation}</p>
-            </div>
-          </div>
-
-          <div className="move-decision-evidence font-mono">
-            <div><span>CƯỜNG ĐỘ</span><strong>{interpretation?.evidence.participation}</strong></div>
-            <div><span>NGUỒN DÒNG TIỀN</span><strong>{interpretation?.evidence.flow}</strong></div>
-            <div><span>BỐI CẢNH</span><strong>{interpretation?.evidence.timeframe}</strong></div>
-            <div><span>THANH LÝ</span><strong>{interpretation?.evidence.liquidation || 'N/A'}</strong></div>
-            <div><span>CHẤT LƯỢNG DỮ LIỆU</span><strong>{interpretation?.evidence.data}</strong></div>
-          </div>
-
-          <div className="move-watch-next">
-            <span className="font-mono">ĐIỀU CẦN THEO DÕI TIẾP</span>
-            <p>{interpretation?.watchNext}</p>
-          </div>
-
-          <details className="move-detail-disclosure">
-            <summary>Xem dữ liệu nghiên cứu và outcome ngắn hạn</summary>
-            <div className="move-snapshot-note font-mono"><strong>TRIGGER SNAPSHOT</strong> — dữ liệu decision-time được đóng băng tại lúc alert. Outcome +5m/+15m là hậu nghiệm và không dự báo xu hướng nhiều ngày.</div>
-            <div className="move-research-badges font-mono">
-              <span className={`move-tier move-tier--${String(displayMove.qualityTier).toLowerCase()}`}>{displayMove.qualityTier}</span>
-              <span className="move-flow-label">{displayMove.flowLabel}</span>
-              {displayMove.outcomeLabel !== 'UNRESOLVED' && <span className="move-outcome-label">{OUTCOME_LABELS[displayMove.outcomeLabel]}</span>}
-            </div>
-            <div className="move-metrics-grid font-mono">
-              <div className="move-metric-item"><span className="move-metric-lbl">PRICE AT TRIGGER / NOW</span><span className="move-metric-val">${displayMove.triggerPrice?.toLocaleString()} / ${currentPrice?.toLocaleString()}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">FUTURES CVD @ TRIGGER</span><span className={`move-metric-val ${(trigger?.futures?.cvd || 0) >= 0 ? 'text-emerald' : 'text-rose'}`}>{fmtUsd(trigger?.futures?.cvd)}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">SPOT CVD @ TRIGGER</span><span className={`move-metric-val ${(trigger?.spot?.cvd || 0) >= 0 ? 'text-emerald' : 'text-rose'}`}>{trigger?.spot?.cvd == null ? 'N/A' : fmtUsd(trigger.spot.cvd)}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">+5M OUTCOME</span><span className="move-metric-val highlight">{formatBps(displayMove.forwardOutcomes?.['300']?.continuationBps)} · {OUTCOME_LABELS[displayMove.forwardOutcomes?.['300']?.outcomeLabel] || 'Pending'}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">TRIGGER FUTURES VOLUME</span><span className="move-metric-val">{fmtUsd(trigger?.futures?.totalVolume)} · {trigger?.futures?.tradeCount?.toLocaleString() || 0} trades</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">END FUTURES VOLUME</span><span className="move-metric-val">{end ? `${fmtUsd(end.futures?.totalVolume)} · ${end.futures?.tradeCount?.toLocaleString() || 0} trades` : 'Pending'}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">DATA QUALITY</span><span className="move-metric-val">{displayMove.dataQuality?.complete ? 'COMPLETE' : 'INCOMPLETE'} · baseline {displayMove.dataQuality?.baselineSampleCount ?? 0}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">OI / FUNDING / OBI</span><span className="move-metric-val">{trigger?.externalContext?.status || 'STALE'} · {trigger?.externalContext?.openInterest ?? 'N/A'} / {trigger?.externalContext?.fundingRate ?? 'N/A'} / {trigger?.externalContext?.obiPercent ?? 'N/A'}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">CONTEXT 5M / 15M / 1H</span><span className="move-metric-val">{['5m', '15m', '1h'].map((tf) => `${tf} ${displayMove.timeframeContext?.[tf]?.structure || 'N/A'}`).join(' · ')}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">FORWARD PATH</span><span className="move-metric-val">{[15, 30, 60, 300, 900].map((h) => `${h < 300 ? `${h}s` : `${h / 60}m`} ${formatBps(displayMove.forwardOutcomes?.[String(h)]?.continuationBps)}`).join(' · ')}</span></div>
-              <div className="move-metric-item"><span className="move-metric-lbl">LIQUIDATIONS (5M / 1H)</span><span className="move-metric-val">{(() => {
-                const liq5m = trigger?.liquidations?.rolling5m || trigger?.liquidations?.liqStats5m;
-                const liq1h = trigger?.liquidations?.rolling1h || trigger?.liquidations?.liqStats1h;
-                if (!liq5m && !liq1h) return 'N/A';
-                const total5m = liq5m?.totalLiqUsd ?? liq5m?.totalUsd ?? 0;
-                const total1h = liq1h?.totalLiqUsd ?? liq1h?.totalUsd ?? 0;
-                const dom = liq5m?.dominanceLabel || (liq5m?.dominantSide === 'SHORT' ? 'SHORT_SQUEEZE' : liq5m?.dominantSide === 'LONG' ? 'LONG_FLUSH' : 'QUIET');
-                return `${fmtUsd(total5m)} (${dom}) · 1h: ${fmtUsd(total1h)}`;
-              })()}</span></div>
-            </div>
-            <div className="move-window-scores font-mono">{displayMove.detectionScores?.map((score) => <span key={score.windowSec}>{score.windowSec}s: {score.available ? `${Number(score.score).toFixed(2)}×` : 'N/A'}</span>)}</div>
-          </details>
-        </div>
-      ) : (
-        <div className="move-empty-state font-mono"><strong>{connectionState === 'LIVE' && atrState.status === 'LIVE' ? 'Đang lắng nghe dòng lệnh thực thi' : 'Đang khởi tạo dữ liệu decision-time'}</strong><span>Hệ thống sẽ giải thích xung lực, nguồn dòng tiền và bối cảnh ngay khi phát hiện event mới.</span></div>
-      )}
-
-      <div className="move-research-section">
-        <div className="move-history-head">
-          <div><div className="move-history-title font-mono">90-DAY RESEARCH · {researchStats?.overall?.n ?? moveHistory.length} EVENTS</div><div className="move-research-disclaimer font-mono">Descriptive only · chưa phải edge giao dịch · slice N&lt;30 được đánh dấu mẫu nhỏ</div></div>
-          <div className="move-history-filters">
-            <button type="button" className="move-export-btn" disabled={exporting} onClick={() => handleExport('csv')}>CSV</button>
-            <button type="button" className="move-export-btn" disabled={exporting} onClick={() => handleExport('json')}>JSON</button>
-          </div>
-        </div>
-        <MoveStatsTable title="CỬA SỔ PHÁT HIỆN · KẾT QUẢ SAU 5 PHÚT" groups={researchStats?.detectionHorizons} />
-        <MoveStatsTable title="BỐI CẢNH THỊ TRƯỜNG · 5M / 15M / 1H" groups={researchStats?.timeframeContexts} />
-      </div>
-
-      {moveHistory.length > 0 && (
-        <div className="move-history-section">
-          <div className="move-history-head">
-            <div className="move-history-title font-mono">EVENT LOG · {filteredHistory.length}/{moveHistory.length}</div>
-            <div className="move-history-filters">
-              <select className="move-select" aria-label="Lọc hướng biến động" value={historyDirection} onChange={(event) => setHistoryDirection(event.target.value)}><option value="ALL">Mọi hướng</option><option value="PUMP">Xung lực tăng</option><option value="DUMP">Xung lực giảm</option></select>
-              <select className="move-select" aria-label="Lọc nguồn dòng tiền" value={historyFlow} onChange={(event) => setHistoryFlow(event.target.value)}><option value="ALL">Mọi nguồn dòng tiền</option><option value="SPOT_CONFIRMED">Spot + Futures đồng thuận</option><option value="FUTURES_LED">Futures dẫn dắt</option><option value="SPOT_LED">Spot dẫn dắt</option><option value="MIXED_FLOW">Dòng tiền phân kỳ</option><option value="DATA_INCOMPLETE">Dữ liệu chưa đủ</option></select>
-            </div>
-          </div>
-          <div className="move-table-container"><table className="move-table font-mono"><thead><tr><th>Thời điểm</th><th>Biến động</th><th>Cửa sổ</th><th>Diễn giải tại trigger</th><th>+5m</th><th>Kết quả ngắn hạn</th><th></th></tr></thead><tbody>
-            {filteredHistory.map((move) => {
-              const historyInterpretation = describeMoveEvent(move);
-              return <React.Fragment key={move.id}>
-                <tr className="move-tr">
-                  <td>{new Date(move.triggerTime).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
-                  <td><span className={`move-badge move-badge--${move.direction?.toLowerCase()}`}>{move.direction}</span></td>
-                  <td>{move.detectionWindowSec ?? 'N/A'}s</td>
-                  <td className="move-history-interpretation"><strong>{historyInterpretation?.stateLabel}</strong><span>{historyInterpretation?.evidence.flow}</span></td>
-                  <td>{formatBps(move.forwardOutcomes?.['300']?.continuationBps)}</td>
-                  <td>{OUTCOME_LABELS[move.outcomeLabel] || move.outcomeLabel}</td>
-                  <td><button type="button" className="move-row-toggle" onClick={() => setExpandedMoveId(expandedMoveId === move.id ? null : move.id)} aria-expanded={expandedMoveId === move.id}>{expandedMoveId === move.id ? '−' : '+'}</button></td>
-                </tr>
-                {expandedMoveId === move.id && <tr className="move-detail-row"><td colSpan="7"><div><span>Trigger {fmtUsd(move.triggerSnapshot?.futures?.totalVolume)} Futures</span><span>End {fmtUsd(move.endSnapshot?.futures?.totalVolume)} Futures</span><span>Recovery {move.recovery?.recoveryPct == null ? 'N/A' : `${move.recovery.recoveryPct}%`}</span><span>Status {move.status}</span></div><p>Snapshot trigger bất biến. Mọi chỉ số end/recovery/outcome là dữ liệu hậu sự kiện và không được dùng để tái tạo alert.</p></td></tr>}
-              </React.Fragment>
-            })}
-          </tbody></table></div>
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -2211,12 +1853,10 @@ const MemoCVDPanel = React.memo(CVDPanel);
 const MemoCapitalFlowPanel = React.memo(CapitalFlowPanel);
 const MemoTargetLiquidityPanelWrapper = React.memo(TargetLiquidityPanelWrapper);
 const MemoOrderBookPanel = React.memo(OrderBookPanel);
-const MemoAdvancedChartWrapper = React.memo(AdvancedChartWrapper);
 const MemoWhaleTradesPanel = React.memo(WhaleTradesPanel);
 const MemoMultiExchangeFundingPanel = React.memo(MultiExchangeFundingPanel);
 const MemoBinancePositioningCharts = React.memo(BinancePositioningCharts);
 const MemoSpotPressurePanel = React.memo(SpotPressurePanel);
-const MemoMoveTrackerPanel = React.memo(MoveTrackerPanel);
 
 export default function HftRadarTab({
   isActive, futuresStatus,
@@ -2229,6 +1869,7 @@ export default function HftRadarTab({
   apiKeys, onOpenSettings,
 }) {
   const { isModuleHidden, getGroupOrder, MODULES_CONFIG } = useModuleVisibility();
+  const visibleRiskPanels = getGroupOrder('dash_risk_subpair').filter((id) => !isModuleHidden(id));
   const [orderBook, setOrderBook] = useState(null);
   const [spotOrderBook, setSpotOrderBook] = useState(null);
   const [whaleData, setWhaleData] = useState(null);
@@ -2312,16 +1953,6 @@ export default function HftRadarTab({
     };
   }, [depthLimit]);
 
-  useEffect(() => {
-    updateMoveTrackerContext({
-      openInterest: data?.openInterest ?? null,
-      fundingRate: fundingRate ?? data?.fundingRate ?? null,
-      obiPercent: orderBook?.obiPercent ?? null,
-      orderBookSignal: orderBook?.signal ?? null,
-      updatedAt: Date.now(),
-    });
-  }, [data?.openInterest, data?.fundingRate, fundingRate, orderBook?.obiPercent, orderBook?.signal]);
-
   return (
     <div className="hft-radar-layout">
       <div className="overview-section-header" style={{ marginTop: 0 }}>
@@ -2331,12 +1962,32 @@ export default function HftRadarTab({
         </span>
       </div>
 
-      {!isModuleHidden('hft_leverage_stress') && (
-        <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="hft_leverage_stress" />
-      )}
-
       <div className="hft-grid">
         {getGroupOrder('hft_main').map((id) => {
+          if (id === 'dash_risk_cluster') {
+            const showLeverageStress = !isModuleHidden('hft_leverage_stress');
+            if (!showLeverageStress && visibleRiskPanels.length === 0) return null;
+            return (
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Nhóm: Rủi ro đòn bẩy" className="dashboard-layout" style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+                {showLeverageStress && (
+                  <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="hft_leverage_stress" />
+                )}
+
+                {visibleRiskPanels.length > 0 && (
+                  <div className={`risk-subgrid ${visibleRiskPanels.length === 1 ? 'risk-subgrid-single' : ''}`}>
+                    {visibleRiskPanels.map((panelId) => (
+                      <SortableModuleItem key={panelId} groupKey="dash_risk_subpair" itemId={panelId} isHorizontal label={MODULES_CONFIG[panelId]?.label} style={{ minWidth: 0 }}>
+                        {panelId === 'dash_adl_stress'
+                          ? <AdlStressPanel isActive={isActive} moduleId={panelId} />
+                          : <OiBaseline90dPanel isActive={isActive} moduleId={panelId} />}
+                      </SortableModuleItem>
+                    ))}
+                  </div>
+                )}
+              </SortableModuleItem>
+            );
+          }
+
           if (id === 'hft_vpin' && !isModuleHidden(id)) {
             return (
               <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
@@ -2418,30 +2069,11 @@ export default function HftRadarTab({
             );
           }
 
-          if (id === 'hft_move_tracker') {
-            if (isModuleHidden('hft_move_tracker')) return null;
+          if (id === 'hft_whale_walls') {
+            if (isModuleHidden('hft_whale_walls')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
-                <MemoMoveTrackerPanel />
-              </SortableModuleItem>
-            );
-          }
-
-          if (id === 'hft_heatmap_whale_pair') {
-            if (isModuleHidden('hft_heatmap') && isModuleHidden('hft_whale_walls')) return null;
-            return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Advanced Price Action: POC, Walls & Liquidations" style={{ gridColumn: '1 / -1', minWidth: 0 }}>
-                {!isModuleHidden('hft_heatmap') ? (
-                  <MemoAdvancedChartWrapper theme={theme} whaleData={whaleData} whaleGap={whaleGap}>
-                    {!isModuleHidden('hft_whale_walls') && (
-                      <MemoTargetLiquidityPanelWrapper whaleData={whaleData} whaleGap={whaleGap} setWhaleGap={setWhaleGap} isNested={true} />
-                    )}
-                  </MemoAdvancedChartWrapper>
-                ) : (
-                  !isModuleHidden('hft_whale_walls') && (
-                    <MemoTargetLiquidityPanelWrapper whaleData={whaleData} whaleGap={whaleGap} setWhaleGap={setWhaleGap} isNested={false} />
-                  )
-                )}
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG.hft_whale_walls.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+                <MemoTargetLiquidityPanelWrapper whaleData={whaleData} whaleGap={whaleGap} setWhaleGap={setWhaleGap} />
               </SortableModuleItem>
             );
           }

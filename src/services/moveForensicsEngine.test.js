@@ -99,7 +99,7 @@ test('detectTopImpulseMoves identifies top moves and clusters consecutive impuls
   assert.equal(sharpPump.candleCount, 1);
 });
 
-test('enrichMoveWithMicrostructure enriches moves with OI, CVD, Macro events, and forward reactions', () => {
+test('enrichMoveWithMicrostructure enriches moves with OI, CVD and forward reactions', () => {
   const baseTime = 1700000000000;
   const mockMoves = [
     {
@@ -150,10 +150,6 @@ test('enrichMoveWithMicrostructure enriches moves with OI, CVD, Macro events, an
     { timestamp: baseTime + 25 * 900000, longShortRatio: 0.85 }
   ];
 
-  const calendarEvents = [
-    { date: new Date(baseTime + 5 * 900000).toISOString(), title: 'US CPI Release', impact: 'high', country: 'USD' }
-  ];
-
   // Full klines including forward candles (1h, 4h later)
   const klines = [
     { time: baseTime + 5 * 900000, open: 90000, high: 95500, low: 89900, close: 95000 },
@@ -166,23 +162,19 @@ test('enrichMoveWithMicrostructure enriches moves with OI, CVD, Macro events, an
   const enriched = enrichMoveWithMicrostructure(mockMoves, {
     oiHistory,
     lsHistory,
-    calendarEvents,
     klines
   });
 
   assert.equal(enriched.length, 2);
 
-  // Move 1: Matched with high impact US CPI -> MACRO_NEWS_REACTION
   const m1 = enriched[0];
-  assert.equal(m1.mechanismHypothesis, 'MACRO_NEWS_REACTION');
-  assert.ok(m1.matchingCalendarEvents.length >= 1);
-  assert.equal(m1.matchingCalendarEvents[0].title, 'US CPI Release');
+  assert.equal(m1.mechanismHypothesis, 'SHORT_SQUEEZE');
   assert.equal(m1.lsRatio, 1.25);
   assert.ok(m1.oiDelta < 0, 'OI should be negative');
   assert.equal(m1.forwardReactions.price1h, 95800);
   assert.equal(m1.forwardReactions.trendContinuation, 'CONTINUATION_CONFIRMED');
 
-  // Move 2: Dump with OI dropping and no macro -> LONG_LIQUIDATION_CASCADE
+  // Move 2: Dump with OI dropping -> LONG_LIQUIDATION_CASCADE
   const m2 = enriched[1];
   assert.equal(m2.mechanismHypothesis, 'LONG_LIQUIDATION_CASCADE');
   assert.equal(m2.lsRatio, 0.85);
@@ -192,7 +184,7 @@ test('enrichMoveWithMicrostructure enriches moves with OI, CVD, Macro events, an
 test('enrichMoveWithMicrostructure identifies SHORT_SQUEEZE and ABSORPTION_TRAP correctly', () => {
   const baseTime = 1700000000000;
   
-  // Test SHORT_SQUEEZE (PUMP + OI contraction, no macro event, low retracement)
+  // Test SHORT_SQUEEZE (PUMP + OI contraction, low retracement)
   const squeezeMove = [{
     startIndex: 1,
     endIndex: 1,
@@ -435,7 +427,7 @@ test('detectTopImpulseMoves smart clusters impulse moves with a small pause/pull
   assert.ok(clusteredMove.priceChangePercent > 4.0);
 });
 
-test('enrichMoveWithMicrostructure identifies SWEEP_AND_RECLAIM_LOW and incorporates HFT liquidations', () => {
+test('enrichMoveWithMicrostructure identifies SWEEP_AND_RECLAIM_LOW', () => {
   const baseTime = 1700000000000;
   const sweepMove = [{
     startIndex: 1,
@@ -456,19 +448,9 @@ test('enrichMoveWithMicrostructure identifies SWEEP_AND_RECLAIM_LOW and incorpor
     intracandleRetracePercent: 97.0
   }];
 
-  const localMoveStore = [{
-    triggerTime: baseTime + 60000,
-    qualityTier: 'TIER_A',
-    flowLabel: 'SWEEP_DUMP_REVERSED',
-    liqLongUsd: 2500000, // 2.5M Long liquidation
-    liqShortUsd: 100000
-  }];
-
-  const enriched = enrichMoveWithMicrostructure(sweepMove, { localMoveStore });
+  const enriched = enrichMoveWithMicrostructure(sweepMove);
   assert.equal(enriched.length, 1);
   assert.equal(enriched[0].mechanismHypothesis, 'SWEEP_AND_RECLAIM_LOW');
-  assert.ok(enriched[0].localTrackerMatch != null);
-  assert.equal(enriched[0].localTrackerMatch.liqLongUsd, 2500000);
 });
 
 test('detectTopImpulseMoves and enrichMoveWithMicrostructure support H4 structural expansion composed of smaller H1 bars', () => {
@@ -701,45 +683,6 @@ test('LOGIC-002: preserves direction invariant with positive price change on LIQ
   });
   assert.equal(enriched[0].forwardReactions.trendContinuation, 'MEAN_REVERSION_OR_TRAP');
   assert.ok(enriched[0].forwardReactions.retracementPercent > 100, 'Retracement percent must be positive on reversal');
-});
-
-test('LOGIC-003: matches HFT liquidations occurring mid-way through a long H4 candle (> 45m from startTime)', () => {
-  const baseTime = 1700000000000;
-  const H4_MS = 4 * 3600 * 1000;
-
-  const h4Move = [{
-    startIndex: 0,
-    endIndex: 0,
-    candleCount: 1,
-    startTime: baseTime,
-    endTime: baseTime + H4_MS,
-    startPrice: 85000,
-    endPrice: 80000,
-    highPrice: 85200,
-    lowPrice: 79500,
-    priceChange: -5000,
-    priceChangePercent: -5.88,
-    direction: 'DUMP',
-    takerCvdDelta: -3000000
-  }];
-
-  // Event occurs at minute 120 (2 hours into the 4h candle)
-  const localMoveStore = [{
-    triggerTime: baseTime + 2 * 3600 * 1000,
-    liqLongUsd: 5000000,
-    flowLabel: 'LONG_FLUSH',
-    outcomeLabel: 'CONTINUATION_DUMP'
-  }];
-
-  const enriched = enrichMoveWithMicrostructure(h4Move, {
-    localMoveStore,
-    klines: [{ time: baseTime, open: 85000, high: 85200, low: 79500, close: 80000 }]
-  });
-
-  assert.equal(enriched.length, 1);
-  assert.ok(enriched[0].localTrackerMatch != null, 'Must capture HFT liquidation event occurring 2h into the 4h move');
-  assert.equal(enriched[0].localTrackerMatch.liqLongUsd, 5000000);
-  assert.equal(enriched[0].mechanismHypothesis, 'LONG_LIQUIDATION_CASCADE');
 });
 
 test('LOGIC-004 & LOGIC-005: sets DEVELOPING_IN_PROGRESS on last bar and includes Phản Ứng Sau Đợt in 24h table', () => {
