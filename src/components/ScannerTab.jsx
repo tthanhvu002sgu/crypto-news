@@ -74,58 +74,57 @@ function ScannerMethodologyDrawer({ isOpen, onClose }) {
 
   return (
     <div className="scanner-drawer-overlay" onClick={onClose}>
-      <div className="scanner-drawer-modal glass-panel font-mono" onClick={e => e.stopPropagation()}>
+      <div className="scanner-drawer-modal" onClick={e => e.stopPropagation()}>
         <div className="drawer-header">
           <div className="drawer-title-wrap">
-            <Zap size={18} className="text-amber-400" />
-            <h3 className="drawer-title">PHƯƠNG PHÁP LUẬN ALTCOIN SCANNER V9</h3>
+            <h3 className="drawer-title">Phương pháp luận Altcoin Scanner {SCANNER_VERSION}</h3>
           </div>
-          <button className="drawer-close-btn" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="drawer-close-btn" onClick={onClose} aria-label="Đóng">
             <X size={16} />
           </button>
         </div>
 
         <div className="drawer-content">
           <div className="drawer-section">
-            <h4 className="section-title text-emerald-400">1. MỤC TIÊU & 4 TRỤ CỘT ĐỊNH LƯỢNG</h4>
+            <h4 className="section-title">1. Mục tiêu và 4 trụ cột định lượng</h4>
             <p className="section-body">
-              Scanner v9 thay thế hoàn toàn các setup giao dịch cũ bằng mô hình <strong>xếp hạng sức mạnh tài sản khách quan từ mạnh đến yếu</strong> (0–100) theo 4 trụ cột độc lập:
+              Scanner xếp hạng sức mạnh tài sản khách quan từ mạnh đến yếu (0 đến 100) dựa trên 4 trụ cột độc lập:
             </p>
             <div className="pillar-explainer-grid">
               <div className="pillar-item">
                 <div className="pillar-head">
-                  <TrendingUp size={14} className="text-emerald-400" />
-                  <strong>Relative Strength — RS (40%)</strong>
+                  <TrendingUp size={15} className="text-emerald-400" />
+                  <strong>Relative Strength (40%)</strong>
                 </div>
                 <p>
-                  Trung bình percentile RS so với <strong>BTC</strong> và <strong>ETH</strong>. Tỷ giá ALT/BTC và ALT/ETH được ghép nối từ các nến Spot USDT cùng timestamp. RS dương nghĩa là vượt benchmark kể cả khi giá USD giảm.
+                  Trung bình percentile RS so với <strong>BTC</strong> và <strong>ETH</strong>. Tỷ giá ALT/BTC và ALT/ETH được ghép nối từ nến Spot USDT cùng mốc thời gian. RS dương nghĩa là vượt benchmark ngay cả khi giá USD giảm.
                 </p>
               </div>
 
               <div className="pillar-item">
                 <div className="pillar-head">
-                  <Activity size={14} className="text-cyan-400" />
-                  <strong>Dòng Tiền & Phái Sinh (25%)</strong>
+                  <Activity size={15} className="text-cyan-400" />
+                  <strong>Dòng tiền và Phái sinh (25%)</strong>
                 </div>
                 <p>
-                  Gồm <strong>70% percentile Spot CVD / Volume</strong> + <strong>30% điểm xác nhận phái sinh</strong> (Spot CVD &gt; 0, Futures CVD &gt; 0, Giá &amp; OI base cùng tăng, Funding rate TB ngày &le; 0.03%).
+                  Gồm <strong>70% percentile Spot CVD / Volume</strong> cộng <strong>30% điểm xác nhận phái sinh</strong> (Spot CVD &gt; 0, Futures CVD &gt; 0, Giá và OI base cùng tăng, Funding rate trung bình ngày &le; 0.03%).
                 </p>
               </div>
 
               <div className="pillar-item">
                 <div className="pillar-head">
-                  <ShieldCheck size={14} className="text-indigo-400" />
-                  <strong>Fundamentals Theo Sector (25%)</strong>
+                  <ShieldCheck size={15} className="text-indigo-400" />
+                  <strong>Fundamentals theo nhóm ngành (25%)</strong>
                 </div>
                 <p>
-                  Gồm <strong>60% định lượng sector</strong> (tăng trưởng 2 chỉ số cốt lõi so với cửa sổ liền trước, chỉ tính khi &ge; 5 peers cùng sector) + <strong>40% qualitative rubric</strong> (Sản phẩm 50% + Token accrual 50%, hạn 90 ngày).
+                  Gồm <strong>60% định lượng sector</strong> (tăng trưởng 2 chỉ số cốt lõi so với cửa sổ liền trước, chỉ tính khi có từ 5 tài sản cùng nhóm trở lên) cộng <strong>40% qualitative rubric</strong> (Sản phẩm 50%, Token accrual 50%, hạn 90 ngày).
                 </p>
               </div>
 
               <div className="pillar-item">
                 <div className="pillar-head">
-                  <BarChart2 size={14} className="text-amber-400" />
-                  <strong>Thanh Khoản & Độ Ổn Định (10%)</strong>
+                  <BarChart2 size={15} className="text-amber-400" />
+                  <strong>Thanh khoản và Độ ổn định (10%)</strong>
                 </div>
                 <p>
                   Trung bình percentile quote volume trong cửa sổ và percentile nghịch đảo hệ số biến thiên volume 30 ngày (1 / CV_vol30d) nhằm ưu tiên thanh khoản bền vững.
@@ -135,7 +134,7 @@ function ScannerMethodologyDrawer({ isOpen, onClose }) {
           </div>
 
           <div className="drawer-section">
-            <h4 className="section-title text-contrast">2. QUY TẮC PHÂN LOẠI NHÃN DÒNG TIỀN (FLOW LABELS)</h4>
+            <h4 className="section-title">2. Quy tắc phân loại nhãn dòng tiền</h4>
             <div className="status-explainer-list">
               <div className="status-exp-row">
                 <span className="conclusion-badge badge-emerald">Spot hỗ trợ</span>
@@ -143,31 +142,31 @@ function ScannerMethodologyDrawer({ isOpen, onClose }) {
               </div>
               <div className="status-exp-row">
                 <span className="conclusion-badge badge-cyan">Phái sinh chi phối</span>
-                <span>Giá tăng, Futures CVD và lượng OI tăng nhưng Spot CVD không dương; vị thế phái sinh chi phối.</span>
+                <span>Giá tăng, Futures CVD và OI tăng nhưng Spot CVD không dương; vị thế phái sinh chi phối.</span>
               </div>
               <div className="status-exp-row">
                 <span className="conclusion-badge badge-indigo">Short covering</span>
-                <span>Giá tăng, Futures CVD dương nhưng lượng hợp đồng OI giảm; phe bán đóng lệnh cắt lỗ/chốt lời.</span>
+                <span>Giá tăng, Futures CVD dương nhưng OI giảm; phe bán đóng lệnh cắt lỗ hoặc chốt lời.</span>
               </div>
               <div className="status-exp-row">
-                <span className="conclusion-badge badge-slate">Hỗn hợp/Chưa đủ dữ liệu</span>
+                <span className="conclusion-badge badge-slate">Hỗn hợp / Chưa đủ dữ liệu</span>
                 <span>Dòng tiền chưa đồng thuận, giá giảm hoặc thiếu một trong các chỉ số cần thiết.</span>
               </div>
             </div>
           </div>
 
           <div className="drawer-section">
-            <h4 className="section-title text-slate-400">3. NGUYÊN TẮC DỮ LIỆU & TÍNH MINH BẠCH</h4>
-            <ul className="drawer-notes-list text-muted text-xs">
+            <h4 className="section-title">3. Nguyên tắc dữ liệu và tính minh bạch</h4>
+            <ul className="drawer-notes-list">
               {METHODOLOGY_DISCLAIMERS.map((disc, idx) => (
-                <li key={idx}>• {disc}</li>
+                <li key={idx}>{disc}</li>
               ))}
             </ul>
           </div>
         </div>
 
         <div className="drawer-footer">
-          <button className="btn-drawer-close" onClick={onClose}>Đã Hiểu</button>
+          <button type="button" className="btn-drawer-close" onClick={onClose}>Đã hiểu</button>
         </div>
       </div>
     </div>
@@ -191,100 +190,93 @@ const AssetRowDetails = React.memo(function AssetRowDetails({ asset, selectedWin
   return (
     <div className="scanner-details-panel">
       {/* 1. Score Breakdown Decomposition (4 Pillars) */}
-      <div className="details-score-breakdown-banner glass-panel">
+      <div className="details-section">
         <div className="breakdown-header">
-          <div className="breakdown-title-group">
-            <Sparkles size={16} className="text-amber-400" />
-            <strong className="text-contrast">PHÂN RÃ 4 TRỤ CỘT ĐIỂM SỐ — KHUNG {WINDOW_LABELS[selectedWindow]}</strong>
-          </div>
+          <h4 className="details-subhead">Phân rã 4 trụ cột điểm số ({WINDOW_LABELS[selectedWindow]})</h4>
           <div className="total-score-callout">
-            <span className="text-muted text-xs">ĐIỂM TỔNG:</span>
-            <strong className="text-contrast text-lg ml-2 font-bold">{fmtScore(scores.totalScore)}</strong>
-            <span className="text-muted text-xs ml-1">/ 100</span>
+            <span className="details-meta-label">Điểm tổng</span>
+            <strong className="details-total-score">{fmtScore(scores.totalScore)}</strong>
+            <span className="details-meta-label">/ 100</span>
           </div>
         </div>
 
         <div className="pillars-score-grid">
-          {/* Pillar 1: RS */}
-          <div className="pillar-score-card">
+          <div className="pillar-score-item">
             <div className="pillar-card-head">
-              <span className="text-muted text-xs">1. RS (40%)</span>
-              <strong className="text-contrast">{fmtScore(scores.rsPillar)}</strong>
+              <span className="pillar-name">Relative Strength (40%)</span>
+              <strong className="pillar-val">{fmtScore(scores.rsPillar)}</strong>
             </div>
             <div className="pillar-card-body">
               <div className="metric-subrow">
-                <span>Percentile RS/BTC:</span>
+                <span>RS vs BTC</span>
                 <strong className={metrics.rsBtc > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                  {fmtScore(win.percentiles?.rsBtc)} ({fmtPct(metrics.rsBtc)})
+                  P{win.percentiles?.rsBtc != null ? Math.round(win.percentiles.rsBtc) : '-'} ({fmtPct(metrics.rsBtc)})
                 </strong>
               </div>
               <div className="metric-subrow">
-                <span>Percentile RS/ETH:</span>
+                <span>RS vs ETH</span>
                 <strong className={metrics.rsEth > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                  {fmtScore(win.percentiles?.rsEth)} ({fmtPct(metrics.rsEth)})
+                  P{win.percentiles?.rsEth != null ? Math.round(win.percentiles.rsEth) : '-'} ({fmtPct(metrics.rsEth)})
                 </strong>
               </div>
             </div>
           </div>
 
-          {/* Pillar 2: Flow */}
-          <div className="pillar-score-card">
+          <div className="pillar-score-item">
             <div className="pillar-card-head">
-              <span className="text-muted text-xs">2. FLOW & PHÁI SINH (25%)</span>
-              <strong className="text-contrast">{fmtScore(scores.flowPillar)}</strong>
+              <span className="pillar-name">Dòng tiền &amp; Phái sinh (25%)</span>
+              <strong className="pillar-val">{fmtScore(scores.flowPillar)}</strong>
             </div>
             <div className="pillar-card-body">
               <div className="metric-subrow">
-                <span>Spot Pressure (70%):</span>
+                <span>Spot pressure (70%)</span>
                 <strong className={metrics.spotCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                  {fmtScore(win.percentiles?.spotFlowPressure)} ({fmtPct(metrics.spotFlowPressure * 100)})
+                  P{win.percentiles?.spotFlowPressure != null ? Math.round(win.percentiles.spotFlowPressure) : '-'} ({fmtPct(metrics.spotFlowPressure * 100)})
                 </strong>
               </div>
               <div className="metric-subrow">
-                <span>Xác nhận phái sinh (30%):</span>
+                <span>Xác nhận phái sinh (30%)</span>
                 <strong className="text-cyan-400">
                   {scores.flowMode === 'spot_fallback'
-                    ? 'Spot-only fallback'
-                    : `${scores.derivativesConfirmationScore || 0} / 100${asset.futuresSource === 'okx' ? ' (OKX)' : asset.futuresSource === 'binance' ? ' (Binance)' : ''}`}
+                    ? 'Spot-only'
+                    : `${scores.derivativesConfirmationScore || 0}/100${asset.futuresSource === 'okx' ? ' (OKX)' : asset.futuresSource === 'binance' ? ' (Binance)' : ''}`}
                 </strong>
               </div>
             </div>
           </div>
 
-          {/* Pillar 3: Fundamentals */}
-          <div className="pillar-score-card">
+          <div className="pillar-score-item">
             <div className="pillar-card-head">
-              <span className="text-muted text-xs">3. FUNDAMENTALS (25%)</span>
-              <strong className="text-contrast">{fmtScore(scores.fundPillar)}</strong>
+              <span className="pillar-name">Fundamentals (25%)</span>
+              <strong className="pillar-val">{fmtScore(scores.fundPillar)}</strong>
             </div>
             <div className="pillar-card-body">
               <div className="metric-subrow">
-                <span>Định lượng sector (60%):</span>
+                <span>Định lượng sector (60%)</span>
                 <strong>
                   {fmtScore(scores.quantSectorScore)}
                   {scores.quantPeerScope === 'universe_fallback' ? ' (Universe)' : ''}
                 </strong>
               </div>
               <div className="metric-subrow">
-                <span>Qualitative rubric (40%):</span>
+                <span>Qualitative rubric (40%)</span>
                 <strong>{fmtScore(scores.rubricScore)}</strong>
               </div>
             </div>
           </div>
 
-          {/* Pillar 4: Liquidity */}
-          <div className="pillar-score-card">
+          <div className="pillar-score-item">
             <div className="pillar-card-head">
-              <span className="text-muted text-xs">4. THANH KHOẢN (10%)</span>
-              <strong className="text-contrast">{fmtScore(scores.liqPillar)}</strong>
+              <span className="pillar-name">Thanh khoản (10%)</span>
+              <strong className="pillar-val">{fmtScore(scores.liqPillar)}</strong>
             </div>
             <div className="pillar-card-body">
               <div className="metric-subrow">
-                <span>Volume cửa sổ (50%):</span>
+                <span>Volume cửa sổ (50%)</span>
                 <strong>{fmtScore(win.percentiles?.windowVolume)}</strong>
               </div>
               <div className="metric-subrow">
-                <span>Độ ổn định 30D (50%):</span>
+                <span>Độ ổn định 30D (50%)</span>
                 <strong>{fmtScore(win.percentiles?.volumeStability)}</strong>
               </div>
             </div>
@@ -292,151 +284,153 @@ const AssetRowDetails = React.memo(function AssetRowDetails({ asset, selectedWin
         </div>
       </div>
 
-      {/* 2. Three-Window Comparison Table */}
-      <div className="details-windows-table-wrap glass-panel mt-3">
-        <h5 className="details-subhead text-contrast">ĐỐI CHIẾU METRICS 3 CỬA SỔ (24H / 7D / 30D)</h5>
-        <table className="windows-comparison-table">
-          <thead>
-            <tr>
-              <th>CHỈ SỐ</th>
-              <th>24 GIỜ (24H)</th>
-              <th>7 NGÀY (7D)</th>
-              <th>30 NGÀY (30D)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Biến động giá USD</td>
-              <td className={asset.windows?.['24h']?.metrics?.priceChangePct > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['24h']?.metrics?.priceChangePct)}
-              </td>
-              <td className={asset.windows?.['7d']?.metrics?.priceChangePct > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['7d']?.metrics?.priceChangePct)}
-              </td>
-              <td className={asset.windows?.['30d']?.metrics?.priceChangePct > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['30d']?.metrics?.priceChangePct)}
-              </td>
-            </tr>
-            <tr>
-              <td>RS vs BTC</td>
-              <td className={asset.windows?.['24h']?.metrics?.rsBtc > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['24h']?.metrics?.rsBtc)}
-              </td>
-              <td className={asset.windows?.['7d']?.metrics?.rsBtc > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['7d']?.metrics?.rsBtc)}
-              </td>
-              <td className={asset.windows?.['30d']?.metrics?.rsBtc > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['30d']?.metrics?.rsBtc)}
-              </td>
-            </tr>
-            <tr>
-              <td>RS vs ETH</td>
-              <td className={asset.windows?.['24h']?.metrics?.rsEth > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['24h']?.metrics?.rsEth)}
-              </td>
-              <td className={asset.windows?.['7d']?.metrics?.rsEth > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['7d']?.metrics?.rsEth)}
-              </td>
-              <td className={asset.windows?.['30d']?.metrics?.rsEth > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtPct(asset.windows?.['30d']?.metrics?.rsEth)}
-              </td>
-            </tr>
-            <tr>
-              <td>Spot CVD (Binance)</td>
-              <td className={asset.windows?.['24h']?.metrics?.spotCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtCvd(asset.windows?.['24h']?.metrics?.spotCvd)}
-              </td>
-              <td className={asset.windows?.['7d']?.metrics?.spotCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtCvd(asset.windows?.['7d']?.metrics?.spotCvd)}
-              </td>
-              <td className={asset.windows?.['30d']?.metrics?.spotCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtCvd(asset.windows?.['30d']?.metrics?.spotCvd)}
-              </td>
-            </tr>
-            <tr>
-              <td>Futures CVD (Binance)</td>
-              <td className={asset.windows?.['24h']?.metrics?.futuresCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtCvd(asset.windows?.['24h']?.metrics?.futuresCvd)}
-              </td>
-              <td className={asset.windows?.['7d']?.metrics?.futuresCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtCvd(asset.windows?.['7d']?.metrics?.futuresCvd)}
-              </td>
-              <td className={asset.windows?.['30d']?.metrics?.futuresCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                {fmtCvd(asset.windows?.['30d']?.metrics?.futuresCvd)}
-              </td>
-            </tr>
-            <tr>
-              <td>ΔOI Base (Coin)</td>
-              <td>{fmtPct(asset.windows?.['24h']?.metrics?.deltaOiBasePct)}</td>
-              <td>{fmtPct(asset.windows?.['7d']?.metrics?.deltaOiBasePct)}</td>
-              <td>{fmtPct(asset.windows?.['30d']?.metrics?.deltaOiBasePct)}</td>
-            </tr>
-            <tr>
-              <td>Funding Rate TB Ngày</td>
-              <td>{fmtPct((asset.windows?.['24h']?.metrics?.fundingAvgDaily || 0) * 100, true, 4)}</td>
-              <td>{fmtPct((asset.windows?.['7d']?.metrics?.fundingAvgDaily || 0) * 100, true, 4)}</td>
-              <td>{fmtPct((asset.windows?.['30d']?.metrics?.fundingAvgDaily || 0) * 100, true, 4)}</td>
-            </tr>
-            <tr>
-              <td>Nhãn dòng tiền</td>
-              <td><span className="text-xs font-mono">{asset.windows?.['24h']?.metrics?.flowLabelText || '---'}</span></td>
-              <td><span className="text-xs font-mono">{asset.windows?.['7d']?.metrics?.flowLabelText || '---'}</span></td>
-              <td><span className="text-xs font-mono">{asset.windows?.['30d']?.metrics?.flowLabelText || '---'}</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      {/* 3. Qualitative Rubric & Evidence Breakdown */}
-      <div className="details-rubric-wrap glass-panel mt-3">
-        <h5 className="details-subhead text-contrast">HỒ SƠ BẰNG CHỨNG FUNDAMENTALS & RUBRIC (90-DAY EXPIRY)</h5>
-        <div className="rubric-grid">
-          <div className="rubric-box">
-            <div className="rubric-box-head">
-              <span className="text-muted text-xs">TIÊU CHÍ 1: SẢN PHẨM (50%)</span>
-              <span className="rubric-score-badge text-contrast font-bold">{rubric.productScore ?? '---'} / 100</span>
-            </div>
-            <p className="rubric-evidence-text">{rubric.productEvidence || 'Chưa có bằng chứng hoạt động trả phí.'}</p>
-          </div>
-
-          <div className="rubric-box">
-            <div className="rubric-box-head">
-              <span className="text-muted text-xs">TIÊU CHÍ 2: GIÁ TRỊ CHO TOKEN (50%)</span>
-              <span className="rubric-score-badge text-contrast font-bold">{rubric.tokenAccrualScore ?? '---'} / 100</span>
-            </div>
-            <p className="rubric-evidence-text">{rubric.tokenAccrualEvidence || 'Chưa có cơ chế token accrual được ghi nhận.'}</p>
-          </div>
+      {/* 2. Three-Window Comparison & Rubric Split */}
+      <div className="details-split-grid">
+        <div className="details-section">
+          <h4 className="details-subhead">Đối chiếu chỉ số 3 cửa sổ</h4>
+          <table className="windows-comparison-table">
+            <thead>
+              <tr>
+                <th>Chỉ số</th>
+                <th>24H</th>
+                <th>7D</th>
+                <th>30D</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Biến động giá USD</td>
+                <td className={asset.windows?.['24h']?.metrics?.priceChangePct > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['24h']?.metrics?.priceChangePct)}
+                </td>
+                <td className={asset.windows?.['7d']?.metrics?.priceChangePct > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['7d']?.metrics?.priceChangePct)}
+                </td>
+                <td className={asset.windows?.['30d']?.metrics?.priceChangePct > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['30d']?.metrics?.priceChangePct)}
+                </td>
+              </tr>
+              <tr>
+                <td>RS vs BTC</td>
+                <td className={asset.windows?.['24h']?.metrics?.rsBtc > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['24h']?.metrics?.rsBtc)}
+                </td>
+                <td className={asset.windows?.['7d']?.metrics?.rsBtc > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['7d']?.metrics?.rsBtc)}
+                </td>
+                <td className={asset.windows?.['30d']?.metrics?.rsBtc > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['30d']?.metrics?.rsBtc)}
+                </td>
+              </tr>
+              <tr>
+                <td>RS vs ETH</td>
+                <td className={asset.windows?.['24h']?.metrics?.rsEth > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['24h']?.metrics?.rsEth)}
+                </td>
+                <td className={asset.windows?.['7d']?.metrics?.rsEth > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['7d']?.metrics?.rsEth)}
+                </td>
+                <td className={asset.windows?.['30d']?.metrics?.rsEth > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtPct(asset.windows?.['30d']?.metrics?.rsEth)}
+                </td>
+              </tr>
+              <tr>
+                <td>Spot CVD (Binance)</td>
+                <td className={asset.windows?.['24h']?.metrics?.spotCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtCvd(asset.windows?.['24h']?.metrics?.spotCvd)}
+                </td>
+                <td className={asset.windows?.['7d']?.metrics?.spotCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtCvd(asset.windows?.['7d']?.metrics?.spotCvd)}
+                </td>
+                <td className={asset.windows?.['30d']?.metrics?.spotCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtCvd(asset.windows?.['30d']?.metrics?.spotCvd)}
+                </td>
+              </tr>
+              <tr>
+                <td>Futures CVD (Binance)</td>
+                <td className={asset.windows?.['24h']?.metrics?.futuresCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtCvd(asset.windows?.['24h']?.metrics?.futuresCvd)}
+                </td>
+                <td className={asset.windows?.['7d']?.metrics?.futuresCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtCvd(asset.windows?.['7d']?.metrics?.futuresCvd)}
+                </td>
+                <td className={asset.windows?.['30d']?.metrics?.futuresCvd > 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {fmtCvd(asset.windows?.['30d']?.metrics?.futuresCvd)}
+                </td>
+              </tr>
+              <tr>
+                <td>ΔOI Base (Coin)</td>
+                <td>{fmtPct(asset.windows?.['24h']?.metrics?.deltaOiBasePct)}</td>
+                <td>{fmtPct(asset.windows?.['7d']?.metrics?.deltaOiBasePct)}</td>
+                <td>{fmtPct(asset.windows?.['30d']?.metrics?.deltaOiBasePct)}</td>
+              </tr>
+              <tr>
+                <td>Funding trung bình ngày</td>
+                <td>{fmtPct((asset.windows?.['24h']?.metrics?.fundingAvgDaily || 0) * 100, true, 4)}</td>
+                <td>{fmtPct((asset.windows?.['7d']?.metrics?.fundingAvgDaily || 0) * 100, true, 4)}</td>
+                <td>{fmtPct((asset.windows?.['30d']?.metrics?.fundingAvgDaily || 0) * 100, true, 4)}</td>
+              </tr>
+              <tr>
+                <td>Nhãn dòng tiền</td>
+                <td>{asset.windows?.['24h']?.metrics?.flowLabelText || '---'}</td>
+                <td>{asset.windows?.['7d']?.metrics?.flowLabelText || '---'}</td>
+                <td>{asset.windows?.['30d']?.metrics?.flowLabelText || '---'}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <div className="rubric-meta-row text-xs text-muted mt-2">
-          <span>Ngày đánh giá: <strong>{rubric.evaluatedAt ? rubric.evaluatedAt.slice(0, 10) : '---'}</strong></span>
-          <span className="ml-4">Hạn rubric: <strong>{rubric.expiresAt ? rubric.expiresAt.slice(0, 10) : '---'}</strong></span>
-          {rubric.sourceUrl && (
-            <a href={rubric.sourceUrl} target="_blank" rel="noreferrer" className="ml-auto flex items-center text-cyan-400 hover:underline">
-              Nguồn chính thức <ExternalLink size={12} className="ml-1" />
+        {/* 3. Qualitative Rubric & Evidence Breakdown */}
+        <div className="details-section">
+          <h4 className="details-subhead">Hồ sơ Fundamentals &amp; Rubric (hạn 90 ngày)</h4>
+          <div className="rubric-stack">
+            <div className="rubric-item">
+              <div className="rubric-box-head">
+                <span className="pillar-name">Sản phẩm (50%)</span>
+                <strong className="pillar-val">{rubric.productScore ?? '---'} / 100</strong>
+              </div>
+              <p className="rubric-evidence-text">{rubric.productEvidence || 'Chưa có bằng chứng hoạt động trả phí.'}</p>
+            </div>
+
+            <div className="rubric-item">
+              <div className="rubric-box-head">
+                <span className="pillar-name">Giá trị cho token (50%)</span>
+                <strong className="pillar-val">{rubric.tokenAccrualScore ?? '---'} / 100</strong>
+              </div>
+              <p className="rubric-evidence-text">{rubric.tokenAccrualEvidence || 'Chưa có cơ chế token accrual được ghi nhận.'}</p>
+            </div>
+          </div>
+
+          <div className="rubric-meta-row">
+            <span>Đánh giá: <strong>{rubric.evaluatedAt ? rubric.evaluatedAt.slice(0, 10) : '---'}</strong></span>
+            <span>Hết hạn: <strong>{rubric.expiresAt ? rubric.expiresAt.slice(0, 10) : '---'}</strong></span>
+            {rubric.sourceUrl && (
+              <a href={rubric.sourceUrl} target="_blank" rel="noreferrer" className="rubric-source-link">
+                Nguồn chính thức <ExternalLink size={12} />
+              </a>
+            )}
+          </div>
+
+          {/* 4. External Links Footer */}
+          <div className="details-footer-links">
+            <a href={binanceSpotUrl} target="_blank" rel="noreferrer" className="details-link-btn">
+              Binance Spot <ExternalLink size={12} />
             </a>
-          )}
+            {binanceFuturesUrl && (
+              <a href={binanceFuturesUrl} target="_blank" rel="noreferrer" className="details-link-btn">
+                Binance Futures <ExternalLink size={12} />
+              </a>
+            )}
+            <a href={tvChartUrl} target="_blank" rel="noreferrer" className="details-link-btn">
+              TradingView <ExternalLink size={12} />
+            </a>
+            {defillamaUrl && (
+              <a href={defillamaUrl} target="_blank" rel="noreferrer" className="details-link-btn">
+                DefiLlama <ExternalLink size={12} />
+              </a>
+            )}
+          </div>
         </div>
-      </div>
-
-      {/* 4. External Links Footer */}
-      <div className="details-footer-links mt-3">
-        <a href={binanceSpotUrl} target="_blank" rel="noreferrer" className="details-link-btn">
-          Binance Spot <ExternalLink size={12} className="ml-1" />
-        </a>
-        {binanceFuturesUrl && (
-          <a href={binanceFuturesUrl} target="_blank" rel="noreferrer" className="details-link-btn">
-            Binance Futures <ExternalLink size={12} className="ml-1" />
-          </a>
-        )}
-        <a href={tvChartUrl} target="_blank" rel="noreferrer" className="details-link-btn">
-          TradingView <ExternalLink size={12} className="ml-1" />
-        </a>
-        {defillamaUrl && (
-          <a href={defillamaUrl} target="_blank" rel="noreferrer" className="details-link-btn">
-            DefiLlama <ExternalLink size={12} className="ml-1" />
-          </a>
-        )}
       </div>
     </div>
   );
@@ -649,29 +643,36 @@ export default function ScannerTab({ isActive }) {
     setIsLoading(false);
   };
 
+  const renderSortIcon = (field) => {
+    if (sortField !== field) {
+      return <ArrowUpDown size={13} className="sort-icon-idle" />;
+    }
+    return sortDirection === 'asc'
+      ? <ChevronUp size={14} className="sort-icon-active" />
+      : <ChevronDown size={14} className="sort-icon-active" />;
+  };
+
   return (
     <div className="scanner-tab-container">
-      {/* ── 1. HEADER CONTROL BAR ────────────────────────────────────────── */}
-      <div className="scanner-header-card glass-panel">
+      {/* ── 1. HEADER & CONTROL MASTHEAD ─────────────────────────────────── */}
+      <header className="scanner-masthead">
         <div className="scanner-header-left">
-          <div className="scanner-title-row">
-            <div className="scanner-heading-group">
-              <h2 className="scanner-main-title">Altcoin Scanner {SCANNER_VERSION}</h2>
-              <DataOriginBadge origin="history" label="Lịch sử + Snapshot ngày" compact />
-            </div>
+          <div className="scanner-heading-group">
+            <h2 className="scanner-main-title">Altcoin Scanner {SCANNER_VERSION}</h2>
+            <DataOriginBadge origin="history" label="Snapshot ngày" compact />
           </div>
           <p className="scanner-subtitle">
-            Xếp hạng 50 Altcoin thanh khoản Spot cao nhất từ 4 trụ cột: RS (40%), Dòng tiền (25%), Fundamentals (25%) và Thanh khoản (10%).
+            Xếp hạng 50 Altcoin thanh khoản Spot cao nhất theo 4 trụ cột: RS (40%), Dòng tiền (25%), Fundamentals (25%) và Thanh khoản (10%).
           </p>
         </div>
 
         <div className="scanner-header-right">
-          {/* Snapshot Date Selector */}
           <div className="scanner-control-group">
-            <label className="text-xs text-muted flex items-center" style={{ gap: '4px' }}>
-              <Clock size={13} /> Snapshot:
+            <label className="scanner-control-label" htmlFor="scanner-date-select">
+              <Clock size={14} /> Snapshot
             </label>
             <select
+              id="scanner-date-select"
               className="scanner-select"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
@@ -684,8 +685,7 @@ export default function ScannerTab({ isActive }) {
             </select>
           </div>
 
-          {/* Window Selector */}
-          <div className="segmented-control">
+          <div className="segmented-control" role="group" aria-label="Khung thời gian">
             {WINDOWS.map(winKey => (
               <button
                 type="button"
@@ -698,69 +698,66 @@ export default function ScannerTab({ isActive }) {
             ))}
           </div>
 
-          {/* Actions */}
           <div className="scanner-actions-row">
             <button
               type="button"
-              className="btn-header-secondary"
+              className="scanner-utility-btn"
               onClick={() => setIsDrawerOpen(true)}
               title="Xem phương pháp luận"
             >
               <Info size={14} /> <span>Phương pháp luận</span>
             </button>
 
-            <button
-              type="button"
-              className="btn-header-secondary"
-              onClick={handleExportCsv}
-              title="Xuất CSV"
-            >
-              <Download size={14} /> <span>CSV</span>
-            </button>
+            <div className="scanner-export-group" role="group" aria-label="Xuất dữ liệu">
+              <button
+                type="button"
+                className="scanner-export-btn"
+                onClick={handleExportCsv}
+                title="Xuất CSV"
+              >
+                <Download size={13} /> CSV
+              </button>
+              <button
+                type="button"
+                className="scanner-export-btn"
+                onClick={handleExportJson}
+                title="Xuất JSON"
+              >
+                JSON
+              </button>
+            </div>
 
             <button
               type="button"
-              className="btn-header-secondary"
-              onClick={handleExportJson}
-              title="Xuất JSON"
-            >
-              <Download size={14} /> <span>JSON</span>
-            </button>
-
-            <button
-              type="button"
-              className={`btn-header-secondary ${isLoading ? 'is-loading' : ''}`}
+              className={`scanner-icon-btn ${isLoading ? 'is-loading' : ''}`}
               onClick={handleRefresh}
               title="Làm mới snapshot"
+              aria-label="Làm mới snapshot"
             >
               <RefreshCw size={14} className={isLoading ? 'spinning' : ''} />
             </button>
           </div>
         </div>
-      </div>
-
-      {!isModuleHidden('scanner_supply_overhang') && (
-        <SupplyOverhangPanel isActive={isActive} assets={hydratedAssets} />
-      )}
+      </header>
 
       {/* ── STALE WARNING BANNER ─────────────────────────────────────────── */}
       {isStale && (
-        <div className="scanner-stale-banner glass-panel">
-          <AlertTriangle size={16} className="text-amber-400 mr-2 shrink-0" />
+        <div className="scanner-stale-banner" role="alert">
+          <AlertTriangle size={16} className="text-amber-400 shrink-0" />
           <span>
-            <strong>Cảnh báo snapshot cũ:</strong> Dữ liệu snapshot hiện tại được tạo hơn 36 giờ trước. Job tự động cập nhật hằng ngày lúc 08:15 VN (01:15 UTC).
+            <strong>Cảnh báo snapshot cũ:</strong> Dữ liệu snapshot hiện tại được tạo hơn 36 giờ trước. Hệ thống tự động cập nhật hằng ngày lúc 08:15 VN (01:15 UTC).
           </span>
         </div>
       )}
 
-      {/* ── 2. SUMMARY STATISTICS STRIP ──────────────────────────────────── */}
+      {/* ── 2. UNIFIED SUMMARY LEDGER STRIP ──────────────────────────────── */}
       {summary && (
-        <div className="scanner-summary-strip-grid">
-          <div className="summary-stat-card glass-panel">
-            <span className="stat-label">ĐỘ ĐẦY ĐỦ DỮ LIỆU</span>
+        <section className="scanner-ledger-strip" aria-label="Tóm tắt snapshot">
+          <div className="ledger-metric">
+            <span className="stat-label">Độ đầy đủ dữ liệu</span>
             <div className="stat-val-group">
-              <strong className="text-contrast text-lg">{summary.completeCount}</strong>
-              <span className="text-muted text-xs">/ {summary.totalAssets} coin đủ 4 trụ</span>
+              <strong className="stat-primary-val">{summary.completeCount}</strong>
+              <span className="stat-secondary-val">/ {summary.totalAssets} đủ 4 trụ</span>
             </div>
             <div className="stat-progress-bar">
               <div
@@ -769,356 +766,399 @@ export default function ScannerTab({ isActive }) {
               />
             </div>
             {summary.rankedCount != null && (
-              <small className="text-muted text-xs mt-1">
-                {summary.rankedCount} / {summary.totalAssets} coin có điểm xếp hạng
-              </small>
+              <span className="stat-footnote">
+                {summary.rankedCount}/{summary.totalAssets} tài sản có điểm xếp hạng
+              </span>
             )}
           </div>
 
-          <div className="summary-stat-card glass-panel">
-            <span className="stat-label">VƯỢT BENCHMARK (RS &gt; 0)</span>
+          <div className="ledger-metric">
+            <span className="stat-label">Vượt benchmark (RS &gt; 0)</span>
             <div className="stat-benchmark-split">
-              <div>
-                <span className="text-xs text-muted">vs BTC:</span>
-                <strong className="text-emerald-400 ml-1">{fmtPct(summary.rsBtcPositiveRatio, false, 0)}</strong>
-              </div>
-              <div>
-                <span className="text-xs text-muted">vs ETH:</span>
-                <strong className="text-cyan-400 ml-1">{fmtPct(summary.rsEthPositiveRatio, false, 0)}</strong>
-              </div>
+              <span>
+                <span className="stat-secondary-val">BTC </span>
+                <strong className="stat-primary-val text-emerald-400">{fmtPct(summary.rsBtcPositiveRatio, false, 0)}</strong>
+              </span>
+              <span>
+                <span className="stat-secondary-val">ETH </span>
+                <strong className="stat-primary-val text-cyan-400">{fmtPct(summary.rsEthPositiveRatio, false, 0)}</strong>
+              </span>
             </div>
-            <small className="text-muted text-xs mt-1">
-              Trung vị: BTC {fmtPct(summary.medianRsBtc)} · ETH {fmtPct(summary.medianRsEth)}
-            </small>
+            <span className="stat-footnote">
+              Trung vị: BTC {fmtPct(summary.medianRsBtc)} / ETH {fmtPct(summary.medianRsEth)}
+            </span>
           </div>
 
-          <div className="summary-stat-card glass-panel">
-            <span className="stat-label">CƠ CẤU DÒNG TIỀN (FLOW)</span>
-            <div className="stat-flow-pills">
-              <span className="flow-pill text-emerald-400">Spot: {summary.flowDistribution?.SPOT_SUPPORTED || 0}</span>
-              <span className="flow-pill text-cyan-400">Phái sinh: {summary.flowDistribution?.DERIVATIVES_DOMINATED || 0}</span>
-              <span className="flow-pill text-indigo-400">Covering: {summary.flowDistribution?.SHORT_COVERING || 0}</span>
+          <div className="ledger-metric">
+            <span className="stat-label">Cơ cấu dòng tiền</span>
+            <div className="stat-flow-inline">
+              <span>Spot <strong className="text-emerald-400">{summary.flowDistribution?.SPOT_SUPPORTED || 0}</strong></span>
+              <span className="stat-sep">/</span>
+              <span>Phái sinh <strong className="text-cyan-400">{summary.flowDistribution?.DERIVATIVES_DOMINATED || 0}</strong></span>
+              <span className="stat-sep">/</span>
+              <span>Covering <strong className="text-indigo-400">{summary.flowDistribution?.SHORT_COVERING || 0}</strong></span>
             </div>
+            <span className="stat-footnote">Phân bổ theo khung {WINDOW_LABELS[selectedWindow]}</span>
           </div>
 
-          <div className="summary-stat-card glass-panel">
-            <span className="stat-label">BENCHMARKS NẾN ĐÓNG UTC</span>
-            <div className="stat-val-group">
-              <span className="text-xs text-muted">BTC:</span>
-              <strong className="text-contrast text-sm ml-1">{fmtPrice(currentSnapshot?.benchmarks?.btc?.current)}</strong>
-              <span className="text-xs text-muted ml-3">ETH:</span>
-              <strong className="text-contrast text-sm ml-1">{fmtPrice(currentSnapshot?.benchmarks?.eth?.current)}</strong>
+          <div className="ledger-metric">
+            <span className="stat-label">Benchmarks đóng nến UTC</span>
+            <div className="stat-benchmark-split">
+              <span>
+                <span className="stat-secondary-val">BTC </span>
+                <strong className="stat-primary-val">{fmtPrice(currentSnapshot?.benchmarks?.btc?.current)}</strong>
+              </span>
+              <span>
+                <span className="stat-secondary-val">ETH </span>
+                <strong className="stat-primary-val">{fmtPrice(currentSnapshot?.benchmarks?.eth?.current)}</strong>
+              </span>
             </div>
-            <small className="text-muted text-xs mt-1">
-              Mốc dữ liệu kết thúc: {currentSnapshot?.asOf ? currentSnapshot.asOf.slice(0, 10) : '---'} 00:00 UTC
-            </small>
+            <span className="stat-footnote">
+              Chốt mốc {currentSnapshot?.asOf ? currentSnapshot.asOf.slice(0, 10) : '---'} 00:00 UTC
+            </span>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* ── 3. FILTER & SEARCH TOOLBAR ───────────────────────────────────── */}
-      <div className="scanner-filter-bar glass-panel">
-        <div className="filter-group">
-          <label className="filter-label">Sector:</label>
-          <select
-            className="scanner-select font-mono"
-            value={sectorFilter}
-            onChange={(e) => setSectorFilter(e.target.value)}
-          >
-            {SECTOR_OPTIONS.map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="filter-group">
-          <label className="filter-label">Trạng thái:</label>
-          <select
-            className="scanner-select font-mono"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            {STATUS_OPTIONS.map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="filter-search-wrap">
-          <Search size={14} className="search-icon text-muted" />
-          <input
-            type="text"
-            className="scanner-search-input font-mono"
-            placeholder="Tìm theo symbol hoặc tên..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {searchQuery && (
-            <button className="search-clear-btn" onClick={() => setSearchQuery('')}>
-              <X size={12} />
-            </button>
-          )}
-        </div>
-
-        <div className="filter-count-badge text-muted text-xs ml-auto">
-          Hiển thị: <strong>{filteredAssets.length}</strong> / {hydratedAssets.length} tài sản
-        </div>
-      </div>
-
-      {/* ── 4. MAIN RANKING TABLE ────────────────────────────────────────── */}
-      <div className="scanner-table-wrapper glass-panel">
-        {isLoading ? (
-          <div className="scanner-loading-state">
-            <RefreshCw size={24} className="animate-spin text-amber-400 mb-2" />
-            <p className="text-muted text-sm">Đang tải dữ liệu snapshot...</p>
-          </div>
-        ) : filteredAssets.length === 0 ? (
-          <div className="scanner-empty-state">
-            <Info size={24} className="text-muted mb-2" />
-            <p className="text-contrast">Không tìm thấy tài sản nào phù hợp với bộ lọc.</p>
-            <button
-              className="scanner-btn-secondary mt-3"
-              onClick={() => { setSectorFilter('ALL'); setStatusFilter('ALL'); setSearchQuery(''); }}
+      {/* ── 3. INTEGRATED FILTER TOOLBAR + MAIN RANKING TABLE ────────────── */}
+      <section className="scanner-table-surface" aria-label="Bảng xếp hạng Altcoin">
+        <div className="scanner-filter-bar">
+          <div className="filter-group">
+            <label className="filter-label" htmlFor="scanner-sector-filter">Nhóm ngành</label>
+            <select
+              id="scanner-sector-filter"
+              className="scanner-select"
+              value={sectorFilter}
+              onChange={(e) => setSectorFilter(e.target.value)}
             >
-              Xóa bộ lọc
-            </button>
+              {SECTOR_OPTIONS.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
           </div>
-        ) : (
-          <table className="scanner-table">
-            <thead>
-              <tr>
-                <th className="th-clickable" onClick={() => handleSort(SORT_FIELDS.RANK)}>
-                  <div className="th-wrap">
-                    <span>COIN / SECTOR</span>
-                    <ArrowUpDown size={12} className="ml-1" />
-                  </div>
-                </th>
-                <th className="th-clickable" onClick={() => handleSort(SORT_FIELDS.SCORE)}>
-                  <div className="th-wrap">
-                    <span>ĐIỂM TỔNG</span>
-                    <ArrowUpDown size={12} className="ml-1" />
-                  </div>
-                </th>
-                <th className="th-clickable" onClick={() => handleSort(SORT_FIELDS.DELTA_RANK)}>
-                  <div className="th-wrap">
-                    <span>Δ HẠNG</span>
-                    <ArrowUpDown size={12} className="ml-1" />
-                  </div>
-                </th>
-                <th className="th-clickable" onClick={() => handleSort(SORT_FIELDS.RS_BTC)}>
-                  <div className="th-wrap">
-                    <span>RS / BTC</span>
-                    <ArrowUpDown size={12} className="ml-1" />
-                  </div>
-                </th>
-                <th className="th-clickable" onClick={() => handleSort(SORT_FIELDS.RS_ETH)}>
-                  <div className="th-wrap">
-                    <span>RS / ETH</span>
-                    <ArrowUpDown size={12} className="ml-1" />
-                  </div>
-                </th>
-                <th className="th-clickable" onClick={() => handleSort(SORT_FIELDS.SPOT_FLOW)}>
-                  <div className="th-wrap">
-                    <span>SPOT FLOW (BINANCE)</span>
-                    <ArrowUpDown size={12} className="ml-1" />
-                  </div>
-                </th>
-                <th>PHÁI SINH (FLOW / OI / FUNDING)</th>
-                <th>ĐỘ ĐẦY ĐỦ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredAssets.map((asset) => {
-                const win = asset.windows?.[selectedWindow] || {};
-                const metrics = win.metrics || {};
-                const scores = win.scores || {};
-                const comp = win.completeness || {};
-                const tracking = asset.tracking || {};
-                const isExpanded = expandedRow === asset.symbol;
 
-                const rank = win.rank;
-                const totalScore = scores.totalScore;
-                
-                const diffKey = selectedWindow === '24h' ? 'diff1d' : `diff${selectedWindow}`;
-                const deltaScore = tracking[diffKey]?.deltaScore;
-                const deltaRank = tracking[diffKey]?.deltaRank;
+          <div className="filter-group">
+            <label className="filter-label" htmlFor="scanner-status-filter">Trạng thái</label>
+            <select
+              id="scanner-status-filter"
+              className="scanner-select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              {STATUS_OPTIONS.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
 
-                return (
-                  <React.Fragment key={asset.symbol}>
-                    <tr
-                      className={`scanner-row ${isExpanded ? 'is-expanded' : ''} ${!comp.isComplete ? 'is-incomplete' : ''}`}
-                      onClick={() => setExpandedRow(isExpanded ? null : asset.symbol)}
-                    >
-                      {/* 1. Coin & Sector */}
-                      <td>
-                        <div className="asset-info-cell">
-                          <div className="asset-rank-badge">
-                            {rank != null ? `#${rank}` : '---'}
-                          </div>
-                          <div className="asset-names-group">
-                            <div className="symbol-row">
-                              <strong className="asset-symbol text-contrast">{asset.baseAsset}</strong>
-                              {tracking.isNewInUniverse && (
-                                <span className="new-coin-badge">NEW</span>
-                              )}
-                            </div>
-                            <span className="asset-fullname text-muted text-xs">{asset.name}</span>
-                          </div>
-                          <span className="sector-tag ml-auto">{asset.sector || 'Other'}</span>
-                        </div>
-                      </td>
+          <div className="filter-search-wrap">
+            <Search size={14} className="search-icon text-muted" />
+            <input
+              type="text"
+              className="scanner-search-input"
+              placeholder="Tìm theo mã hoặc tên tài sản..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={() => setSearchQuery('')}
+                aria-label="Xóa tìm kiếm"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
 
-                      {/* 2. Total Score (0-100) & Delta */}
-                      <td>
-                        <div className="score-cell-group">
-                          {totalScore != null ? (
-                            <>
-                              <div className="score-badge-wrap">
-                                <strong className="score-number text-contrast">{fmtScore(totalScore)}</strong>
-                                {deltaScore != null && (
-                                  <span className={`score-delta-pill ${deltaScore >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                    {fmtPct(deltaScore, true, 1)}
-                                  </span>
-                                )}
-                                {!comp.isComplete && (
-                                  <span
-                                    className="text-xs text-amber-400 ml-1"
-                                    title={comp.missingReasons?.join(', ') || 'Xếp hạng phần'}
-                                  >
-                                    ({comp.coveragePct ?? ''}%)
-                                  </span>
+          <div className="filter-count-summary">
+            Hiển thị <strong>{filteredAssets.length}</strong> / {hydratedAssets.length} tài sản
+          </div>
+        </div>
+
+        <div className="scanner-table-scroll">
+          {isLoading ? (
+            <div className="scanner-loading-state">
+              <RefreshCw size={22} className="animate-spin text-amber-400 mb-2" />
+              <p>Đang tải dữ liệu snapshot...</p>
+            </div>
+          ) : filteredAssets.length === 0 ? (
+            <div className="scanner-empty-state">
+              <Info size={22} className="text-muted mb-2" />
+              <p className="text-contrast">Không tìm thấy tài sản nào phù hợp với bộ lọc.</p>
+              <button
+                type="button"
+                className="scanner-utility-btn mt-3"
+                onClick={() => { setSectorFilter('ALL'); setStatusFilter('ALL'); setSearchQuery(''); }}
+              >
+                Xóa bộ lọc
+              </button>
+            </div>
+          ) : (
+            <table className="scanner-table">
+              <thead>
+                <tr>
+                  <th
+                    className={`th-clickable ${sortField === SORT_FIELDS.RANK ? 'is-sorted' : ''}`}
+                    onClick={() => handleSort(SORT_FIELDS.RANK)}
+                  >
+                    <div className="th-wrap">
+                      <span>Tài sản</span>
+                      {renderSortIcon(SORT_FIELDS.RANK)}
+                    </div>
+                  </th>
+                  <th
+                    className={`th-clickable ${sortField === SORT_FIELDS.SCORE ? 'is-sorted' : ''}`}
+                    onClick={() => handleSort(SORT_FIELDS.SCORE)}
+                  >
+                    <div className="th-wrap">
+                      <span>Điểm tổng</span>
+                      {renderSortIcon(SORT_FIELDS.SCORE)}
+                    </div>
+                  </th>
+                  <th
+                    className={`th-clickable ${sortField === SORT_FIELDS.DELTA_RANK ? 'is-sorted' : ''}`}
+                    onClick={() => handleSort(SORT_FIELDS.DELTA_RANK)}
+                  >
+                    <div className="th-wrap">
+                      <span>Biến động hạng</span>
+                      {renderSortIcon(SORT_FIELDS.DELTA_RANK)}
+                    </div>
+                  </th>
+                  <th
+                    className={`th-clickable ${sortField === SORT_FIELDS.RS_BTC ? 'is-sorted' : ''}`}
+                    onClick={() => handleSort(SORT_FIELDS.RS_BTC)}
+                  >
+                    <div className="th-wrap">
+                      <span>RS vs BTC</span>
+                      {renderSortIcon(SORT_FIELDS.RS_BTC)}
+                    </div>
+                  </th>
+                  <th
+                    className={`th-clickable ${sortField === SORT_FIELDS.RS_ETH ? 'is-sorted' : ''}`}
+                    onClick={() => handleSort(SORT_FIELDS.RS_ETH)}
+                  >
+                    <div className="th-wrap">
+                      <span>RS vs ETH</span>
+                      {renderSortIcon(SORT_FIELDS.RS_ETH)}
+                    </div>
+                  </th>
+                  <th
+                    className={`th-clickable ${sortField === SORT_FIELDS.SPOT_FLOW ? 'is-sorted' : ''}`}
+                    onClick={() => handleSort(SORT_FIELDS.SPOT_FLOW)}
+                  >
+                    <div className="th-wrap">
+                      <span>Dòng tiền Spot</span>
+                      {renderSortIcon(SORT_FIELDS.SPOT_FLOW)}
+                    </div>
+                  </th>
+                  <th>Phái sinh (Flow / OI / Funding)</th>
+                  <th>Độ đầy đủ</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredAssets.map((asset) => {
+                  const win = asset.windows?.[selectedWindow] || {};
+                  const metrics = win.metrics || {};
+                  const scores = win.scores || {};
+                  const comp = win.completeness || {};
+                  const tracking = asset.tracking || {};
+                  const isExpanded = expandedRow === asset.symbol;
+
+                  const rank = win.rank;
+                  const totalScore = scores.totalScore;
+                  
+                  const diffKey = selectedWindow === '24h' ? 'diff1d' : `diff${selectedWindow}`;
+                  const deltaScore = tracking[diffKey]?.deltaScore;
+                  const deltaRank = tracking[diffKey]?.deltaRank;
+
+                  return (
+                    <React.Fragment key={asset.symbol}>
+                      <tr
+                        className={`scanner-row ${isExpanded ? 'is-expanded' : ''} ${!comp.isComplete ? 'is-incomplete' : ''}`}
+                        onClick={() => setExpandedRow(isExpanded ? null : asset.symbol)}
+                      >
+                        {/* 1. Coin & Sector */}
+                        <td>
+                          <div className="asset-info-cell">
+                            <span className="row-expand-chevron" aria-hidden="true">
+                              {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            </span>
+                            <span className="asset-rank-num">
+                              {rank != null ? `#${rank}` : '---'}
+                            </span>
+                            <div className="asset-names-group">
+                              <div className="symbol-row">
+                                <strong className="asset-symbol">{asset.baseAsset}</strong>
+                                {tracking.isNewInUniverse && (
+                                  <span className="new-coin-label">Mới</span>
                                 )}
                               </div>
-                              <div className="score-micro-bar">
-                                <div className="score-micro-fill" style={{ width: `${Math.min(100, Math.max(0, totalScore))}%` }} />
-                              </div>
-                            </>
-                          ) : (
-                            <div className="score-incomplete-tag" title={comp.missingReasons?.join(', ') || 'Thiếu dữ liệu'}>
-                              <span className="text-muted font-bold">---</span>
-                              <span className="text-xs text-amber-400 ml-1">(Thiếu {comp.missingPillars?.length || 1} trụ)</span>
-                            </div>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 3. Delta Rank */}
-                      <td>
-                        <div className="delta-rank-cell">
-                          {deltaRank != null ? (
-                            deltaRank > 0 ? (
-                              <span className="rank-up text-emerald-400 flex items-center">
-                                <TrendingUp size={12} className="mr-1" /> +{deltaRank}
+                              <span className="asset-submeta">
+                                {asset.name}{asset.sector ? ` · ${asset.sector}` : ''}
                               </span>
-                            ) : deltaRank < 0 ? (
-                              <span className="rank-down text-rose-400 flex items-center">
-                                <TrendingDown size={12} className="mr-1" /> {deltaRank}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* 2. Total Score (0-100) & Delta */}
+                        <td>
+                          <div className="score-cell-group">
+                            {totalScore != null ? (
+                              <>
+                                <div className="score-badge-wrap">
+                                  <strong className="score-number">{fmtScore(totalScore)}</strong>
+                                  {deltaScore != null && (
+                                    <span className={`score-delta-text ${deltaScore >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                      {fmtPct(deltaScore, true, 1)}
+                                    </span>
+                                  )}
+                                  {!comp.isComplete && (
+                                    <span
+                                      className="score-coverage-note text-amber-400"
+                                      title={comp.missingReasons?.join(', ') || 'Xếp hạng một phần'}
+                                    >
+                                      {comp.coveragePct ?? ''}%
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="score-micro-bar">
+                                  <div className="score-micro-fill" style={{ width: `${Math.min(100, Math.max(0, totalScore))}%` }} />
+                                </div>
+                              </>
+                            ) : (
+                              <div className="score-incomplete-tag" title={comp.missingReasons?.join(', ') || 'Thiếu dữ liệu'}>
+                                <span className="text-muted">---</span>
+                                <span className="score-coverage-note text-amber-400">Thiếu {comp.missingPillars?.length || 1} trụ</span>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 3. Delta Rank */}
+                        <td>
+                          <div className="delta-rank-cell">
+                            {deltaRank != null ? (
+                              deltaRank > 0 ? (
+                                <span className="rank-delta text-emerald-400">
+                                  <TrendingUp size={13} /> +{deltaRank}
+                                </span>
+                              ) : deltaRank < 0 ? (
+                                <span className="rank-delta text-rose-400">
+                                  <TrendingDown size={13} /> {deltaRank}
+                                </span>
+                              ) : (
+                                <span className="text-muted">0</span>
+                              )
+                            ) : (
+                              <span className="text-muted">---</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 4. RS / BTC */}
+                        <td>
+                          <div className="metric-stack-cell">
+                            <strong className={metrics.rsBtc > 0 ? 'text-emerald-400' : metrics.rsBtc < 0 ? 'text-rose-400' : 'text-muted'}>
+                              {fmtPct(metrics.rsBtc)}
+                            </strong>
+                            {win.percentiles?.rsBtc != null && (
+                              <span className="cell-subtext">P{Math.round(win.percentiles.rsBtc)}</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 5. RS / ETH */}
+                        <td>
+                          <div className="metric-stack-cell">
+                            <strong className={metrics.rsEth > 0 ? 'text-cyan-400' : metrics.rsEth < 0 ? 'text-rose-400' : 'text-muted'}>
+                              {fmtPct(metrics.rsEth)}
+                            </strong>
+                            {win.percentiles?.rsEth != null && (
+                              <span className="cell-subtext">P{Math.round(win.percentiles.rsEth)}</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 6. Spot Flow */}
+                        <td>
+                          <div className="metric-stack-cell">
+                            <strong className={metrics.spotCvd > 0 ? 'text-emerald-400' : metrics.spotCvd < 0 ? 'text-rose-400' : 'text-muted'}>
+                              {fmtCvd(metrics.spotCvd)}
+                            </strong>
+                            {metrics.spotFlowPressure != null && (
+                              <span className="cell-subtext">
+                                {fmtPct(metrics.spotFlowPressure * 100)} / vol
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 7. Derivatives (Flow / OI / Funding) */}
+                        <td>
+                          <div className="derivatives-cell">
+                            <span className={`conclusion-badge badge-${
+                              metrics.flowLabel === FLOW_LABELS.SPOT_SUPPORTED ? 'emerald' :
+                              metrics.flowLabel === FLOW_LABELS.DERIVATIVES_DOMINATED ? 'cyan' :
+                              metrics.flowLabel === FLOW_LABELS.SHORT_COVERING ? 'indigo' : 'slate'
+                            }`}>
+                              {metrics.flowLabelText || 'Hỗn hợp'}
+                            </span>
+                            {asset.hasFutures === true ? (
+                              <span className="cell-subtext">
+                                ΔOI {fmtPct(metrics.deltaOiBasePct)} · Fund {fmtPct((metrics.fundingAvgDaily || 0) * 100, true, 3)}/d
+                                {asset.futuresSource === 'okx' ? ' · OKX' : ''}
+                              </span>
+                            ) : asset.hasFutures === null || asset.futuresSource === 'error' ? (
+                              <span className="cell-subtext text-amber-400">Lỗi tải dữ liệu Futures</span>
+                            ) : (
+                              <span className="cell-subtext">Chỉ có Spot</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 8. Data Completeness */}
+                        <td>
+                          <div className="completeness-cell">
+                            {comp.isComplete ? (
+                              <span className="completeness-text text-emerald-400">
+                                <ShieldCheck size={14} /> Đủ 4 trụ
+                              </span>
+                            ) : totalScore != null ? (
+                              <span className="completeness-text text-amber-400" title={comp.missingReasons?.join(', ')}>
+                                <AlertTriangle size={14} /> Một phần ({(comp.missingPillars?.length ? comp.missingPillars : comp.degradedComponents)?.join('+')})
                               </span>
                             ) : (
-                              <span className="rank-flat text-muted">0</span>
-                            )
-                          ) : (
-                            <span className="text-muted">---</span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 4. RS / BTC */}
-                      <td>
-                        <div className="rs-cell">
-                          <strong className={metrics.rsBtc > 0 ? 'text-emerald-400' : metrics.rsBtc < 0 ? 'text-rose-400' : 'text-muted'}>
-                            {fmtPct(metrics.rsBtc)}
-                          </strong>
-                          {win.percentiles?.rsBtc != null && (
-                            <small className="text-muted text-xs">P{Math.round(win.percentiles.rsBtc)}</small>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 5. RS / ETH */}
-                      <td>
-                        <div className="rs-cell">
-                          <strong className={metrics.rsEth > 0 ? 'text-cyan-400' : metrics.rsEth < 0 ? 'text-rose-400' : 'text-muted'}>
-                            {fmtPct(metrics.rsEth)}
-                          </strong>
-                          {win.percentiles?.rsEth != null && (
-                            <small className="text-muted text-xs">P{Math.round(win.percentiles.rsEth)}</small>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 6. Spot Flow */}
-                      <td>
-                        <div className="flow-cell">
-                          <strong className={metrics.spotCvd > 0 ? 'text-emerald-400' : metrics.spotCvd < 0 ? 'text-rose-400' : 'text-muted'}>
-                            {fmtCvd(metrics.spotCvd)}
-                          </strong>
-                          {metrics.spotFlowPressure != null && (
-                            <small className="text-muted text-xs">
-                              {fmtPct(metrics.spotFlowPressure * 100)} / vol
-                            </small>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 7. Derivatives (Flow / OI / Funding) */}
-                      <td>
-                        <div className="derivatives-cell">
-                          <span className={`conclusion-badge badge-${
-                            metrics.flowLabel === FLOW_LABELS.SPOT_SUPPORTED ? 'emerald' :
-                            metrics.flowLabel === FLOW_LABELS.DERIVATIVES_DOMINATED ? 'cyan' :
-                            metrics.flowLabel === FLOW_LABELS.SHORT_COVERING ? 'indigo' : 'slate'
-                          }`}>
-                            {metrics.flowLabelText || 'Hỗn hợp'}
-                          </span>
-                          {asset.hasFutures === true ? (
-                            <small className="text-muted text-xs mt-1">
-                              ΔOI: {fmtPct(metrics.deltaOiBasePct)} · Fund: {fmtPct((metrics.fundingAvgDaily || 0) * 100, true, 3)}/d
-                              {asset.futuresSource === 'okx' ? ' · OKX' : ''}
-                            </small>
-                          ) : asset.hasFutures === null || asset.futuresSource === 'error' ? (
-                            <small className="text-amber-400 text-xs mt-1">Lỗi tải dữ liệu Futures</small>
-                          ) : (
-                            <small className="text-muted text-xs mt-1">Spot Only (Không có Futures)</small>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* 8. Data Completeness */}
-                      <td>
-                        <div className="completeness-cell">
-                          {comp.isComplete ? (
-                            <span className="complete-badge text-emerald-400 flex items-center text-xs">
-                              <ShieldCheck size={14} className="mr-1" /> ĐỦ 4 TRỤ
-                            </span>
-                          ) : totalScore != null ? (
-                            <span className="incomplete-badge text-amber-400 flex items-center text-xs" title={comp.missingReasons?.join(', ')}>
-                              <AlertTriangle size={14} className="mr-1" /> PHẦN ({(comp.missingPillars?.length ? comp.missingPillars : comp.degradedComponents)?.join('+')})
-                            </span>
-                          ) : (
-                            <span className="incomplete-badge text-amber-400 flex items-center text-xs" title={comp.missingReasons?.join(', ')}>
-                              <AlertTriangle size={14} className="mr-1" /> THIẾU ({comp.missingPillars?.join('+')})
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-
-                    {/* Expanded Row Details */}
-                    {isExpanded && (
-                      <tr className="scanner-details-row">
-                        <td colSpan={8}>
-                          <AssetRowDetails asset={asset} selectedWindow={selectedWindow} />
+                              <span className="completeness-text text-amber-400" title={comp.missingReasons?.join(', ')}>
+                                <AlertTriangle size={14} /> Thiếu ({comp.missingPillars?.join('+')})
+                              </span>
+                            )}
+                          </div>
                         </td>
                       </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+
+                      {/* Expanded Row Details */}
+                      {isExpanded && (
+                        <tr className="scanner-details-row">
+                          <td colSpan={8}>
+                            <AssetRowDetails asset={asset} selectedWindow={selectedWindow} />
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+
+      {/* ── 4. COMPANION SUPPLY OVERHANG PANEL (BELOW PRIMARY TABLE) ─────── */}
+      {!isModuleHidden('scanner_supply_overhang') && (
+        <SupplyOverhangPanel isActive={isActive} assets={hydratedAssets} />
+      )}
 
       {/* ── METHODOLOGY DRAWER MODAL ─────────────────────────────────────── */}
       <ScannerMethodologyDrawer

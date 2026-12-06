@@ -24,15 +24,15 @@ export default function SupplyOverhangPanel({ isActive, assets }) {
   );
 
   return (
-    <section className="glass-panel panel-padded leverage-panel" aria-label="Altcoin Supply Overhang">
-      <div className="chart-header">
+    <section className="scanner-overhang-section" aria-label="Altcoin Supply Overhang">
+      <div className="scanner-overhang-header">
         <div className="panel-title-with-tip">
-          <h3 className="chart-title">Altcoin Supply Overhang (Rủi ro Pha loãng &amp; Unlock)</h3>
+          <h3 className="scanner-section-title">Rủi ro pha loãng và mở khóa cung (Supply Overhang)</h3>
           <InfoTip metricKey="supplyOverhang" label="Giải thích Supply Overhang" />
         </div>
         <div className="leverage-panel-actions">
           {data && highCount > 0 && (
-            <span className="chart-badge font-mono text-amber" role="status">{highCount} mã overhang cao</span>
+            <span className="scanner-overhang-alert" role="status">{highCount} mã overhang cao</span>
           )}
           <ModuleMenu moduleId={moduleId} />
         </div>
@@ -40,9 +40,9 @@ export default function SupplyOverhangPanel({ isActive, assets }) {
 
       {ids && data ? (
         <>
-          <div className="scanner-actions-row" style={{ marginTop: 10 }}>
-            <label>
-              Tìm mã{' '}
+          <div className="scanner-filter-bar scanner-overhang-toolbar">
+            <label className="filter-group">
+              <span className="filter-label">Tìm mã</span>
               <input
                 className="scanner-select"
                 type="search"
@@ -51,17 +51,17 @@ export default function SupplyOverhangPanel({ isActive, assets }) {
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <label className="scanner-checkbox-label">
               <input type="checkbox" checked={highOnly} onChange={(event) => setHighOnly(event.target.checked)} />
-              Chỉ hiện cảnh báo ({highCount})
+              <span>Chỉ hiện cảnh báo ({highCount})</span>
             </label>
-            <span className="leverage-note" role="status" style={{ marginLeft: 'auto' }}>
+            <span className="filter-count-summary" role="status">
               {filtered.length} dòng · {covered}/{assets.length} tài sản có dữ liệu CoinGecko
             </span>
           </div>
 
           {filtered.length ? (
-            <div className="scanner-table-wrapper supply-overhang-table" style={{ marginTop: 10 }}>
+            <div className="scanner-table-scroll supply-overhang-table">
               <table className="scanner-table">
                 <thead>
                   <tr>
@@ -79,7 +79,7 @@ export default function SupplyOverhangPanel({ isActive, assets }) {
                       <tr key={symbol}>
                         <th scope="row">{symbol}</th>
                         <td>
-                          {floatVal == null ? '—' : (
+                          {floatVal == null ? '-' : (
                             <div className="overhang-float-cell">
                               <div className="overhang-float-bar">
                                 <div className={`overhang-float-fill ${isLowFloat ? 'is-low' : ''}`} style={{ width: `${clampPct(floatVal)}%` }} />
@@ -88,11 +88,11 @@ export default function SupplyOverhangPanel({ isActive, assets }) {
                             </div>
                           )}
                         </td>
-                        <td className={metrics?.fdvToMc >= OVERHANG_FDV_MULTIPLE ? 'text-amber' : undefined}>
-                          {metrics?.fdvToMc == null ? '—' : `${metrics.fdvToMc.toFixed(2)}×`}
+                        <td className={metrics?.fdvToMc >= OVERHANG_FDV_MULTIPLE ? 'text-amber-400' : undefined}>
+                          {metrics?.fdvToMc == null ? '-' : `${metrics.fdvToMc.toFixed(2)}×`}
                         </td>
                         <td>
-                          {metrics?.high ? <span className="overhang-pill">Overhang cao</span> : '—'}
+                          {metrics?.high ? <span className="overhang-pill">Overhang cao</span> : '-'}
                         </td>
                       </tr>
                     );
@@ -100,17 +100,17 @@ export default function SupplyOverhangPanel({ isActive, assets }) {
                 </tbody>
               </table>
             </div>
-          ) : <p className="leverage-note">Không có tài sản khớp bộ lọc.</p>}
+          ) : <p className="scanner-overhang-empty">Không có tài sản khớp bộ lọc.</p>}
         </>
       ) : (
-        <p className="leverage-note" role="status">
-          {!ids ? 'Cần snapshot Scanner có mã CoinGecko.' : data === undefined ? 'Đang tải dữ liệu cung từ CoinGecko…' : 'Chưa lấy được dữ liệu cung từ CoinGecko.'}
+        <p className="scanner-overhang-empty" role="status">
+          {!ids ? 'Cần snapshot Scanner có mã CoinGecko.' : data === undefined ? 'Đang tải dữ liệu cung từ CoinGecko...' : 'Chưa lấy được dữ liệu cung từ CoinGecko.'}
         </p>
       )}
 
-      <details className="leverage-method">
+      <details className="leverage-method scanner-overhang-method">
         <summary>Ngưỡng cảnh báo Supply Overhang</summary>
-        <p>Float % = cung lưu hành / cung tối đa. Cờ bật khi Float ≤ {OVERHANG_FLOAT_PCT}% hoặc FDV / MC ≥ {OVERHANG_FDV_MULTIPLE}×. Thiếu cung tối đa thì Float hiển thị “—”.</p>
+        <p>Float % = cung lưu hành / cung tối đa. Cờ bật khi Float ≤ {OVERHANG_FLOAT_PCT}% hoặc FDV / MC ≥ {OVERHANG_FDV_MULTIPLE}×. Thiếu cung tối đa thì Float hiển thị "-".</p>
       </details>
     </section>
   );
