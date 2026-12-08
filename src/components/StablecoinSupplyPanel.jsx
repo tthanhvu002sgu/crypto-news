@@ -14,7 +14,6 @@ const signedPercent = new Intl.NumberFormat('vi-VN', {
   style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
 });
 const utcDate = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeZone: 'UTC' });
-const clampPct = (value) => Math.max(4, Math.min(100, value));
 
 function SupplyDeltaChart({ history }) {
   if (!history.some(({ delta30, delta90 }) => delta30 !== null || delta90 !== null)) {
@@ -69,6 +68,7 @@ export default function StablecoinSupplyPanel({ isActive, moduleId }) {
   }, [isActive]);
 
   const w30 = snapshot?.windows?.find(({ days }) => days === 30);
+  const meterMaxPct = Math.max(10, ...(snapshot?.windows ?? []).map(({ deltaPct }) => Math.abs(deltaPct ?? 0)));
   const flowBadge = snapshot?.isStale
     ? ['DỮ LIỆU CŨ', 'text-amber']
     : w30?.deltaUsd > 0
@@ -99,7 +99,7 @@ export default function StablecoinSupplyPanel({ isActive, moduleId }) {
               <small>Mốc {utcDate.format(snapshot.date * 1000)} UTC · DefiLlama</small>
             </div>
             {snapshot.windows.map(({ days, baselineDate, deltaUsd, deltaPct }) => {
-              const barWidth = deltaPct != null ? clampPct(Math.abs(deltaPct) * (days === 30 ? 12 : 6)) : null;
+              const barWidth = deltaPct != null ? (Math.abs(deltaPct) / meterMaxPct) * 100 : null;
               const tone = deltaUsd > 0 ? '' : deltaUsd < 0 ? 'tone-rose' : 'tone-slate';
               return (
                 <div key={days}>
