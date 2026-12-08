@@ -200,6 +200,7 @@ export default function CmeCotCard({ cotData, etfHistory, isActive = true, theme
   const netChartOptions = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
+    interaction: { mode: 'index', axis: 'x', intersect: false },
     plugins: {
       legend: {
         position: 'top',
