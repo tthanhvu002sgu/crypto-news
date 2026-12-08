@@ -1,6 +1,8 @@
 import axios from 'axios';
 import { getFredCsvObservation } from './api.js';
-import { buildCryptoCarry, normalizeCarryQuote, rankCarryFutures } from './cryptoCarryEngine.js';
+import { buildCryptoCarry, normalizeCarryQuote, normalizeCarryTreasury, rankCarryFutures } from './cryptoCarryEngine.js';
+import bundledTreasury from '../data/treasury3m.json' with { type: 'json' };
+import { GITHUB_RAW_BASE } from './scannerConfig.js';
 import { fetchCached } from '../utils/cache.js';
 
 const DERIBIT_PUBLIC = 'https://www.deribit.com/api/v2/public';
@@ -32,11 +34,20 @@ async function getDatedQuote() {
   return null;
 }
 
-async function getTreasury() {
+export async function getTreasury() {
   if (typeof window === 'undefined') return getFredCsvObservation('DGS3MO');
-  if (window.location.hostname.endsWith('.github.io')) return null;
-  const { data } = await axios.get('/api/treasury-3m', { timeout: 8000 });
-  return typeof data?.date === 'string' && Number.isFinite(data.value) ? data : null;
+  const snapshotUrl = `${GITHUB_RAW_BASE}/HEAD/src/data/treasury3m.json`;
+  const sources = window.location.hostname.endsWith('.github.io')
+    ? [snapshotUrl] : ['/api/treasury-3m', snapshotUrl];
+  for (const url of sources) {
+    try {
+      const { data } = await axios.get(url, { timeout: 8000 });
+      if (Number.isFinite(data?.value) && normalizeCarryTreasury(data, Date.now())) return data;
+    } catch {
+      // Continue to the next dated FRED observation.
+    }
+  }
+  return normalizeCarryTreasury(bundledTreasury, Date.now()) ? bundledTreasury : null;
 }
 
 export function getCryptoCarry() {

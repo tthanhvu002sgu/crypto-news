@@ -34,11 +34,15 @@ export function normalizeCarryQuote(contract, ticker, now) {
   return { instrument: contract.instrument, expiry: contract.expiry, timestamp, future, spot, quotedSpreadPct };
 }
 
-export function buildCryptoCarry(quote, observation, now) {
+export function normalizeCarryTreasury(observation, now) {
   const treasuryDay = /^\d{4}-\d{2}-\d{2}$/.test(observation?.date ?? '') ? parseEtfDateToUtc(observation.date) : null;
   const rate = finiteNumber(observation?.value);
-  const treasury = rate !== null && treasuryDay && treasuryDay.getTime() <= now && now - treasuryDay.getTime() <= 7 * DAY_MS
+  return rate !== null && treasuryDay && treasuryDay.getTime() <= now && now - treasuryDay.getTime() <= 7 * DAY_MS
     ? { date: observation.date, rate } : null;
+}
+
+export function buildCryptoCarry(quote, observation, now) {
+  const treasury = normalizeCarryTreasury(observation, now);
   const dte = quote ? (quote.expiry - Math.min(quote.timestamp, now)) / DAY_MS : null;
   const basis = quote && dte >= 60 && dte <= 120 && now - quote.timestamp <= QUOTE_MAX_AGE_MS &&
     quote.timestamp <= now + QUOTE_CLOCK_SKEW_MS

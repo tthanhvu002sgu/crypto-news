@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import axios from 'axios';
 import { buildCryptoCarry, normalizeCarryQuote, rankCarryFutures, summarizeCarryContext } from './cryptoCarryEngine.js';
-import { getCryptoCarry } from './cryptoCarryService.js';
+import { getCryptoCarry, getTreasury } from './cryptoCarryService.js';
 import treasury3m from '../../api/treasury-3m.js';
 import staticFlowHistory from '../data/etfFlowHistoryStatic.json' with { type: 'json' };
 import { parseEtfDateToUtc } from '../utils/etfFlows.js';
@@ -34,6 +34,33 @@ function ticker(instrument_name, overrides = {}) {
 
 const [contract] = rankCarryFutures([instrument('BTC-6MAR27', 90)], NOW);
 const fred = { date: '2026-12-04', value: 3.2 };
+
+test('Pages reads the daily snapshot and API-backed hosts recover from stale or failed responses', async (t) => {
+  t.mock.method(Date, 'now', () => NOW);
+  const location = { hostname: 'example.github.io' };
+  globalThis.window = { location };
+  t.after(() => { delete globalThis.window; });
+  const requests = [];
+  let apiFails = false;
+  t.mock.method(axios, 'get', async (url) => {
+    requests.push(url);
+    if (url === '/api/treasury-3m') {
+      if (apiFails) throw new Error('HTTP 502');
+      return { data: { ...fred, date: '2026-11-01' } };
+    }
+    assert.match(url, /^https:\/\/raw\.githubusercontent\.com\/.+\/HEAD\/src\/data\/treasury3m\.json$/);
+    return { data: fred };
+  });
+  assert.deepEqual(await getTreasury(), fred);
+  assert.equal(requests.length, 1);
+  location.hostname = 'localhost';
+  for (apiFails of [false, true]) {
+    requests.length = 0;
+    assert.deepEqual(await getTreasury(), fred);
+    assert.equal(requests[0], '/api/treasury-3m');
+    assert.equal(requests.length, 2);
+  }
+});
 
 test('ranks only active BTC/USD dated futures by distance from 90 days', () => {
   const candidates = rankCarryFutures([
