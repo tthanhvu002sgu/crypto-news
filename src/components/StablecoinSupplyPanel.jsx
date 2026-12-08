@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Line } from 'react-chartjs-2';
 import ModuleMenu from './ModuleMenu';
 import { InfoTip } from './Tooltip';
 import { getStablecoinSupplyDelta, STABLECOIN_SUPPLY_REFRESH_MS } from '../services/stablecoinSupply';
@@ -14,6 +15,41 @@ const signedPercent = new Intl.NumberFormat('vi-VN', {
 });
 const utcDate = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeZone: 'UTC' });
 const clampPct = (value) => Math.max(4, Math.min(100, value));
+
+function SupplyDeltaChart({ history }) {
+  if (!history.some(({ delta30, delta90 }) => delta30 !== null || delta90 !== null)) {
+    return <p className="leverage-note">Chưa đủ lịch sử để vẽ biến động cung 30 và 90 ngày.</p>;
+  }
+  const datasets = [
+    { key: 'delta30', label: '30 ngày', color: '#34d399' },
+    { key: 'delta90', label: '90 ngày', color: '#60a5fa' },
+  ].map(({ key, label, color }) => ({
+    label, data: history.map(point => point[key]), borderColor: color, backgroundColor: color,
+    borderWidth: 2, pointRadius: 1.5, pointHoverRadius: 4, spanGaps: false,
+  }));
+  return (
+    <>
+      <h4>Biến động cung ròng theo ngày · 90 ngày gần nhất</h4>
+      <div style={{ position: 'relative', height: 220, minWidth: 0 }}>
+        <Line aria-label="Biến động cung stablecoin bằng USD so với 30 và 90 ngày trước" role="img"
+          data={{ labels: history.map(({ date }) => utcDate.format(date * 1000)), datasets }}
+          options={{
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+              x: { ticks: { maxTicksLimit: 5, maxRotation: 0 } },
+              y: { beginAtZero: true, ticks: { callback: value => usd.format(value) } },
+            },
+            plugins: {
+              legend: { display: true },
+              tooltip: { callbacks: { label: item => `${item.dataset.label}: ${signedUsd.format(item.parsed.y)}` } },
+            },
+          }}
+        />
+      </div>
+    </>
+  );
+}
 
 export default function StablecoinSupplyPanel({ isActive, moduleId }) {
   const [snapshot, setSnapshot] = useState(undefined);
@@ -81,6 +117,7 @@ export default function StablecoinSupplyPanel({ isActive, moduleId }) {
               );
             })}
           </dl>
+          <SupplyDeltaChart history={snapshot.history} />
           <p className="leverage-note">Độc lập với giá BTC · đo trực tiếp dòng tiền fiat nạp/rút khỏi hệ sinh thái crypto (mệnh giá 1 USD).</p>
         </>
       ) : (

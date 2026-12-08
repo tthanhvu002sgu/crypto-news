@@ -46,11 +46,20 @@ export function calculateStablecoinSupplyDelta(rows, now = Date.now()) {
     const deltaUsd = baseline === undefined ? null : supplyUsd - baseline;
     return { days, baselineDate, deltaUsd, deltaPct: deltaUsd === null ? null : deltaUsd / baseline * 100 };
   });
-  return { date: latest, supplyUsd, windows };
+  const history = Array.from({ length: 90 }, (_, index) => {
+    const date = latest - (89 - index) * DAY_SECONDS;
+    const supply = byDay.get(date);
+    const delta = (days) => {
+      const baseline = byDay.get(date - days * DAY_SECONDS);
+      return supply === undefined || baseline === undefined ? null : supply - baseline;
+    };
+    return { date, delta30: delta(30), delta90: delta(90) };
+  });
+  return { date: latest, supplyUsd, windows, history };
 }
 
 export async function getStablecoinSupplyDelta() {
-  const snapshot = await fetchCached('stablecoin_supply_delta_v1', async () => (
+  const snapshot = await fetchCached('stablecoin_supply_delta_v2', async () => (
     calculateStablecoinSupplyDelta(await fetchStablecoinSupplyHistory())
   ), STABLECOIN_SUPPLY_REFRESH_MS, null, null, false, 24 * STABLECOIN_SUPPLY_REFRESH_MS);
   if (!snapshot) return null;

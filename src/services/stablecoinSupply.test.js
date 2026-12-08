@@ -26,7 +26,12 @@ test('compares exact UTC dates for 30D and 90D using circulating USD-pegged supp
     row(LATEST - 30 * DAY, '100'), row(TODAY, 500),
     row(LATEST - 90 * DAY, 160), row(LATEST, 120),
   ], NOW);
-  assert.deepEqual(result, {
+  const { history, ...summary } = result;
+  assert.equal(history.length, 90);
+  assert.equal(history[0].date, LATEST - 89 * DAY);
+  assert.deepEqual(history.at(-2), { date: LATEST - DAY, delta30: null, delta90: null });
+  assert.deepEqual(history.at(-1), { date: LATEST, delta30: 20, delta90: -40 });
+  assert.deepEqual(summary, {
     date: LATEST, supplyUsd: 120, windows: [
       { days: 30, baselineDate: LATEST - 30 * DAY, deltaUsd: 20, deltaPct: 20 },
       { days: 90, baselineDate: LATEST - 90 * DAY, deltaUsd: -40, deltaPct: -25 },
