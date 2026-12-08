@@ -150,7 +150,9 @@ test('math_v3: fixes cold-start GIFT bug, wash-volume distortion, and dual-confi
 
 test('math_v3 SOP on BTCUSDT 1W: preserves exact 20 GB bars and detects ATH-only RB cycle tops', async () => {
   const btcCandles = await loadCandlesFromFile(fileURLToPath(new URL('../data/BTCUSDT_1w_10000.json', import.meta.url)));
-  const { series } = calculateMacroDashboard(btcCandles, MACRO_SOP_PRESET);
+  // Anchor historical regression window to 2026-11-23 so live weekly cache refreshes stay deterministic
+  const historicalCandles = btcCandles.filter((c) => c.time.toISOString().slice(0, 10) <= '2026-11-23');
+  const { series } = calculateMacroDashboard(historicalCandles, MACRO_SOP_PRESET);
 
   const gbs = series.filter((r) => isGreenBubble(r));
   const rbs = series.filter((r) => isRedBubble(r));

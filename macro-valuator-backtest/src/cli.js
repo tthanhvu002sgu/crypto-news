@@ -47,7 +47,10 @@ Backtest Options:
   --fee-bps <n>            Fee/slippage per trade in bps (default: 10 = 0.10%)
   --horizons <a,b,c,d>     Forward return horizons in bars (default: 4,12,26,52 for W)
   --strategies <list>      Comma-separated keys or "all" (${Object.keys(BUILTIN_STRATEGIES).join(', ')})
-  --out-dir <path>         Export summary.json, series.csv, trades.csv (default: ./outputs)
+  --project-bars <n>       Future projection bars (overrides --project-until; 0 disables)
+  --project-until <date>   Extrapolate valuation channels until YYYY-MM-DD (default: 2031-12-31)
+  --out-dir <path>         Export summary.json, series.csv, trades.csv, chart.html (default: ./outputs)
+  --no-chart               Skip generating chart.html
   --no-export              Do not write output files
   --help                   Show this help message
 `);
@@ -73,7 +76,10 @@ function parseArgs(argv) {
     feeBps: 10,
     horizons: null,
     strategies: Object.keys(BUILTIN_STRATEGIES),
+    projectBars: null,
+    projectUntil: undefined,
     outDir: path.join(ROOT_DIR, 'outputs'),
+    exportChart: true,
     exportFiles: true,
     settings: {},
   };
@@ -192,8 +198,17 @@ function parseArgs(argv) {
           : val.split(',').map((s) => s.trim()).filter(Boolean);
         break;
       }
+      case '--project-bars':
+        args.projectBars = parseFiniteArg(flag, next(), { min: 0 });
+        break;
+      case '--project-until':
+        args.projectUntil = next();
+        break;
       case '--out-dir':
         args.outDir = path.resolve(next());
+        break;
+      case '--no-chart':
+        args.exportChart = false;
         break;
       case '--no-export':
         args.exportFiles = false;
@@ -274,6 +289,8 @@ async function main() {
     feeBps: args.feeBps,
     executionMode: args.exec,
     strategies: args.strategies,
+    projectionBars: args.projectBars,
+    projectUntil: args.projectUntil,
   });
 
   const { meta, currentSnapshot, forwardStudies, strategies, dcaComparison } = report;
@@ -291,6 +308,12 @@ async function main() {
   console.log(
     `Date: ${currentSnapshot.time.toISOString().slice(0, 10)} | Price: ${fmtUsd(currentSnapshot.price)} | Fair Value: ${fmtUsd(currentSnapshot.fairValue)} (${fmtPct(currentSnapshot.versusFairValue)})`,
   );
+  if (report.liveCandle) {
+    const liveVsFv = currentSnapshot.fairValue > 0 ? ((report.liveCandle.close / currentSnapshot.fairValue - 1) * 100) : 0;
+    console.log(
+      `Live Unclosed (${report.liveCandle.time.toISOString().slice(0, 10)}): ${fmtUsd(report.liveCandle.close)} (${fmtPct(liveVsFv)} vs FV)`,
+    );
+  }
   console.log(
     `Decision: ${currentSnapshot.decision} (Score ${currentSnapshot.composite}) | Valuator: ${currentSnapshot.valZone} (Z_L=${currentSnapshot.valZLong.toFixed(2)}, Z_S=${currentSnapshot.valZShort.toFixed(2)}) | PnL: ${currentSnapshot.pnlZone} (${currentSnapshot.percentile.toFixed(1)}%ile, wAvg=${fmtPct(currentSnapshot.weightedAverage)})`,
   );
@@ -351,8 +374,19 @@ async function main() {
   ]);
 
   if (args.exportFiles) {
-    await exportBacktestArtifacts(args.outDir, report);
-    console.log(`\nExported artifacts -> ${args.outDir} (summary.json, series.csv, trades.csv)`);
+    await exportBacktestArtifacts(args.outDir, report, {
+      symbol: args.symbol,
+      exportChart: args.exportChart,
+      projectionBars: args.projectBars,
+      projectUntil: args.projectUntil,
+    });
+    const artifactList = args.exportChart
+      ? 'summary.json, series.csv, trades.csv, chart.html'
+      : 'summary.json, series.csv, trades.csv';
+    console.log(`\nExported artifacts -> ${args.outDir} (${artifactList})`);
+    if (args.exportChart) {
+      console.log(`Interactive chart -> ${path.join(args.outDir, 'chart.html')}`);
+    }
   }
 }
 

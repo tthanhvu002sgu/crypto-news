@@ -12,10 +12,12 @@ macro-valuator-backtest/
 │   ├── engine.js        # Logic Valuator + PnL Matrix (100% Pine parity, strictly causal)
 │   ├── dataLoader.js    # Tải Binance Spot klines (data-api.binance.vision) hoặc đọc CSV/JSON
 │   ├── backtester.js    # Forward return studies, Strategy simulation, DCA comparison, CSV/JSON export
+│   ├── chartExporter.js # Ngoại suy kênh định giá + nón xác suất lịch sử & xuất biểu đồ HTML tương tác
 │   └── cli.js           # Command-line runner
 └── test/
     ├── engine.test.js   # Kiểm tra Pine parity & causal no-lookahead invariance
-    └── backtester.test.js
+    ├── backtester.test.js
+    └── chartExporter.test.js
 ```
 
 ## Chạy nhanh
@@ -52,6 +54,13 @@ node src/cli.js --cost-method EMA --weight-scheme Short-heavy --z-mode Adaptive 
 
 # Khớp giá đóng cửa (close) thay vì giá mở cửa nến kế tiếp (next_open)
 node src/cli.js --exec close
+
+# Tùy chỉnh mốc phóng chiếu tương lai trên biểu đồ (mặc định đến 2031-12-31; hoặc đặt --project-bars 0 để tắt)
+node src/cli.js --preset sop --project-until 2031-12-31
+node src/cli.js --preset sop --project-bars 52
+
+# Bỏ qua xuất file chart.html nếu chỉ cần JSON/CSV
+node src/cli.js --no-chart
 ```
 
 ## Các chiến lược tích hợp sẵn
@@ -65,6 +74,7 @@ node src/cli.js --exec close
 
 ## File xuất ra (`./outputs`)
 
-- `summary.json`: Meta, snapshot mới nhất, bảng thống kê forward return theo Decision / ValZone / PnLZone / Alert, kết quả các chiến lược và DCA.
+- `summary.json`: Meta, snapshot mới nhất, dữ liệu ngoại suy (`projection`), bảng thống kê forward return theo Decision / ValZone / PnLZone / Alert, kết quả các chiến lược và DCA.
 - `series.csv`: Toàn bộ chuỗi thời gian theo từng nến (`fairValue`, `bandUpper`, `bandLower`, `valZLong`, `valZShort`, `weightedAverage`, `percentile`, `valZone`, `pnlZone`, `composite`, `decision`, ...).
 - `trades.csv`: Nhật ký khớp lệnh chi tiết của từng chiến lược.
+- `chart.html`: Biểu đồ tương tác tự chứa (offline, zero-dependency) gồm: Giá + Fair Value + kênh ngoại suy tương lai (`GIFT / CHEAP / EXP / BUBBLE`) + nón xác suất lịch sử (`p25–median–p75`), Composite/Z-Score oscillator, đường Equity Curve các chiến lược và bảng tổng hợp hiệu suất.

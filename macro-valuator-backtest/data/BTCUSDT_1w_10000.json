@@ -5811,12 +5811,36 @@
     "time": "2026-11-23T00:00:00.000Z",
     "open": 61271.09,
     "high": 64603.12,
-    "low": 58456.25,
-    "close": 58718.64,
-    "volume": 60142.27351,
+    "low": 57300.38,
+    "close": 60013.02,
+    "volume": 139446.14279,
     "closeTime": 1795996799999,
-    "quoteVolume": 3659930032.7210956,
-    "takerBuyQuoteVolume": 1859092015.2305477,
+    "quoteVolume": 8419120080.984842,
+    "takerBuyQuoteVolume": 4262007798.4650154,
+    "isClosed": true
+  },
+  {
+    "time": "2026-11-30T00:00:00.000Z",
+    "open": 60013.02,
+    "high": 61500,
+    "low": 40832.87,
+    "close": 46428.74,
+    "volume": 493130.27367,
+    "closeTime": 1796601599999,
+    "quoteVolume": 24660355274.45573,
+    "takerBuyQuoteVolume": 12387191890.618893,
+    "isClosed": true
+  },
+  {
+    "time": "2026-12-07T00:00:00.000Z",
+    "open": 46428.48,
+    "high": 48468.28,
+    "low": 45867.57,
+    "close": 48082.27,
+    "volume": 16989.96538,
+    "closeTime": 1797206399999,
+    "quoteVolume": 805639640.9747117,
+    "takerBuyQuoteVolume": 376592420.4285179,
     "isClosed": false
   }
 ]

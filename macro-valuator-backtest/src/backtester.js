@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { barsPerYear, calculateMacroDashboard, ZONES } from './engine.js';
+import { computeMacroProjection, exportBacktestChart } from './chartExporter.js';
 
 export const DEFAULT_HORIZONS_BY_TF = Object.freeze({
   D: [30, 90, 180, 365],
@@ -691,11 +692,23 @@ export function runBacktest(candles, options = {}) {
     executionMode = 'next_open',
     dcaBaseAmount = 1000,
     strategies = Object.keys(BUILTIN_STRATEGIES),
+    projectionBars = null,
+    projectUntil = undefined,
   } = options;
 
   const filteredCandles = closedOnly
     ? candles.filter((c) => c.isClosed !== false)
     : candles;
+
+  let liveCandle = null;
+  if (closedOnly) {
+    for (let i = candles.length - 1; i >= 0; i -= 1) {
+      if (candles[i]?.isClosed === false) {
+        liveCandle = candles[i];
+        break;
+      }
+    }
+  }
 
   const dashboard = calculateMacroDashboard(filteredCandles, settings);
   const { series } = dashboard;
@@ -806,7 +819,7 @@ export function runBacktest(candles, options = {}) {
     timeframe: tf,
   });
 
-  return {
+  const report = {
     meta: {
       totalBars: series.length,
       evalBars: endIndex - startIndex + 1,
@@ -824,6 +837,7 @@ export function runBacktest(candles, options = {}) {
       settings: dashboard.settings,
     },
     currentSnapshot: dashboard.current,
+    liveCandle,
     forwardStudies: {
       byDecision: forwardByDecision,
       byValZone: forwardByValZone,
@@ -835,14 +849,24 @@ export function runBacktest(candles, options = {}) {
     greenBubbleDca,
     series,
   };
+  const projOpts = { projectionBars };
+  if (projectUntil !== undefined) projOpts.projectUntil = projectUntil;
+  report.projection = computeMacroProjection(report, projOpts);
+  return report;
 }
 
-export async function exportBacktestArtifacts(outDir, report) {
+export async function exportBacktestArtifacts(outDir, report, options = {}) {
   await fs.mkdir(outDir, { recursive: true });
+  const { exportChart = true, symbol = 'BTCUSDT', projectionBars = null, projectUntil = undefined } = options;
+
+  const projOpts = { projectionBars };
+  if (projectUntil !== undefined) projOpts.projectUntil = projectUntil;
 
   const summaryPayload = {
     meta: report.meta,
     currentSnapshot: report.currentSnapshot,
+    liveCandle: report.liveCandle || null,
+    projection: report.projection || computeMacroProjection(report, projOpts),
     forwardStudies: report.forwardStudies,
     dcaComparison: report.dcaComparison,
     greenBubbleDca: report.greenBubbleDca,
@@ -928,4 +952,8 @@ export async function exportBacktestArtifacts(outDir, report) {
     [tradeHeader, ...tradeLines].join('\n'),
     'utf8',
   );
+
+  if (exportChart) {
+    await exportBacktestChart(outDir, report, { symbol, ...projOpts });
+  }
 }
