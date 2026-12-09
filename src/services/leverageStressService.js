@@ -1,11 +1,12 @@
 import axios from 'axios';
-import { POSITIONING_RANGES, positioningWindow } from './binancePositioning.js';
+import { LONG_SHORT_RANGES, POSITIONING_RANGES, positioningWindow } from './binancePositioning.js';
 import { fetchCached } from '../utils/cache.js';
 import { getBtcPerpDepthBands, getCoinalyzeLiquidationHistory, getLongShortRatio, getOIHistory } from './api.js';
 import {
   buildLeverageStress, finiteNumber, normalizeMetricHistory, normalizeVenueSnapshot, summarizeBaseline,
 } from './leverageStressEngine.js';
 import { ADL_VENUES, buildAdlStress } from './adlStressEngine.js';
+import { GITHUB_RAW_BASE } from './scannerConfig.js';
 
 const SYMBOL = 'BTCUSDT';
 const BINANCE = 'https://fapi.binance.com';
@@ -31,9 +32,9 @@ function cached(key, fetchData, ttl, maxStale, force = false) {
   return request;
 }
 
-async function get(url, params) {
+async function get(url, params, timeout = 6000) {
   try {
-    return (await axios.get(url, { params, timeout: 6000 })).data;
+    return (await axios.get(url, { params, timeout })).data;
   } catch {
     return null;
   }
@@ -187,6 +188,39 @@ export async function getBinancePositioningHistory(metric, range, force = false)
   if (!history || history.expiresAt < now) return null;
   const points = positioningWindow(history.points, range, now);
   return points.length ? { ...history, points } : null;
+}
+
+export async function getBybitLongShortHistory(range, force = false) {
+  const { period, limit, ttl } = LONG_SHORT_RANGES[range];
+  const maxStale = 3 * ttl;
+  return cached(`btc_bybit_long_short_${range}`, async () => {
+    const payload = await get(`${BYBIT}/account-ratio`, { category: 'linear', symbol: SYMBOL, period, limit });
+    const rows = payload?.retCode === 0 && Array.isArray(payload.result?.list) ? payload.result.list : [];
+    const now = Date.now();
+    const points = positioningWindow(normalizeMetricHistory(rows.flatMap((row) => {
+      const long = finiteNumber(row?.buyRatio);
+      const short = finiteNumber(row?.sellRatio);
+      return long !== null && long >= 0 && short > 0
+        ? [{ timestamp: row.timestamp, value: long / short }] : [];
+    })), range, now);
+    return points.length ? { points, expiresAt: now + maxStale, isStale: false } : null;
+  }, ttl, maxStale, force);
+}
+
+export async function getOkxLongShortHistory(range, force = false) {
+  const { period, ttl } = LONG_SHORT_RANGES[range];
+  const maxStale = 3 * ttl;
+  return cached(`btc_okx_long_short_${range}`, async () => {
+    const isPages = typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');
+    const live = isPages ? null : await get('/api/okx-positioning', { range }, 11_000);
+    const snapshot = live?.points?.length ? null : await get(
+      `${GITHUB_RAW_BASE}/codex/okx-positioning-data/okx-positioning.json`,
+    );
+    const rows = live?.points?.length ? live.points : snapshot?.[period === '1d' ? 'daily' : 'hourly'];
+    const now = Date.now();
+    const points = positioningWindow(normalizeMetricHistory(Array.isArray(rows) ? rows : []), range, now);
+    return points.length ? { points, expiresAt: now + maxStale, isStale: false } : null;
+  }, ttl, maxStale, force);
 }
 
 function okxHistoryUrl() {

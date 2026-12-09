@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import axios from 'axios';
-import { getBinancePositioningHistory, getLeverageStress } from './leverageStressService.js';
+import { getBinancePositioningHistory, getLeverageStress, getOkxLongShortHistory } from './leverageStressService.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -9,6 +9,25 @@ const DAY = 24 * HOUR;
 const TODAY = Date.UTC(2026, 11, 6);
 const NOW = TODAY + 7 * HOUR;
 const DAYS = Array.from({ length: 30 }, (_, index) => TODAY - (29 - index) * DAY);
+
+test('OKX on GitHub Pages reads actual points from the published snapshot', async (t) => {
+  const originalWindow = globalThis.window;
+  globalThis.window = { location: { hostname: 'example.github.io' } };
+  t.after(() => {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  });
+  t.mock.method(Date, 'now', () => NOW);
+  const points = [{ timestamp: TODAY - DAY, value: 1.6 }];
+  mockResponses(t, {
+    '/tthanhvu002sgu/crypto-news/codex/okx-positioning-data/okx-positioning.json': () => ({
+      hourly: [{ timestamp: TODAY, value: 1.8 }],
+      daily: [...points, { timestamp: TODAY - 90 * DAY, value: 1.2 }],
+    }),
+  });
+  const result = await getOkxLongShortHistory('90D', true);
+  assert.deepEqual(result?.points, points);
+});
 
 function mockResponses(t, responses) {
   const original = axios.defaults.adapter;

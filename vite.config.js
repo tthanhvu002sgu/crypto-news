@@ -1,18 +1,21 @@
+import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import treasury3m from './api/treasury-3m.js'
+import okxPositioning from './api/okx-positioning.js'
 
-const mountTreasuryRoute = ({ middlewares }) => {
+const mountDataRoutes = ({ middlewares }) => {
   middlewares.use('/api/treasury-3m', treasury3m)
+  middlewares.use('/api/okx-positioning', okxPositioning)
 }
 
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.VERCEL ? "/" : "/crypto-news/",
   plugins: [react(), {
-    name: 'treasury-3m',
-    configureServer: mountTreasuryRoute,
-    configurePreviewServer: mountTreasuryRoute,
+    name: 'data-routes',
+    configureServer: mountDataRoutes,
+    configurePreviewServer: mountDataRoutes,
   }],
   server: {
     proxy: {

@@ -1,0 +1,42 @@
+name: Update OKX long/short history
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: okx-positioning
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      DATA_BRANCH: codex/okx-positioning-data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/updateOkxPositioning.mjs "$RUNNER_TEMP/okx-positioning.json"
+      - name: Publish history
+        run: |
+          ref=$(git ls-remote origin "refs/heads/$DATA_BRANCH")
+          if [ -n "$ref" ]; then
+            git fetch --depth=1 origin "refs/heads/$DATA_BRANCH"
+            git switch --detach FETCH_HEAD
+          else
+            git switch --orphan "$DATA_BRANCH"
+            printf '%s\n' '{"ignoreCommand":"exit 0"}' > vercel.json
+          fi
+          cp "$RUNNER_TEMP/okx-positioning.json" okx-positioning.json
+          git add okx-positioning.json vercel.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Update OKX long/short history'
+            git push origin "HEAD:refs/heads/$DATA_BRANCH"
+          fi

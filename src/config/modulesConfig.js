@@ -29,7 +29,7 @@ export const MODULES_CONFIG = {
   hft_capital_flow: { id: 'hft_capital_flow', label: 'Capital Flow In / Out (24H)', category: 'Order Flow' },
   hft_cvd: { id: 'hft_cvd', label: 'CVD & Order Flow (Spot vs Futures)', category: 'Order Flow' },
   hft_vpin: { id: 'hft_vpin', label: 'VPIN · Order Flow Toxicity', category: 'Order Flow' },
-  dash_ls_chart: { id: 'dash_ls_chart', label: 'Long/Short Ratio (Binance)', category: 'Order Flow' },
+  dash_ls_chart: { id: 'dash_ls_chart', label: 'Long/Short Ratio', category: 'Order Flow' },
   dash_oi_chart: { id: 'dash_oi_chart', label: 'Open Interest (Binance, BTC)', category: 'Order Flow' },
   hft_whale_walls: { id: 'hft_whale_walls', label: 'Limit Order (Whale Walls)', category: 'Order Flow' },
   hft_target_liq: { id: 'hft_target_liq', label: 'Limit Order (Whale Walls)', category: 'Order Flow' },
