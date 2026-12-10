@@ -199,7 +199,7 @@ export default function DashboardTab({
         if (id === 'dash_etf_pair') {
           if (isModuleHidden('dash_etf_holdings') && isModuleHidden('dash_etf_flows')) return null;
           return (
-            <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label="Cụm US Spot Bitcoin ETFs (Holdings & Flows)">
+            <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label="Cụm US Spot Bitcoin ETFs (Holdings & Flows)" className="module-layout-group">
               <div className="module-layout-grid">
                 {getGroupOrder('dash_etf_pair').map((pairId) => {
                   if (pairId === 'dash_etf_holdings') {

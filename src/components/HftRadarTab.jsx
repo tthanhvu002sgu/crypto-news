@@ -1968,7 +1968,7 @@ export default function HftRadarTab({
             const showLeverageStress = !isModuleHidden('hft_leverage_stress');
             if (!showLeverageStress && visibleRiskPanels.length === 0) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Nhóm: Rủi ro đòn bẩy" className="dashboard-layout">
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Nhóm: Rủi ro đòn bẩy" className="dashboard-layout module-layout-group">
                 <div className="module-layout-grid risk-subgrid">
                   {showLeverageStress && (
                     <div className={getModuleWidth('hft_leverage_stress') === 'half' ? 'module-width-half' : undefined}>
@@ -2060,7 +2060,7 @@ export default function HftRadarTab({
           if (id === 'hft_ls_oi_pair') {
             if (isModuleHidden('dash_ls_chart') && isModuleHidden('dash_oi_chart')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Cụm Long/Short Ratio & Open Interest">
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Cụm Long/Short Ratio & Open Interest" className="module-layout-group">
                 <MemoBinancePositioningCharts
                   isActive={isActive} theme={theme} getChartOpts={getChartOpts} openInterest={data?.openInterest}
                 />

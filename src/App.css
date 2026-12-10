@@ -421,6 +421,10 @@
   min-width: 0;
 }
 .module-layout-grid > .module-width-half { grid-column: auto; }
+.module-layout-group:not(.sortable-module-item),
+.module-layout-group:not(.sortable-module-item) > .module-layout-grid {
+  display: contents;
+}
 
 .overview-section-header {
   display: flex;
