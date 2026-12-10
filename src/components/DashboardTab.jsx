@@ -54,7 +54,7 @@ export default function DashboardTab({
   };
 
   return (
-    <div className="dashboard-layout">
+    <div className="module-layout-grid">
       {(() => {
         const visibleSectionIds = getGroupOrder('dash_sections').filter((secId) => {
           if (secId === 'dash_sec1') return hasSection1;
@@ -66,7 +66,7 @@ export default function DashboardTab({
         return visibleSectionIds.map((secId) => {
           if (secId === 'dash_sec1') {
             return (
-              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Vĩ mô" className="dashboard-layout">
+              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Vĩ mô" className="module-layout-grid">
                 <div className="overview-section-header">
                   <h2 className="overview-section-title">Vĩ mô</h2>
                   <span className="overview-section-desc">Chỉ báo vĩ mô, nguồn cung stablecoin và tương quan tài sản</span>
@@ -189,7 +189,7 @@ export default function DashboardTab({
 
           if (secId === 'dash_sec2') {
             return (
-              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Tổ Chức TradFi & Định Giá Chu Kỳ" className="dashboard-layout">
+              <SortableModuleItem key={secId} groupKey="dash_sections" itemId={secId} label="Nhóm: Tổ Chức TradFi & Định Giá Chu Kỳ" className="module-layout-grid">
                 <div className="overview-section-header">
                   <h2 className="overview-section-title">Tổ chức TradFi &amp; Định giá chu kỳ</h2>
                   <span className="overview-section-desc">Dòng vốn Spot ETF, vị thế phái sinh CME COT và mô hình định giá chu kỳ</span>
@@ -200,12 +200,12 @@ export default function DashboardTab({
           if (isModuleHidden('dash_etf_holdings') && isModuleHidden('dash_etf_flows')) return null;
           return (
             <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label="Cụm US Spot Bitcoin ETFs (Holdings & Flows)">
-              <div className="whales-row">
+              <div className="module-layout-grid">
                 {getGroupOrder('dash_etf_pair').map((pairId) => {
                   if (pairId === 'dash_etf_holdings') {
                     if (isModuleHidden('dash_etf_holdings')) return null;
                     return (
-                      <SortableModuleItem key={pairId} groupKey="dash_etf_pair" itemId={pairId} isHorizontal label={MODULES_CONFIG[pairId]?.label} style={{ minWidth: 0 }}>
+                      <SortableModuleItem key={pairId} groupKey="dash_etf_pair" itemId={pairId} isHorizontal label={MODULES_CONFIG[pairId]?.label}>
             <div className="glass-panel whale-panel">
               <div className="panel-top-bar">
                 <div className="panel-title-group">
@@ -272,7 +272,7 @@ export default function DashboardTab({
                   if (pairId === 'dash_etf_flows') {
                     if (isModuleHidden('dash_etf_flows')) return null;
                     return (
-                      <SortableModuleItem key={pairId} groupKey="dash_etf_pair" itemId={pairId} isHorizontal label={MODULES_CONFIG[pairId]?.label} style={{ minWidth: 0 }}>
+                      <SortableModuleItem key={pairId} groupKey="dash_etf_pair" itemId={pairId} isHorizontal label={MODULES_CONFIG[pairId]?.label}>
             <div className="glass-panel whale-panel">
               <div className="chart-header panel-top-bar">
                 <div className="panel-title-group">

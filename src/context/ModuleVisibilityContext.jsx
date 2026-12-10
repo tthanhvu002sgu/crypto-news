@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { MODULES_CONFIG } from '../config/modulesConfig';
+import { DEFAULT_MODULE_WIDTHS, isModuleWidth, sanitizeModuleWidths } from '../config/moduleWidths.js';
 
 export { MODULES_CONFIG };
 
 const STORAGE_KEY = 'app-hidden-modules';
 const ORDER_STORAGE_KEY = 'app-module-orders';
+const WIDTH_STORAGE_KEY = 'app-module-widths';
 const LAYOUT_API_ENDPOINT = '/api/layout';
 
 export const DEFAULT_MODULE_ORDERS = {
@@ -34,6 +36,15 @@ export const DEFAULT_MODULE_ORDERS = {
 };
 
 const HORIZONTAL_GROUPS = new Set(['dash_etf_pair', 'dash_risk_subpair', 'hft_ls_oi_pair']);
+const EXPAND_WHEN_ALONE = ['dash_risk_subpair', 'hft_ls_oi_pair'];
+
+function saveWidthsToStorage(widths) {
+  try {
+    localStorage.setItem(WIDTH_STORAGE_KEY, JSON.stringify(widths));
+  } catch (e) {
+    console.error('Error saving module widths to localStorage:', e);
+  }
+}
 
 const MODULE_GROUP_ALIASES = {
   hft_leverage_stress: { groupKey: 'hft_main', itemId: 'dash_risk_cluster' },
@@ -104,12 +115,22 @@ export function ModuleVisibilityProvider({ children }) {
 
   const [isEditLayoutMode, setIsEditLayoutMode] = useState(false);
   const [cloudSyncStatus, setCloudSyncStatus] = useState('idle');
+  const [moduleWidths, setModuleWidths] = useState(() => {
+    try {
+      return sanitizeModuleWidths(JSON.parse(localStorage.getItem(WIDTH_STORAGE_KEY)));
+    } catch (e) {
+      console.error('Error loading module widths from localStorage:', e);
+      return {};
+    }
+  });
 
   const hiddenModulesRef = useRef(hiddenModules);
   const moduleOrdersRef = useRef(moduleOrders);
+  const moduleWidthsRef = useRef(moduleWidths);
   const isRemoteConfiguredRef = useRef(true);
   const hasUserEditedRef = useRef(false);
   const syncTimerRef = useRef(null);
+  const cloudSaveRef = useRef(Promise.resolve());
 
   useEffect(() => {
     hiddenModulesRef.current = hiddenModules;
@@ -135,7 +156,7 @@ export function ModuleVisibilityProvider({ children }) {
     }
   };
 
-  const pushLayoutToCloud = useCallback(async (nextHidden, nextOrders) => {
+  const pushLayoutToCloud = useCallback(async (nextHidden, nextOrders, nextWidths) => {
     if (!isRemoteConfiguredRef.current) return;
     setCloudSyncStatus('syncing');
     try {
@@ -145,6 +166,7 @@ export function ModuleVisibilityProvider({ children }) {
         body: JSON.stringify({
           hiddenModules: nextHidden,
           moduleOrders: nextOrders,
+          moduleWidths: nextWidths,
         }),
       });
       const contentType = res.headers.get('content-type') || '';
@@ -166,16 +188,21 @@ export function ModuleVisibilityProvider({ children }) {
     }
   }, []);
 
+  const queueCloudSave = useCallback(() => {
+    cloudSaveRef.current = cloudSaveRef.current.then(() => (
+      pushLayoutToCloud(hiddenModulesRef.current, moduleOrdersRef.current, moduleWidthsRef.current)
+    ));
+    return cloudSaveRef.current;
+  }, [pushLayoutToCloud]);
+
   const scheduleCloudSync = useCallback((nextHidden, nextOrders) => {
     hasUserEditedRef.current = true;
     hiddenModulesRef.current = nextHidden;
     moduleOrdersRef.current = nextOrders;
     if (!isRemoteConfiguredRef.current) return;
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-    syncTimerRef.current = setTimeout(() => {
-      pushLayoutToCloud(hiddenModulesRef.current, moduleOrdersRef.current);
-    }, 250);
-  }, [pushLayoutToCloud]);
+    syncTimerRef.current = setTimeout(queueCloudSave, 250);
+  }, [queueCloudSave]);
 
   useEffect(() => {
     let cancelled = false;
@@ -202,12 +229,16 @@ export function ModuleVisibilityProvider({ children }) {
         if (data.layout) {
           const remoteHidden = filterHiddenModules(data.layout.hiddenModules);
           const remoteOrders = mergeOrdersWithDefaults(data.layout.moduleOrders);
+          const remoteWidths = sanitizeModuleWidths(data.layout.moduleWidths);
           hiddenModulesRef.current = remoteHidden;
           moduleOrdersRef.current = remoteOrders;
+          moduleWidthsRef.current = remoteWidths;
           setHiddenModules(remoteHidden);
           setModuleOrders(remoteOrders);
+          setModuleWidths(remoteWidths);
           saveToStorage(remoteHidden);
           saveOrdersToStorage(remoteOrders);
+          saveWidthsToStorage(remoteWidths);
           setCloudSyncStatus('synced');
         } else {
           // Seed cloud DB on first run if current device already has local customizations
@@ -218,8 +249,8 @@ export function ModuleVisibilityProvider({ children }) {
               return current.length !== defaultList.length || current.some((id, idx) => id !== defaultList[idx]);
             }
           );
-          if (localHasHidden || localHasCustomOrder) {
-            await pushLayoutToCloud(hiddenModulesRef.current, moduleOrdersRef.current);
+          if (localHasHidden || localHasCustomOrder || Object.keys(moduleWidthsRef.current).length > 0) {
+            await queueCloudSave();
           } else {
             setCloudSyncStatus('synced');
           }
@@ -236,7 +267,7 @@ export function ModuleVisibilityProvider({ children }) {
       cancelled = true;
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
-  }, [pushLayoutToCloud]);
+  }, [queueCloudSave]);
 
   const hideModule = useCallback((id) => {
     setHiddenModules((prev) => {
@@ -267,6 +298,25 @@ export function ModuleVisibilityProvider({ children }) {
   const isModuleHidden = useCallback((id) => {
     return hiddenModules.includes(id);
   }, [hiddenModules]);
+
+  const getModuleWidth = useCallback((id) => {
+    if (!Object.hasOwn(DEFAULT_MODULE_WIDTHS, id)) return undefined;
+    if (moduleWidths[id]) return moduleWidths[id];
+    const pair = EXPAND_WHEN_ALONE.find((groupKey) => DEFAULT_MODULE_ORDERS[groupKey].includes(id));
+    if (pair && DEFAULT_MODULE_ORDERS[pair].some((otherId) => otherId !== id && isModuleHidden(otherId))) {
+      return 'full';
+    }
+    return DEFAULT_MODULE_WIDTHS[id];
+  }, [moduleWidths, isModuleHidden]);
+
+  const setModuleWidth = useCallback((id, width) => {
+    if (!isModuleWidth(id, width) || moduleWidthsRef.current[id] === width) return;
+    const next = { ...moduleWidthsRef.current, [id]: width };
+    moduleWidthsRef.current = next;
+    setModuleWidths(next);
+    saveWidthsToStorage(next);
+    scheduleCloudSync(hiddenModulesRef.current, moduleOrdersRef.current);
+  }, [scheduleCloudSync]);
 
   const toggleEditLayoutMode = useCallback(() => {
     setIsEditLayoutMode((prev) => !prev);
@@ -335,6 +385,8 @@ export function ModuleVisibilityProvider({ children }) {
     showModule,
     showAllModules,
     isModuleHidden,
+    getModuleWidth,
+    setModuleWidth,
     MODULES_CONFIG,
     moduleOrders,
     isEditLayoutMode,

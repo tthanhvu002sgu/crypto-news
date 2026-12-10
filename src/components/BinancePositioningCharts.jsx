@@ -205,15 +205,14 @@ function OpenInterestChart({ isActive, theme, baseOptions, openInterest }) {
 
 export default function BinancePositioningCharts({ isActive, theme, getChartOpts, openInterest }) {
   const { isModuleHidden, getGroupOrder, MODULES_CONFIG } = useModuleVisibility();
-  const showBoth = !isModuleHidden(LS_ID) && !isModuleHidden(OI_ID);
   const baseOptions = { ...getChartOpts(theme), animation: false };
 
   return (
-    <div className={`charts-row positioning-charts ${showBoth ? '' : 'positioning-charts-single'}`}>
+    <div className="module-layout-grid">
       {getGroupOrder('hft_ls_oi_pair').map((moduleId) => {
         if (isModuleHidden(moduleId)) return null;
         return (
-          <SortableModuleItem key={moduleId} groupKey="hft_ls_oi_pair" itemId={moduleId} isHorizontal label={MODULES_CONFIG[moduleId]?.label} style={{ minWidth: 0 }}>
+          <SortableModuleItem key={moduleId} groupKey="hft_ls_oi_pair" itemId={moduleId} isHorizontal label={MODULES_CONFIG[moduleId]?.label}>
             {moduleId === LS_ID
               ? <LongShortChart isActive={isActive} theme={theme} baseOptions={baseOptions} />
               : <OpenInterestChart isActive={isActive} theme={theme} baseOptions={baseOptions} openInterest={openInterest} />}

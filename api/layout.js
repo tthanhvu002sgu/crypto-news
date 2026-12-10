@@ -1,5 +1,6 @@
 /* global process */
 import { Redis } from '@upstash/redis';
+import { sanitizeModuleWidths } from '../src/config/moduleWidths.js';
 
 const LAYOUT_KEY = 'crypto-news:ui-layout:v1';
 
@@ -37,6 +38,7 @@ function sanitizeLayoutPayload(raw) {
   return {
     hiddenModules,
     moduleOrders,
+    moduleWidths: sanitizeModuleWidths(raw.moduleWidths),
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
   };
 }

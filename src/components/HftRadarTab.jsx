@@ -1868,7 +1868,7 @@ export default function HftRadarTab({
   leverageStress, marketFragility, getChartOpts,
   apiKeys, onOpenSettings,
 }) {
-  const { isModuleHidden, getGroupOrder, MODULES_CONFIG } = useModuleVisibility();
+  const { isModuleHidden, getGroupOrder, getModuleWidth, MODULES_CONFIG } = useModuleVisibility();
   const visibleRiskPanels = getGroupOrder('dash_risk_subpair').filter((id) => !isModuleHidden(id));
   const [orderBook, setOrderBook] = useState(null);
   const [spotOrderBook, setSpotOrderBook] = useState(null);
@@ -1962,35 +1962,34 @@ export default function HftRadarTab({
         </span>
       </div>
 
-      <div className="hft-grid">
+      <div className="module-layout-grid hft-grid">
         {getGroupOrder('hft_main').map((id) => {
           if (id === 'dash_risk_cluster') {
             const showLeverageStress = !isModuleHidden('hft_leverage_stress');
             if (!showLeverageStress && visibleRiskPanels.length === 0) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Nhóm: Rủi ro đòn bẩy" className="dashboard-layout" style={{ gridColumn: '1 / -1', minWidth: 0 }}>
-                {showLeverageStress && (
-                  <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="hft_leverage_stress" />
-                )}
-
-                {visibleRiskPanels.length > 0 && (
-                  <div className={`risk-subgrid ${visibleRiskPanels.length === 1 ? 'risk-subgrid-single' : ''}`}>
-                    {visibleRiskPanels.map((panelId) => (
-                      <SortableModuleItem key={panelId} groupKey="dash_risk_subpair" itemId={panelId} isHorizontal label={MODULES_CONFIG[panelId]?.label} style={{ minWidth: 0 }}>
-                        {panelId === 'dash_adl_stress'
-                          ? <AdlStressPanel isActive={isActive} moduleId={panelId} />
-                          : <OiBaseline90dPanel isActive={isActive} moduleId={panelId} />}
-                      </SortableModuleItem>
-                    ))}
-                  </div>
-                )}
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Nhóm: Rủi ro đòn bẩy" className="dashboard-layout">
+                <div className="module-layout-grid risk-subgrid">
+                  {showLeverageStress && (
+                    <div className={getModuleWidth('hft_leverage_stress') === 'half' ? 'module-width-half' : undefined}>
+                      <LeverageStressPanel snapshot={leverageStress} fragility={marketFragility} moduleId="hft_leverage_stress" />
+                    </div>
+                  )}
+                  {visibleRiskPanels.map((panelId) => (
+                    <SortableModuleItem key={panelId} groupKey="dash_risk_subpair" itemId={panelId} isHorizontal label={MODULES_CONFIG[panelId]?.label}>
+                      {panelId === 'dash_adl_stress'
+                        ? <AdlStressPanel isActive={isActive} moduleId={panelId} />
+                        : <OiBaseline90dPanel isActive={isActive} moduleId={panelId} />}
+                    </SortableModuleItem>
+                  ))}
+                </div>
               </SortableModuleItem>
             );
           }
 
           if (id === 'hft_vpin' && !isModuleHidden(id)) {
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label}>
                 <VpinPanel isActive={isActive} moduleId={id} futuresStatus={futuresStatus} />
               </SortableModuleItem>
             );
@@ -1998,7 +1997,7 @@ export default function HftRadarTab({
           if (id === 'hft_capital_flow') {
             if (isModuleHidden('hft_capital_flow')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label}>
                 <MemoCapitalFlowPanel
                   priceChangePct={liveChange ?? data?.btc?.change}
                   cvdHistory24h={cvdHistory24h}
@@ -2021,7 +2020,7 @@ export default function HftRadarTab({
           if (id === 'hft_cvd') {
             if (isModuleHidden('hft_cvd')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label}>
                 <MemoCVDPanel
                   isActive={isActive}
                   cvd={cvd}
@@ -2052,7 +2051,7 @@ export default function HftRadarTab({
           if (id === 'hft_spot_pressure') {
             if (isModuleHidden('hft_spot_pressure')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label}>
                 <MemoSpotPressurePanel />
               </SortableModuleItem>
             );
@@ -2061,7 +2060,7 @@ export default function HftRadarTab({
           if (id === 'hft_ls_oi_pair') {
             if (isModuleHidden('dash_ls_chart') && isModuleHidden('dash_oi_chart')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Cụm Long/Short Ratio & Open Interest" style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label="Cụm Long/Short Ratio & Open Interest">
                 <MemoBinancePositioningCharts
                   isActive={isActive} theme={theme} getChartOpts={getChartOpts} openInterest={data?.openInterest}
                 />
@@ -2072,7 +2071,7 @@ export default function HftRadarTab({
           if (id === 'hft_whale_walls') {
             if (isModuleHidden('hft_whale_walls')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG.hft_whale_walls.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG.hft_whale_walls.label}>
                 <MemoTargetLiquidityPanelWrapper whaleData={whaleData} whaleGap={whaleGap} setWhaleGap={setWhaleGap} />
               </SortableModuleItem>
             );
@@ -2081,7 +2080,7 @@ export default function HftRadarTab({
           if (id === 'hft_orderbook') {
             if (isModuleHidden('hft_orderbook')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label}>
                 <MemoOrderBookPanel
                   orderBook={orderBook}
                   spotOrderBook={spotOrderBook}
@@ -2095,7 +2094,7 @@ export default function HftRadarTab({
           if (id === 'hft_multi_funding') {
             if (isModuleHidden('hft_multi_funding')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label}>
                 <MemoMultiExchangeFundingPanel />
               </SortableModuleItem>
             );
@@ -2104,7 +2103,7 @@ export default function HftRadarTab({
           if (id === 'hft_liquidations') {
             if (isModuleHidden('hft_liquidations')) return null;
             return (
-              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label} style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+              <SortableModuleItem key={id} groupKey="hft_main" itemId={id} label={MODULES_CONFIG[id]?.label}>
                 <MemoWhaleTradesPanel
                   whaleTrades={whaleTrades}
                   volume24h={liveVolume || data?.btc?.volume}

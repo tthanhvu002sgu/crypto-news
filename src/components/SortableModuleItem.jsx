@@ -14,13 +14,15 @@ export default function SortableModuleItem({
   style = {},
   children,
 }) {
-  const { isEditLayoutMode, getGroupOrder, moveModule, reorderModule } = useModuleVisibility();
+  const { isEditLayoutMode, getGroupOrder, getModuleWidth, moveModule, reorderModule } = useModuleVisibility();
   const [isDragging, setIsDragging] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+  const widthClass = getModuleWidth(itemId) === 'half' ? 'module-width-half' : '';
+  const itemClassName = `${className} ${widthClass}`.trim();
 
   if (!isEditLayoutMode) {
     return (
-      <div className={className} style={style}>
+      <div className={itemClassName} style={style}>
         {children}
       </div>
     );
@@ -100,7 +102,7 @@ export default function SortableModuleItem({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onDragEnd={handleDragEnd}
-      className={`sortable-module-item ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''} ${className}`}
+      className={`sortable-module-item ${isDragging ? 'is-dragging' : ''} ${isDragOver ? 'is-drag-over' : ''} ${itemClassName}`}
       style={{
         position: 'relative',
         borderRadius: '10px',

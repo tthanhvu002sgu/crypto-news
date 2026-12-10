@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MoreVertical, EyeOff, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
+import { MoreVertical, EyeOff, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
 
 export default function ModuleMenu({ moduleId, className = "", style = {} }) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
-  const { hideModule, getGroupForModule, getGroupOrder, moveModule } = useModuleVisibility();
+  const { hideModule, getGroupForModule, getGroupOrder, moveModule, getModuleWidth, setModuleWidth } = useModuleVisibility();
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -28,6 +28,7 @@ export default function ModuleMenu({ moduleId, className = "", style = {} }) {
   const idx = groupInfo ? order.indexOf(groupInfo.itemId) : -1;
   const canMovePrev = idx > 0;
   const canMoveNext = idx !== -1 && idx < order.length - 1;
+  const moduleWidth = getModuleWidth(moduleId);
 
   const parentPairMap = {
     dash_etf_pair: { groupKey: 'dash_sec2', itemId: 'dash_etf_pair', label: 'Cụm ETF' },
@@ -71,6 +72,7 @@ export default function ModuleMenu({ moduleId, className = "", style = {} }) {
           setIsOpen(!isOpen);
         }}
         title="Tùy chọn hiển thị & vị trí module"
+        aria-expanded={isOpen}
         style={{
           background: 'transparent',
           border: 'none',
@@ -108,6 +110,28 @@ export default function ModuleMenu({ moduleId, className = "", style = {} }) {
             gap: '2px'
           }}
         >
+          {moduleWidth && (
+            <div role="group" aria-label="Chiều rộng module">
+              {[['half', 'Nửa chiều rộng'], ['full', 'Toàn chiều rộng']].map(([width, label]) => (
+                <button
+                  key={width}
+                  type="button"
+                  aria-pressed={moduleWidth === width}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setModuleWidth(moduleId, width);
+                    setIsOpen(false);
+                  }}
+                  className="module-dropdown-item module-width-option font-mono"
+                  style={itemBtnStyle()}
+                >
+                  <Check size={13} aria-hidden="true" style={{ visibility: moduleWidth === width ? 'visible' : 'hidden' }} />
+                  <span>{label}</span>
+                </button>
+              ))}
+              <div className="module-dropdown-divider" />
+            </div>
+          )}
           {groupInfo && order.length > 1 && (
             <>
               <button

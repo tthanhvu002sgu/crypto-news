@@ -411,6 +411,16 @@
 /* ─── Dashboard / Overview & Regime ────────────────────────────────────────── */
 
 .dashboard-layout { display: flex; flex-direction: column; gap: 16px; }
+.module-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.module-layout-grid > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.module-layout-grid > .module-width-half { grid-column: auto; }
 
 .overview-section-header {
   display: flex;
@@ -1185,7 +1195,6 @@
   height: 100%; font-size: 0.65rem; color: var(--text-slate-500);
 }
 
-.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
 .leverage-panel .chart-header,
 .positioning-chart-header {
@@ -1230,22 +1239,11 @@
   outline: none;
 }
 
-/* Correlated 2-column subgrid for ADL + OI 90D */
-.risk-subgrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
-}
-.risk-subgrid-single {
-  grid-template-columns: 1fr;
-}
-.risk-subgrid > .sortable-module-item,
-.risk-subgrid .leverage-panel {
-  height: 100%;
+.risk-subgrid > * {
   display: flex;
   flex-direction: column;
 }
+.risk-subgrid .leverage-panel { flex: 1; }
 
 /* Hairline Bento Grid for Risk / Liquidity Panels */
 .leverage-metrics {
@@ -1595,13 +1593,11 @@
   gap: 8px;
   margin: 4px 0 8px;
 }
-.positioning-charts-single { grid-template-columns: 1fr; }
 .positioning-chart-body { height: 220px; }
 .positioning-chart-note { padding: 0 10px 8px; }
 .positioning-latest { margin-inline: 10px; }
 
 @media (max-width: 960px) {
-  .risk-subgrid,
   .dat-mnav-grid,
   .leverage-metrics-5col,
   .leverage-metrics-4col {
@@ -1609,7 +1605,6 @@
   }
 }
 @media (max-width: 640px) {
-  .risk-subgrid,
   .dat-mnav-grid,
   .leverage-metrics-5col,
   .leverage-metrics-4col,
@@ -2086,7 +2081,7 @@
 .hft-radar-desc { font-size: 0.65rem; color: var(--text-slate-500); margin: 0; }
 
 .hft-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  gap: 14px;
 }
 .hft-panel {
   display: flex; flex-direction: column; gap: 12px; padding: 16px;
@@ -2801,11 +2796,6 @@
 .whale-row-ask td:nth-child(2) { color: var(--color-rose-400); }
 
 /* ─── Whale and ETF trackers ────────────────────────────────────────── */
-.whales-row {
-  display: grid;
-  grid-template-columns: 5.5fr 4.5fr;
-  gap: 16px;
-}
 .whale-panel {
   padding: 16px 18px;
 }
@@ -3005,12 +2995,14 @@
     font-size: 0.6rem;
   }
 
-  .charts-row,
-  .whales-row,
   .fng-cot-row,
-  .hft-grid,
   .signals-row {
     grid-template-columns: 1fr !important;
+    gap: 12px;
+  }
+
+  .module-layout-grid {
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
   
@@ -3990,6 +3982,16 @@
 .module-dropdown-item:hover {
   background: rgba(244, 63, 94, 0.15) !important;
   color: var(--color-rose-400, #f87171) !important;
+}
+
+.module-width-option[aria-pressed="true"] {
+  color: var(--color-emerald-400, #34d399) !important;
+}
+
+.module-dropdown-divider {
+  height: 1px;
+  background: var(--border-panel);
+  margin: 2px 4px;
 }
 
 .module-toggle-off:hover {
