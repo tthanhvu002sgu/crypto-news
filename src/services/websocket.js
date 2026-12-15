@@ -1,3 +1,4 @@
+import { createVpin } from './vpinEngine.js';
 import { useState, useEffect, useRef } from 'react';
 import { getDailyCVD, getHistoricalFootprintNodes } from './api';
 import { updateBrowserChrome } from '../utils/browserChrome';
@@ -20,6 +21,9 @@ const RECONNECT_MS = 4000;
 
 // Trade subscribers for real-time move tracking
 const tradeSubscribers = new Set();
+// One stream for the panel and AI Lab, including sessions that never open Order Flow.
+export const futuresVpin = createVpin();
+tradeSubscribers.add(futuresVpin.addTrade);
 const spotTradeSubscribers = new Set();
 const forceOrderSubscribers = new Set();
 

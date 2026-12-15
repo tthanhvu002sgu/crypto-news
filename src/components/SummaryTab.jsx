@@ -1,3 +1,6 @@
+import { loadAiMarketSources } from '../services/aiMarketSources';
+import { formatMarketEvidence } from '../services/aiMarketEvidence';
+import { futuresVpin } from '../services/websocket';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -258,6 +261,7 @@ const ForensicsMoveCard = ({ move: m, idx, candleUnit, isVi, showRetracement = f
 export default function SummaryTab({ 
   data, apiKeys, cvd, spotCvd, buyVolume, sellVolume, etfHoldings, etfHistory,
   liquidations, liqStats5m, liqStats1h,
+  whaleTrades, futuresStream, spotStream, futuresStatus, holdingsHistory, perp,
   aiSummary, setAiSummary, isAiLoading, setIsAiLoading, lastSync,
   btcNupl, ethNupl, btcSupplyProfit, ethSupplyProfit,
   onExportMarkdown, isExportingMd
@@ -469,6 +473,8 @@ export default function SummaryTab({
   const styleLabels = AI_STYLE_LABELS[selectedLang] || AI_STYLE_LABELS.en;
 
   const preparePromptAndData = async () => {
+    const sourcesPromise = loadAiMarketSources(toFiniteNumber(data.btc?.price), apiKeys?.coinalyze);
+    const reading = futuresVpin.read();
     let orderBook = null;
     let whaleWalls = null;
     let klines7d = [];
@@ -503,16 +509,16 @@ export default function SummaryTab({
         coinbasePremium,
         difficultyHistory,
       ] = await Promise.all([
-        getOrderBookDepth('BTCUSDT', 100),
-        getWhaleWalls(),
-        getBTCKlines('BTCUSDT', '4h', 42),
-        getBTCKlines('BTCUSDT', '1d', 30),
-        getBTCKlines('BTCUSDT', '1d', 90),
-        getBTCKlines('BTCUSDT', '1w', 52),
-        getHistoricalCVD('BTCUSDT', '4h', 42, 'futures'),
-        getHistoricalCVD('BTCUSDT', '1d', 30, 'futures'),
-        getHistoricalCVD('BTCUSDT', '4h', 42, 'spot'),
-        getHistoricalCVD('BTCUSDT', '1d', 30, 'spot'),
+        getOrderBookDepth('BTCUSDT', 100).catch(() => null),
+        getWhaleWalls().catch(() => null),
+        getBTCKlines('BTCUSDT', '4h', 42).catch(() => []),
+        getBTCKlines('BTCUSDT', '1d', 30).catch(() => []),
+        getBTCKlines('BTCUSDT', '1d', 90).catch(() => []),
+        getBTCKlines('BTCUSDT', '1w', 52).catch(() => []),
+        getHistoricalCVD('BTCUSDT', '4h', 42, 'futures').catch(() => []),
+        getHistoricalCVD('BTCUSDT', '1d', 30, 'futures').catch(() => []),
+        getHistoricalCVD('BTCUSDT', '4h', 42, 'spot').catch(() => []),
+        getHistoricalCVD('BTCUSDT', '1d', 30, 'spot').catch(() => []),
         fetchFuturesFundingHistory('BTCUSDT', Date.now() - 3 * 86400000, Date.now()).catch(() => []),
         fetchCached('deribit_options_btc_v2', () => fetchDeribitOptionChain('BTC'), 15 * 60 * 1000).catch(() => null),
         getMultiExchangeFunding('BTCUSDT').catch(() => null),
@@ -533,12 +539,14 @@ export default function SummaryTab({
     };
     const getSeriesNetDelta = (series) => {
       if (series == null) return null;
+      if (!getSeriesPoints(series).length) return null;
       if (typeof series.windowNetDelta === 'number') return series.windowNetDelta;
       const pts = getSeriesPoints(series);
       if (pts.length === 0) return null;
-      const sumDelta = pts.reduce((sum, p) => sum + (toFiniteNumber(p.delta) || 0), 0);
-      if (sumDelta !== 0 || pts.some(p => p.delta !== undefined)) return sumDelta;
-      return toFiniteNumber(pts[pts.length - 1]?.cvd);
+      if (pts.every(p => toFiniteNumber(p.delta) !== null)) {
+        return pts.reduce((sum, p) => sum + toFiniteNumber(p.delta), 0);
+      }
+      return toFiniteNumber(pts.at(-1)?.cumulativeWithinWindow);
     };
 
     const activeCvd7dSeries = (cvd7d?.points?.length > 0 || cvd7d?.length > 0) ? cvd7d : (data.cvdHistory7d || []);
@@ -637,15 +645,15 @@ export default function SummaryTab({
       const lastPrice = toFiniteNumber(valid[valid.length - 1].price);
       const priceChange =
         firstPrice > 0 ? ((lastPrice - firstPrice) / firstPrice) * 100 : null;
-      const netDelta = getSeriesNetDelta(seriesInput) ?? valid.reduce((sum, p) => sum + (toFiniteNumber(p.delta) || 0), 0);
+      const netDelta = getSeriesNetDelta(seriesInput);
       const midpoint = Math.floor(valid.length / 2);
-      const firstHalfDelta = valid
+      const firstHalfDelta = !valid.every(p => toFiniteNumber(p.delta) !== null) || !midpoint ? null : valid
         .slice(0, midpoint)
         .reduce((sum, point) => sum + (toFiniteNumber(point.delta) || 0), 0);
-      const secondHalfDelta = valid
+      const secondHalfDelta = firstHalfDelta === null ? null : valid
         .slice(midpoint)
         .reduce((sum, point) => sum + (toFiniteNumber(point.delta) || 0), 0);
-      const path = sampleSeries(valid, 10)
+      const path = sampleSeries(valid, label.startsWith('24h') ? 24 : 10)
         .map(
           (point) =>
             `  - ${safeIsoTime(point.time)} | Price $${formatNumber(point.price, 0)} | ` +
@@ -783,8 +791,8 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
     const pendingEtfRows = rawEtfFlows.filter(
       (row) => !isCompletedEtfObservation(row.date, reportNow)
     );
-    const etfFlows = rawEtfFlows
-      .filter((row) => isCompletedEtfObservation(row.date, reportNow))
+    const completedEtf = rawEtfFlows.filter(row => isCompletedEtfObservation(row.date, reportNow));
+    const etfFlows = completedEtf
       .slice(-7)
       .map((row) => ({ ...row, numericFlow: toFiniteNumber(row.flow) }))
       .filter((row) => row.numericFlow !== null);
@@ -807,7 +815,7 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
     const rawCpi = toFiniteNumber(data.cpi);
     const cpi = rawCpi !== null && rawCpi >= -20 && rawCpi <= 50 ? rawCpi : null;
     const cpiValidation =
-      rawCpi !== null && cpi === null
+      rawCpi === null ? 'N/A' : cpi === null
         ? `REJECTED (${formatNumber(rawCpi, 2)} is not a plausible U.S. YoY inflation rate)`
         : 'Valid YoY percentage';
     const realRateProxy =
@@ -844,7 +852,7 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
         data.onChain?.difficulty,
         data.onChainMetrics?.mvrv,
         data.onChainMetrics?.activeAddresses,
-        data.ethOnChainMetrics?.mvrv,
+        data.onChain?.minutesBetweenBlocks,
       ],
       Flows: [
         etfFlows.length > 0 ? etfNetTotal : null,
@@ -1025,14 +1033,30 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
     const btcTrendRegime = calculateBtcTrendRegime(dailyCandlesForTrend, priceNow);
     const mvrvVal = toFiniteNumber(data.onChainMetrics?.mvrv);
     const impliedRealizedPrice = priceNow && mvrvVal && mvrvVal > 0 ? priceNow / mvrvVal : null;
-    const basisPct = toFiniteNumber(
-      multiFunding?.avgBasisPct
-      ?? multiFunding?.exchanges?.find((e) => toFiniteNumber(e?.basisPct) !== null)?.basisPct
-    );
+    const basisPct = toFiniteNumber(multiFunding?.avgBasisPct);
     const annualizedBasisPct = basisPct !== null ? basisPct * 365 : null;
     const cbPremiumPct = toFiniteNumber(coinbasePremium?.premiumPct ?? coinbasePremium?.premiumPercent);
 
+    const sources = await sourcesPromise;
+    const marketEvidence = formatMarketEvidence({
+      sources, data, perp, price: priceNow, now: Date.now(), ethNupl, ethSupplyProfit,
+      whaleTrades, futuresStream, spotStream, futuresStatus, reading, optionsAnalysis,
+      multiFunding, coinbase: coinbasePremium, funding: data.fundingRate, basisPct, etfHoldings,
+      completedAum: (holdingsHistory ?? []).filter(row => isCompletedEtfObservation(row.date, reportNow)),
+      completedEtf,
+      cvds: {
+        '24H': [data.cvdHistory24h, data.cvdHistory24hSpot],
+        '7D': [activeCvd7dSeries, activeSpotCvd7dSeries],
+        '30D': [activeCvd30dSeries, activeSpotCvd30dSeries],
+      },
+    });
     const reportBlueprint = buildReportBlueprint({
+      riskContext: {
+        leverage: sources.leverage?.isStale ? null : sources.leverage?.risk,
+        adl: sources.adl?.status,
+        carry: sources.carry?.status,
+        crowding: multiFunding?.crowdingRegime,
+      },
       priceNow,
       macro: {
         realRateProxy,
@@ -1092,9 +1116,9 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
 - BTC spot/klines, funding, OI, global L/S accounts, and historical CVD venue: Binance BTCUSDT.
 - OBI and whale-wall scope: multi-exchange aggregation returned by the dashboard; composition is shown where available.
 - Macro observations may have publication lag. The dashboard currently supplies values but not every source observation date.
-- ETF history below contains only the latest seven completed observations strictly before the report's local calendar date. Same-day/future rows are provisional and excluded.
-- ETF holdings snapshot date is not supplied; freshness is unknown.
-- Historical CVD is cumulative taker delta rebased at the start of each requested window. Cross-window absolute levels are not comparable.
+- ETF history below in section 4 contains at most seven completed observations strictly before the report's local calendar date. Same-day/future rows are provisional and excluded.
+- ETF holdings snapshot date unknown. Holdings source: ${etfHoldings?.isFallback ? 'STATIC FALLBACK' : 'dashboard'}. Flow history: ${etfHistory?.isFallback ? 'STATIC FALLBACK' : 'dashboard'}. Treat fallback AUM and flows as historical only.
+- Historical CVD uses the fixed 2020-01-01 UTC anchor. Compare windowNetDelta and slope over matched intervals, never absolute levels across venues.
 - BTC NUPL, Supply in Profit, and Implied Realized Price shown below are derived from MVRV by the dashboard. These are dependent signals and must not be triple-counted.
 - Order-book liquidity can be cancelled or spoofed. Treat walls as conditional, not guaranteed.
 
@@ -1176,7 +1200,7 @@ ${cotStr}
 ## 5. DERIVATIVES
 - BTC 24h price change input for price/OI matrix: ${formatSigned(data.btc?.change, 2, '%')}
 - Current Funding Rate: ${toFiniteNumber(data.fundingRate) === null ? 'N/A' : formatSigned(data.fundingRate * 100, 4, '%')}
-- Futures Basis (perp vs spot): ${basisPct === null ? 'N/A' : formatSigned(basisPct, 4, '%')} | Implied Annualized Basis: ${annualizedBasisPct === null ? 'N/A' : formatSigned(annualizedBasisPct, 2, '%')}
+- Mean perpetual premium vs index (available venues): ${basisPct === null ? 'N/A' : formatSigned(basisPct, 4, '%')} | Mechanical ×365 proxy (not dated carry): ${annualizedBasisPct === null ? 'N/A' : formatSigned(annualizedBasisPct, 2, '%')}
 - Coinbase Premium Index (US spot demand proxy): ${cbPremiumPct === null ? 'N/A' : formatSigned(cbPremiumPct, 4, '%')}
 - Funding settlements — Binance BTCUSDT, last 9 (8h intervals):
 ${formatFundingHistory(fundingSettlements)}
@@ -1205,17 +1229,22 @@ ${liqEventStr}
 ${optionsStr}
 
 ## 6. HISTORICAL PRICE / CVD
-${cvdBlock(activeCvd7d, '7-Day Binance Futures CVD / Price (4h)')}
+${cvdBlock(data.cvdHistory24h, '24h Binance Futures CVD / Price (1h)')}
 
-${cvdBlock(activeCvd30d, '30-Day Binance Futures CVD / Price (1d)')}
+${cvdBlock(data.cvdHistory24hSpot, '24h Binance Spot CVD / Price (1h)')}
 
-${cvdBlock(activeSpotCvd7d, '7-Day Binance Spot CVD / Price (4h)')}
+${cvdBlock(activeCvd7dSeries, '7-Day Binance Futures CVD / Price (4h)')}
 
-${cvdBlock(activeSpotCvd30d, '30-Day Binance Spot CVD / Price (1d)')}
+${cvdBlock(activeCvd30dSeries, '30-Day Binance Futures CVD / Price (1d)')}
+
+${cvdBlock(activeSpotCvd7dSeries, '7-Day Binance Spot CVD / Price (4h)')}
+
+${cvdBlock(activeSpotCvd30dSeries, '30-Day Binance Spot CVD / Price (1d)')}
 
 ### CVD VENUE COMPARISON (MANDATORY)
-${compareCvdVenues(activeCvd7d, activeSpotCvd7d, '7-day / 4h')}
-${compareCvdVenues(activeCvd30d, activeSpotCvd30d, '30-day / 1d')}
+${compareCvdVenues(data.cvdHistory24h, data.cvdHistory24hSpot, '24h / 1h')}
+${compareCvdVenues(activeCvd7dSeries, activeSpotCvd7dSeries, '7-day / 4h')}
+${compareCvdVenues(activeCvd30dSeries, activeSpotCvd30dSeries, '30-day / 1d')}
 
 ## 7. DISPLAYED LIQUIDITY & ORDER BOOK
 - Aggregated OBI: ${orderBook?.obiPercent !== undefined ? formatSigned(orderBook.obiPercent, 2, '%') : 'N/A'}
@@ -1232,6 +1261,8 @@ ${formatWalls(whaleWalls?.whaleBids)}
 
 ### Largest Displayed Ask Walls
 ${formatWalls(whaleWalls?.whaleAsks)}
+
+${marketEvidence}
 
 ## 8. USER INTENDED BIAS & AUDIT REQUEST
 - User Selected Bias: **${selectedUserBias === 'none' ? 'NONE (Objective Evaluation)' : selectedUserBias.toUpperCase()}**

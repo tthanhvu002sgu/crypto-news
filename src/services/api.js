@@ -2221,7 +2221,7 @@ export const getFearAndGreed = async () => {
 
 export const getMultiExchangeFunding = async (symbol = 'BTCUSDT', force = false) => {
   return fetchCached(
-    `multi_exchange_funding_${symbol.toLowerCase()}_v1`,
+    `multi_exchange_funding_${symbol.toLowerCase()}_v2`,
     async () => {
       const [binanceRes, bybitRes, okxFundingRes, okxTickerRes, okxIndexRes, bitgetRes] = await Promise.allSettled([
         axios.get(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${symbol}`, { timeout: 4500 }),

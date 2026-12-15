@@ -71,7 +71,7 @@ ANALYTICAL PROTOCOL
 - Correlation is not causation. Use causal language only when the mechanism is supported by the supplied data.
 - A high Long/Short account ratio does not reveal whether those accounts used market or limit orders. It measures retail account positioning, not execution type.
 - CVD approximates aggressive taker-flow imbalance for its stated venue and window. It does not represent all global spot and derivatives flow.
-- The supplied historical CVD is rebased at the beginning of each window. Analyze slope, change, and divergence against price; do not treat the starting zero or absolute values across different windows as globally comparable.
+- Historical CVD uses a fixed 2020-01-01 UTC anchor. Analyze slope, price divergence and windowNetDelta over matched intervals.
 - Order-book walls are displayed liquidity, not guaranteed support or resistance. They may be cancelled, moved, spoofed, or consumed. Treat them as conditional liquidity zones and require price/flow confirmation.
 - OBI measures the displayed book inside the sampled depth. It can change quickly and should not override executed flow by itself.
 - ETF flows are evidence of creation/redemption-related institutional spot demand, but one day of flow is not a complete explanation for price.
@@ -192,7 +192,7 @@ GIAO THỨC PHÂN TÍCH BẮT BUỘC
 5. Nguyên tắc diễn giải quan hệ nhân quả
 - Tương quan không đồng nghĩa với nhân quả. Chỉ dùng ngôn ngữ nhân quả khi cơ chế tác động được dữ liệu chứng minh.
 - Tỷ lệ tài khoản Long/Short (L/S Ratio) chỉ phản ánh tâm lý định vị của đám đông tài khoản cá nhân, không cho biết loại lệnh khớp.
-- Chỉ số CVD phản ánh mất cân bằng lệnh taker chủ động trên sàn và khung thời gian nêu rõ; không đại diện toàn bộ thị trường toàn cầu. Dữ liệu CVD lịch sử được chuẩn hóa mốc gốc theo cửa sổ, chỉ phân tích độ dốc và phân kỳ với giá.
+- Chỉ số CVD phản ánh mất cân bằng lệnh taker chủ động trên sàn và khung thời gian nêu rõ; không đại diện toàn bộ thị trường toàn cầu. CVD lịch sử có mốc neo cố định 2020-01-01 UTC. Dùng windowNetDelta theo đúng kỳ, độ dốc và phân kỳ với giá.
 - Tường thanh khoản (Whale walls) là thanh khoản hiển thị có thể bị hủy hoặc giả lập (spoofing); chỉ coi là vùng điều kiện cần giá và dòng lệnh khớp xác nhận.
 - OBI đo sổ lệnh hiển thị và không thể tự nó phủ định dòng lệnh đã khớp thực tế.
 - QUY TẮC DÒNG TIỀN ETF NGÀY HIỆN TẠI: Dữ liệu ETF công bố có độ trễ. Ô trống hoặc dòng tạm tính 0.0 của ngày báo cáo là **chưa công bố số liệu** — tuyệt đối không diễn giải là dòng tiền "chững lại" hay "về 0". Luôn dùng ngày công bố hoàn tất gần nhất và ghi rõ độ trễ.
@@ -1049,6 +1049,18 @@ export function getSystemPrompt(style = 'compact', lang = 'en', userBias = 'none
     }
   }
 
+  result += safeLang === 'vi'
+    ? `\n\n[7.1 DASHBOARD EVIDENCE] Đọc toàn bộ dữ liệu bổ sung trước khi viết. Null, N/A, thiếu mẫu, mất kết nối hoặc dữ liệu cũ không chứng minh trạng thái trung tính. Phân biệt nguồn cung USD toàn thị trường 30/90 ngày với ảnh chụp USDT+USDC. Đọc SSR cùng nguồn cung, Crypto Carry kỳ hạn cùng ETF/COT và T-Bill 3M. Đối chiếu tài khoản L/S đa sàn với vị thế Top Trader, funding, OI 90D và rủi ro Leverage Stress, ADL, Market Fragility. VPIN đo độc tính, không cho hướng giá. Kiểm tra Capital Flow bằng Coinbase Premium, CVD, giao dịch cá voi đã khớp và volume nodes. Các tín hiệu dùng chung OI, funding, CVD hay MVRV chỉ tính một lần. Dùng tương quan, mNAV, Macro Valuator và backtest làm bối cảnh, ETH chỉ để đối chiếu dòng vốn BTC. Không tự cộng điểm vào blueprint.`
+    : `\n\n[7.1 DASHBOARD EVIDENCE] Review all supplemental data first. Never infer neutrality from null, N/A, partial, disconnected or stale data. Separate 30/90D aggregate USD supply from the USDT+USDC snapshot. Read SSR alongside supply and dated Crypto Carry against T-Bill 3M, ETF/COT. Compare cross-venue account L/S with Top Trader positions, funding, OI 90D, Leverage Stress, ADL and Market Fragility. VPIN measures toxicity without direction. Check Capital Flow against Coinbase Premium, CVD, executed whale trades and volume nodes. Count shared OI, funding, CVD and MVRV evidence once. Correlation, mNAV, Macro Valuator and backtests are context only. Use ETH only for BTC rotation. Preserve blueprint scores.`;
+  if (style === 'compact') {
+    result += safeLang === 'vi'
+      ? ' Giữ đúng bài ngắn. Chỉ nêu 2–3 bằng chứng bổ sung quan trọng nhất và một phản chứng nếu có, lồng vào cấu trúc sẵn có.'
+      : ' Keep the brief short. Integrate only 2–3 material cross-checks and a counterexample if available into the existing sections.';
+  } else if (style === 'professional') {
+    result += safeLang === 'vi'
+      ? ' Trong các mục hiện có, giải thích bằng chứng ủng hộ, mâu thuẫn và thiếu hụt của từng nhóm thanh khoản, đòn bẩy, dòng tiền và định giá. Nêu tác động lên độ tin cậy.'
+      : ' In the existing sections explain confirmation, conflicts, gaps and confidence for liquidity, leverage, flow and valuation.';
+  }
   return result;
 }
 

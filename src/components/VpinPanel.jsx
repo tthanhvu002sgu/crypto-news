@@ -1,25 +1,23 @@
 import { memo, useEffect, useState } from 'react';
 import ModuleMenu from './ModuleMenu';
 import { InfoTip } from './Tooltip';
-import { subscribeAggTrades } from '../services/websocket';
-import { createVpin, VPIN_ALERT_LEVEL, VPIN_BUCKET_BTC, VPIN_MAX_GAP_MS, VPIN_WINDOW_SIZE } from '../services/vpinEngine';
+import { futuresVpin } from '../services/websocket';
+import { VPIN_ALERT_LEVEL, VPIN_BUCKET_BTC, VPIN_MAX_GAP_MS, VPIN_WINDOW_SIZE } from '../services/vpinEngine';
 
 const clampPct = (value) => Math.max(0, Math.min(100, value));
 
 export default memo(function VpinPanel({ isActive, moduleId, futuresStatus }) {
-  const [engine] = useState(() => createVpin());
   const [reading, setReading] = useState(null);
-  useEffect(() => subscribeAggTrades(engine.addTrade), [engine]);
   useEffect(() => {
     if (!isActive) return;
     const refresh = () => {
-      const data = engine.read();
+      const data = futuresVpin.read();
       setReading({ ...data, stale: data.timestamp !== null && Date.now() - data.timestamp > VPIN_MAX_GAP_MS });
     };
     refresh();
     const timer = window.setInterval(refresh, 1000);
     return () => window.clearInterval(timer);
-  }, [engine, isActive]);
+  }, [isActive]);
 
   const interrupted = futuresStatus === 'disconnected' || reading?.stale;
   const value = futuresStatus === 'connected' && !interrupted ? reading?.value : null;

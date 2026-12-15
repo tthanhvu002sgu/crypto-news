@@ -2065,9 +2065,16 @@ function AppContent() {
 
             {/* ══ 4. AI DECISION LAB TAB — Keep-Alive State ══════════════════════ */}
             <div style={{ display: activeTab === 'ailab' ? 'block' : 'none' }}>
-              <SummaryTab 
-                data={data} 
-                apiKeys={apiKeys} 
+              <SummaryTab
+                whaleTrades={whaleTrades}
+                futuresStream={futures}
+                spotStream={spot}
+                futuresStatus={cvdStatusByMarket.futures}
+                holdingsHistory={holdingsHistory}
+                data={{ ...data, fundingRate: fund, linkPrice: liveLinkPrice ?? data.linkPrice }}
+                perp={{ price: livePrice, change: liveChange, markPrice: liveMarkPrice,
+                  indexPrice: liveIndexPrice, basisPct: liveBasisPct, status: wsStatus }}
+                apiKeys={apiKeys}
                 cvd={cvd}
                 spotCvd={spot?.cvd}
                 buyVolume={buyVolume}

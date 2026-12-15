@@ -109,6 +109,14 @@ Dự án là một Dashboard tổng hợp dữ liệu On-chain, Phân tích kỹ
 
 ## 4. Các Task đã làm (Completed Tasks)
 
+### [2026-12-15] Kiểm tra dữ liệu AI Market Decision Lab
+
+Báo cáo đầy đủ, bài ngắn, Move Forensics và tệp Markdown xuất cho AI dùng chung `preparePromptAndData()`. Bài ngắn chỉ chọn các bằng chứng quan trọng khi viết. Mục 7.1 có thể trả về dữ liệu từng phần nếu sàn lỗi hoặc nguồn bổ sung vượt quá 15 giây. Dữ liệu tùy chọn thiếu được ghi N/A hoặc null. Các chỉ số có chung đầu vào chỉ dùng để đối chiếu và không cộng điểm lặp vào blueprint.
+
+Khi thêm chỉ số, đăng ký module trong `MODULES_CONFIG` hoặc chỉ số trong `METRIC_METADATA`. Dùng dữ liệu sẵn có hoặc bổ sung nguồn trong `src/services/aiMarketSources.js`. Thêm bộ đọc có giới hạn số mẫu và đơn vị rõ ràng trong `evidence` tại `src/services/aiMarketEvidence.js`. Cả hai kiểu báo cáo tự nhận bộ đọc mới. Cập nhật ánh xạ và dữ liệu mẫu trong `aiMarketEvidence.test.js`, ghi lý do nếu loại trừ. Không chuyển khóa API hoặc toàn bộ phản hồi mạng vào prompt.
+
+Chạy `npm run test:ai-coverage`. Kiểm thử này cũng chạy trong `npm test` và trước `npm run build`. Nó kiểm tra module, metadata, các trường gốc của `App.INIT` và nội dung prompt tạo bằng dữ liệu mẫu cho hai ngôn ngữ. Các trường con mới trong API cần được đăng ký để có thể kiểm tra tự động.
+
 ### [2026-12-06] Chuyển cụm rủi ro sang Order Flow và xóa chín tính năng
 
 - Order Flow hiển thị Leverage Stress, ADL Stress và OI Baseline 90D. Coinbase Premium, CVD Binance và Limit Order tiếp tục dùng các nguồn hiện có.

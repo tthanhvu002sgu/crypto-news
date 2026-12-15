@@ -21,13 +21,14 @@ export function normalizeVenueData({
   nextFundingTime,
   status = 'OK',
 }) {
-  const fRate = Number(fundingRate);
+  const fRate = fundingRate == null || String(fundingRate).trim() === '' ? NaN : Number(fundingRate);
   const isValidRate = Number.isFinite(fRate);
   const mark = Number(markPrice);
   const index = Number(indexPrice);
-
-  const basisUsd = Number.isFinite(mark) && Number.isFinite(index) ? mark - index : 0;
-  const basisPct = Number.isFinite(index) && index > 0 ? (basisUsd / index) * 100 : 0;
+  const hasMark = Number.isFinite(mark) && mark > 0;
+  const hasIndex = Number.isFinite(index) && index > 0;
+  const basisUsd = hasMark && hasIndex ? mark - index : null;
+  const basisPct = basisUsd === null ? null : (basisUsd / index) * 100;
 
   const fundingPct8h = isValidRate ? fRate * 100 : 0;
   const annualizedPct = isValidRate ? fundingPct8h * 3 * 365 : 0;
@@ -41,10 +42,10 @@ export function normalizeVenueData({
     fundingPct8h: isValidRate ? fundingPct8h : null,
     annualizedPct: isValidRate ? annualizedPct : null,
     fundingApr: isValidRate ? annualizedPct : null,
-    markPrice: Number.isFinite(mark) ? mark : null,
-    indexPrice: Number.isFinite(index) ? index : null,
-    basisUsd: Number.isFinite(mark) && Number.isFinite(index) ? basisUsd : null,
-    basisPct: Number.isFinite(index) && index > 0 ? basisPct : null,
+    markPrice: hasMark ? mark : null,
+    indexPrice: hasIndex ? index : null,
+    basisUsd,
+    basisPct,
     nextFundingTime: nextFundingTime ? Number(nextFundingTime) : null,
     status: isValidRate && status === 'OK' ? 'OK' : 'ERROR',
   };
@@ -99,7 +100,7 @@ export function parseOkxFunding(fundingData, tickerData, indexData) {
   const fundingRate = fItem?.fundingRate;
   const nextFundingTime = fItem?.nextFundingTime || fItem?.fundingTime;
   const markPrice = tItem?.markPx || tItem?.last;
-  const indexPrice = idxItem?.idxPx || tItem?.idxPx || markPrice;
+  const indexPrice = idxItem?.idxPx || tItem?.idxPx;
 
   if (fundingRate == null) {
     return normalizeVenueData({ exchange: 'OKX', code: 'OKX', status: 'ERROR' });
@@ -135,7 +136,7 @@ export function parseBitgetFunding(data, targetSymbol = 'BTCUSDT') {
     code: 'BITGET',
     fundingRate: item.fundingRate,
     markPrice: item.markPrice || item.lastPr,
-    indexPrice: item.indexPrice || item.markPrice,
+    indexPrice: item.indexPrice,
     nextFundingTime: item.nextFundingTime,
     status: 'OK',
   });
@@ -161,7 +162,7 @@ export function analyzeMultiExchangeFunding(venuesList) {
       avgFundingPct8h: 0,
       avgAnnualizedPct: 0,
       avgFundingApr: 0,
-      avgBasisPct: 0,
+      avgBasisPct: null,
       highestVenue: null,
       lowestVenue: null,
       minFundingRate: null,
@@ -199,7 +200,7 @@ export function analyzeMultiExchangeFunding(venuesList) {
   const avgFundingRate = sumFunding / validVenues.length;
   const avgFundingPct8h = avgFundingRate * 100;
   const avgAnnualizedPct = avgFundingPct8h * 3 * 365;
-  const avgBasisPct = validBasisCount > 0 ? sumBasis / validBasisCount : 0;
+  const avgBasisPct = validBasisCount > 0 ? sumBasis / validBasisCount : null;
 
   const fundingSpreadPct = (highestVenue.fundingRate - lowestVenue.fundingRate) * 100;
 

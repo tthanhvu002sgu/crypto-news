@@ -461,6 +461,8 @@ export function buildReportBlueprint(input = {}) {
       : 10;
 
   return {
+    // Correlated derivatives are one risk context, never extra directional votes.
+    riskContext: input.riskContext,
     pillars: {
       macro,
       spot,
@@ -512,6 +514,11 @@ export function formatBlueprintForPrompt(blueprint) {
   const { pillars, totalScore, verdicts, allocation, zones, reversalTiers } = blueprint;
   const fmtS = (n) => (n > 0 ? `+${n}` : `${n}`);
 
+  const risk = blueprint.riskContext;
+  const crossChecks = risk
+    ? 'Leverage ' + (risk.leverage ?? 'N/A') + ' | ADL ' + (risk.adl ?? 'N/A') +
+      ' | Carry ' + (risk.carry ?? 'N/A') + ' | Funding ' + (risk.crowding ?? 'N/A')
+    : 'N/A';
   const tranche1Rule = allocation.deployAtCurrentSpot
     ? `Tranche 1 (${allocation.tranche1Pct}% reserve capital): Controlled probe allowed in ${zones.zone1.label} (near current spot) ONLY with flow confirmation.`
     : `Current Spot Allocation = 0% (DO NOT deploy at current spot ${fmtUsd(zones.currentSpot)}). Tranche 1 (${allocation.tranche1Pct}% reserve capital) activates ONLY on discount into ${zones.zone1.label}.`;
@@ -519,6 +526,7 @@ export function formatBlueprintForPrompt(blueprint) {
   return `## 0.5. DETERMINISTIC REPORT BLUEPRINT (SINGLE SOURCE OF TRUTH — MANDATORY)
 *CRITICAL CONSISTENCY CONTRACT: You MUST adopt the exact pillar scores, verdicts, price zones, tranche rules, and 2-tier reversal triggers below across Section 0, Section 4, Section 5, and Section 6. NEVER invent conflicting price zones or contradict the Short-Term verdict in Tranche 1.*
 - **Pre-computed Pillar Scores (-2..+2):** Macro ${fmtS(pillars.macro.score)} (${pillars.macro.confidence.en}/${pillars.macro.confidence.vi}) | Spot ${fmtS(pillars.spot.score)} (${pillars.spot.confidence.en}/${pillars.spot.confidence.vi}) | Institutional Flow ${fmtS(pillars.institutional.score)} (${pillars.institutional.confidence.en}/${pillars.institutional.confidence.vi}) | On-Chain ${fmtS(pillars.onchain.score)} (${pillars.onchain.confidence.en}/${pillars.onchain.confidence.vi}; ${pillars.onchain.valuationLabel.en}) | Derivatives ${fmtS(pillars.derivatives.score)} (${pillars.derivatives.confidence.en}/${pillars.derivatives.confidence.vi}) | Microstructure ${fmtS(pillars.microstructure.score)} (${pillars.microstructure.confidence.en}/${pillars.microstructure.confidence.vi}) -> **Total ${fmtS(totalScore)}/12**
+- **Execution risk cross-check (qualify confidence, no extra score):** ${crossChecks}
 - **Macro Regime Classification:** ${pillars.macro.regime.vi} (${pillars.macro.regime.en})
 - **Mandatory Spot Verdicts:**
   - Short-Term (1-4w): **${verdicts.shortTerm.vi}** (${verdicts.shortTerm.en})

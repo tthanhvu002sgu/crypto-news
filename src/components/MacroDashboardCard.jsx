@@ -1,3 +1,4 @@
+import { macroBacktests } from '../data/macroBacktests.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import {
@@ -870,12 +871,9 @@ export default function MacroDashboardCard({ livePrice, theme, moduleId = 'dash_
                   <li><strong>Nắm giữ:</strong> Hết cụm Green Bubble → chuyển BTC về ví lạnh/hold dài hạn và lặp lại Bước 1.</li>
                 </ol>
                 <div className="macro-sop-backtest font-mono">
-                  <div><span>2021–2026 ($1k/tuần)</span><b>Avg Cost $16,331 (Equal DCA: $43,072)</b></div>
-                  <div><span>ROI / Giá trị cuối (11/2026)</span><b>+84.4% ($534,904) | +93.3% ($560,481 @ 4% APY)</b></div>
-                  <div><span>Hiệu quả vốn</span><b>XIRR +24.2%/năm · Sharpe 0.89</b></div>
-                  <div><span>Tại đỉnh 09/2025 ($123k)</span><b>ROI +252.8% · MaxDD -20.9% · Sharpe 1.37</b></div>
-                  <div><span>Đa chu kỳ 8.3 năm (2018–2026)</span><b>Avg $12,502 · ROI +208.2% (+226.1% @ 4% APY) · Sharpe 0.87</b></div>
-                  <div><span>CY-4 (ATH-only RB · 1 lần/chu kỳ)</span><b>ROI +418.2% ($2,300,964) | +479.3% ($2,572,265 @ 4% APY) · 2 lần chốt đỉnh</b></div>
+                  {macroBacktests.GB7.map(([label, value]) => (
+                    <div key={label}><span>{label}</span><b>{value}</b></div>
+                  ))}
                 </div>
               </article>
 
@@ -894,12 +892,9 @@ export default function MacroDashboardCard({ livePrice, theme, moduleId = 'dash_
                   <li><strong>Tùy chọn xoay vòng (Biến thể CY-4):</strong> Khi cụm <strong>Red Bubble (Score &lt;= -3 &amp; !div)</strong> đầu tiên xuất hiện gần đỉnh 4Y ATH (<code>≤ -15%</code>, tối đa 1 lần/chu kỳ giữa 2 Green Bubble) → <strong>bán 50% BTC đang giữ đúng 1 lần duy nhất</strong> về <code>R</code> (4% APY), giữ 50% Core Hold ăn trọn sóng bull kéo dài.</li>
                 </ol>
                 <div className="macro-sop-backtest font-mono">
-                  <div><span>2021–2026 ($1k/tuần)</span><b>Avg Cost $16,472 (chỉ chênh $141 so với All-In)</b></div>
-                  <div><span>ROI / Giá trị cuối (11/2026)</span><b>+81.2% ($525,592) | +90.2% ($551,705 @ 4% APY)</b></div>
-                  <div><span>Hiệu quả vốn</span><b>XIRR +23.6%/năm · Sharpe 0.88 · MaxDD -41.4%</b></div>
-                  <div><span>Tại đỉnh 09/2025 ($123k)</span><b>ROI +243.6% · MaxDD -20.7% · Sharpe 1.36</b></div>
-                  <div><span>Đa chu kỳ 8.3 năm (2018–2026)</span><b>Avg $12,868 · ROI +197.0% (+215.5% @ 4% APY) · Sharpe 0.89 (CY-4)</b></div>
-                  <div><span>CY-4 (ATH-only RB · 1 lần/chu kỳ)</span><b>ROI +396.4% ($2,203,904) | +456.3% ($2,470,059 @ 4% APY) · 2 lần chốt đỉnh</b></div>
+                  {macroBacktests.GB6.map(([label, value]) => (
+                    <div key={label}><span>{label}</span><b>{value}</b></div>
+                  ))}
                 </div>
               </article>
             </div>
