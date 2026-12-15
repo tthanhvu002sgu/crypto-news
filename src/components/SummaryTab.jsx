@@ -907,8 +907,6 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
       ['S&P 500', data.sp500?.price],
       ['Nasdaq / QQQ', data.qqq?.price],
       ['BTC MVRV', data.onChainMetrics?.mvrv],
-      ['BTC hashrate', data.onChain?.hashRate],
-      ['BTC difficulty', data.onChain?.difficulty],
       ['ETF holdings', etfHoldings?.total],
       ['CME COT date', data.cotData?.date],
       ['CME COT asset-manager positions', data.cotData?.assetManager?.net],
@@ -1169,8 +1167,9 @@ ${pricePath(klines7d, 12)}
 - BTC Supply in Profit: ${btcSupplyProfit || 'N/A'} | Provenance: model-estimated from MVRV, not independent.
 - BTC Active Addresses: ${data.onChainMetrics?.activeAddresses || 'N/A'}
 - BTC Transactions: ${data.onChainMetrics?.txCount || data.onChain?.txCount24h || 'N/A'}
-- BTC Hashrate: ${data.onChain?.hashRate || 'N/A'} EH/s
-- BTC Difficulty: ${data.onChain?.difficulty || 'N/A'}T
+- BTC Hashrate: ${data.onChain?.hashRate ? data.onChain.hashRate + ' EH/s (' + (data.onChain.hashRateSource || 'dashboard') + ')' : 'N/A'}
+- BTC Difficulty: ${data.onChain?.difficulty ? data.onChain.difficulty + 'T (' + (data.onChain.difficultySource || 'dashboard') + ')' : 'N/A'}
+- Mining metrics are optional. Skip missing values and any conclusions that depend on them.
 - BTC Production Cost Range: ${productionCostStr}
 - USDT Market Cap: ${toFiniteNumber(data.stablecoins?.usdt) === null ? 'N/A' : '$' + formatNumber(data.stablecoins.usdt / 1e9, 2) + 'B'} [Snapshot — no 7d/30d delta supplied]
 - USDC Market Cap: ${toFiniteNumber(data.stablecoins?.usdc) === null ? 'N/A' : '$' + formatNumber(data.stablecoins.usdc / 1e9, 2) + 'B'} [Snapshot — no 7d/30d delta supplied]

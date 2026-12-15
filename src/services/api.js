@@ -751,17 +751,27 @@ export const getBTCOnChain = async () => {
       axios.get('https://blockchain.info/stats?format=json', { timeout: 8000 }),
       getBTCDifficultyHistory('6m'),
     ]);
-    if (statsRes.status !== 'fulfilled') {
-      throw statsRes.reason;
+    const positive = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
+    const d = statsRes.value?.data ?? {};
+    const primaryHash = positive(d.hash_rate);
+    const primaryDiff = positive(d.difficulty);
+    let backup;
+    if (!primaryHash || !primaryDiff) {
+      backup = await axios.get('https://mempool.space/api/v1/mining/hashrate/1m', { timeout: 6000 })
+        .then(res => res.data).catch(() => null);
     }
-    const d = statsRes.value.data;
-    const rawDiff = d.difficulty ? Number(d.difficulty) : null;
+    // Blockchain.info reports GH/s, mempool.space reports H/s.
+    const backupHash = positive(backup?.currentHashrate);
+    const hashEh = primaryHash ? primaryHash / 1e9 : backupHash ? backupHash / 1e18 : null;
+    const rawDiff = primaryDiff ?? positive(backup?.currentDifficulty);
+    if (!hashEh && !rawDiff && !d.n_tx && !d.minutes_between_blocks) return null;
     const difficultyHistory = diffHistRes.status === 'fulfilled' && Array.isArray(diffHistRes.value)
       ? diffHistRes.value
       : [];
     return {
-      // Hash Rate: chuyển từ GH/s sang EH/s (Exahash)
-      hashRate: d.hash_rate ? (d.hash_rate / 1e9).toFixed(2) : null,         // EH/s
+      hashRate: hashEh?.toFixed(2) ?? null,
+      hashRateSource: primaryHash ? 'blockchain.info' : hashEh ? 'mempool.space' : null,
+      difficultySource: primaryDiff ? 'blockchain.info' : rawDiff ? 'mempool.space' : null,
       difficulty: rawDiff ? (rawDiff / 1e12).toFixed(2) : null,              // Trillion (display string)
       difficultyTrillion: rawDiff ? parseFloat((rawDiff / 1e12).toFixed(2)) : null,
       difficultyRaw: rawDiff,                                                // Raw difficulty number

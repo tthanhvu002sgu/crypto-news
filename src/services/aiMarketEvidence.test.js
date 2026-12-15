@@ -208,6 +208,9 @@ test('full and short reports read all dashboard inputs and preserve window delta
     };
     const result = await runInNewContext(helpers + handler + '\npreparePromptAndData()', stubs);
     assert.deepEqual([...unused], [], 'New App fields need a prompt reader or a documented exclusion');
+    assert.ok(!result.missingData.includes('BTC hashrate') && !result.missingData.includes('BTC difficulty'));
+    assert.ok(result.missingData.includes('DXY'));
+    assert.ok(result.promptData.includes('BTC Hashrate: N/A\n- BTC Difficulty: N/A\n'));
     assert.match(result.systemPrompt, /7.1 DASHBOARD EVIDENCE/);
     assert.match(result.promptData, /24h.*Futures Net CVD: \+240 USD/);
     assert.match(result.promptData, /premium vs index .*: N\/A/);
@@ -215,4 +218,27 @@ test('full and short reports read all dashboard inputs and preserve window delta
     assert.doesNotMatch(result.promptData, /99999999|99,999,999|undefined|NaN|NEVER_EXPORT/);
     for (const [label] of Object.values(evidence)) assert.ok(result.promptData.includes('- ' + label + ': '), label);
   }
+});
+
+test('BTC network fallback preserves valid primary fields and converts H/s to EH/s', async t => {
+  const { default: axios } = await import('axios');
+  const { getBTCOnChain } = await import('./api.js');
+  let primary = null;
+  let backup = { currentHashrate: 987e18, currentDifficulty: 134e12 };
+  t.mock.method(axios, 'get', async url => {
+    if (url.includes('difficulty-adjustments')) return { data: [] };
+    const data = url.includes('blockchain.info') ? primary : backup;
+    if (!data) throw Error('offline');
+    return { data };
+  });
+  const result = await getBTCOnChain();
+  assert.equal(result.hashRate, '987.00');
+  assert.equal(result.difficulty, '134.00');
+  assert.equal(result.hashRateSource, 'mempool.space');
+  primary = { hash_rate: 800e9 };
+  assert.equal((await getBTCOnChain()).hashRate, '800.00');
+  backup = null;
+  assert.equal((await getBTCOnChain()).productionCost, null);
+  primary = null;
+  assert.equal(await getBTCOnChain(), null);
 });
