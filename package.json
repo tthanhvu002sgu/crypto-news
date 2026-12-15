@@ -8,7 +8,7 @@
     "dev": "vite",
     "prebuild": "npm run test:ai-coverage",
     "build": "vite build",
-    "test:ai-coverage": "node --test src/services/aiMarketEvidence.test.js",
+    "test:ai-coverage": "node --test src/services/aiMarketEvidence.test.js src/services/btcSupply.test.js",
     "lint": "eslint .",
     "test:scanner": "node --test src/services/scannerCalculations.test.js src/services/scannerDataEngine.test.js src/services/scannerFundamentals.test.js src/services/coinScanner.test.js",
     "test:atr": "node --test src/services/atrCalculator.test.js",

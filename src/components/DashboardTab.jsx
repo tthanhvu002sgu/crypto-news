@@ -3,6 +3,7 @@ import { Line, Bar } from 'react-chartjs-2';
 import MacroDashboardCard from './MacroDashboardCard';
 import OptionsRegimePanel from './OptionsRegimePanel';
 import { useModuleVisibility } from '../context/ModuleVisibilityContext';
+import BtcSupplyPanel from './BtcSupplyPanel';
 import ModuleMenu from './ModuleMenu';
 import SortableModuleItem from './SortableModuleItem';
 import DataOriginBadge, { DataOriginLegend } from './DataOriginBadge';
@@ -18,6 +19,7 @@ const isPlausibleCpiYoY = (value) => {
 };
 
 export default function DashboardTab({
+  supplyState,
   data,
   isActive,
   theme,
@@ -42,7 +44,7 @@ export default function DashboardTab({
   const [etfFlowTimeframe, setEtfFlowTimeframe] = useState('D');
 
   const hasSection1 = getGroupOrder('dash_sec1').some((id) => !isModuleHidden(id));
-  const hasSection2 = !isModuleHidden('dash_etf_holdings') || !isModuleHidden('dash_etf_flows') || !isModuleHidden('dash_cme_cot') || !isModuleHidden('dash_dat_mnav') || !isModuleHidden('dash_macro_valuator');
+  const hasSection2 = !isModuleHidden('dash_etf_holdings') || !isModuleHidden('dash_etf_flows') || !isModuleHidden('dash_cme_cot') || !isModuleHidden('dash_dat_mnav') || !isModuleHidden('dash_btc_supply') || !isModuleHidden('dash_macro_valuator');
   // Helper to safely get macro values
   const getMacroValue = (key, fallback = '---') => {
     if (!data) return fallback;
@@ -397,6 +399,13 @@ export default function DashboardTab({
           return (
             <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label={MODULES_CONFIG[id]?.label}>
               <DatMnavPanel isActive={isActive} moduleId="dash_dat_mnav" />
+            </SortableModuleItem>
+          );
+        }
+        if (id === 'dash_btc_supply' && !isModuleHidden(id)) {
+          return (
+            <SortableModuleItem key={id} groupKey="dash_sec2" itemId={id} label={MODULES_CONFIG[id].label}>
+              <BtcSupplyPanel theme={theme} {...supplyState} />
             </SortableModuleItem>
           );
         }

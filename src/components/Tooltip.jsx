@@ -89,9 +89,9 @@ export const METRIC_METADATA = {
     formula: 'NUPL = 1 - (1 / MVRV)'
   },
   btcSupplyProfit: {
-    api: 'Mô hình ước tính từ MVRV',
-    def: 'Ước tính Tỷ lệ % nguồn cung Bitcoin đang có lời (Percent Supply in Profit) dựa trên mô hình hồi quy toán học từ MVRV được hiệu chuẩn theo dữ liệu lịch sử.',
-    formula: 'SupplyInProfit ≈ -10 + 52 × MVRV - 1.5 × MVRV²'
+    api: 'BGeometrics · supply-profit / supply-loss',
+    def: 'So sánh giá BTC khi di chuyển lần cuối với giá tại ngày quan sát. Chuyển ví có thể thay đổi giá tham chiếu dù không mua bán. Phân vị là tỷ lệ ngày có % lãi thấp hơn hoặc bằng hiện tại.',
+    formula: '% lãi = BTC lãi / (BTC lãi + BTC lỗ) × 100. P/L = BTC lãi / BTC lỗ.'
   },
   ethSupplyProfit: {
     api: 'Mô hình ước tính từ MVRV',

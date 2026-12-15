@@ -18,7 +18,7 @@ export const DEFAULT_MODULE_ORDERS = {
   ],
   dash_risk_subpair: ['dash_adl_stress', 'dash_oi_baseline_90d'],
   dash_sec1: ['dash_macro', 'dash_stablecoin_supply', 'dash_correlation_matrix'],
-  dash_sec2: ['dash_etf_pair', 'dash_cme_cot', 'dash_dat_mnav', 'dash_macro_valuator'],
+  dash_sec2: ['dash_etf_pair', 'dash_cme_cot', 'dash_dat_mnav', 'dash_btc_supply', 'dash_macro_valuator'],
   dash_etf_pair: ['dash_etf_holdings', 'dash_etf_flows'],
   hft_main: [
     'dash_risk_cluster',

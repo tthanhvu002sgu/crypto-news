@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import './App.css';
+import { btcSupply as initialSupply, watchSupply } from './services/btcSupplySnapshot';
+import { supplyReport } from './services/btcSupply';
 import {
   getBTCTicker24h, getBTCKlines, getLongShortRatio,
   getFundingRate, getOpenInterest, getOIHistory,
@@ -130,6 +132,7 @@ const getChartOpts = (theme) => {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const FreshnessBadge = React.memo(function FreshnessBadge({ type }) {
+  if (type === '1d') return <span className="freshness-badge badge-cached-cold">1D</span>;
   if (type === 'live') {
     return <span className="freshness-badge badge-live">Live</span>;
   }
@@ -291,6 +294,9 @@ const NAV_TABS_CONFIG = [
 ];
 
 function AppContent() {
+  const [supplyState, setSupplyState] = useState(() => ({ supply: initialSupply, now: Date.now() }));
+  useEffect(() => watchSupply(setSupplyState), []);
+  const btcSupply = supplyState.supply;
   const { tooltipsEnabled, setTooltipsEnabled, setLastSyncTime } = useTooltipSettings();
   const {
     hiddenModules,
@@ -1390,8 +1396,8 @@ function AppContent() {
     };
   }, [data.ethOnChainMetrics?.mvrv]);
 
-  // Improved Supply in Profit estimation (better calibrated quadratic)
-  const calculateSupplyInProfit = (mvrv) => {
+  // ETH only: estimated from MVRV
+  const estimateEthSupplyInProfit = (mvrv) => {
     if (!mvrv || isNaN(mvrv) || mvrv <= 0) return null;
     // Improved formula: less aggressive quadratic, better fit in MVRV 1.5-3.0 zone
     let est = -8 + 47 * mvrv - 1.1 * mvrv * mvrv;
@@ -1399,21 +1405,9 @@ function AppContent() {
     return parseFloat(est.toFixed(1));
   };
 
-  const btcSupplyProfitEst = useMemo(() => {
-    const mvrv = parseFloat(data.onChainMetrics?.mvrv);
-    const est = calculateSupplyInProfit(mvrv);
-    if (est === null) return null;
-    return {
-      valStr: `${est}%`,
-      subStr: `Mô hình ước tính từ MVRV`,
-      cls: est > 95 ? 'text-rose' : est < 50 ? 'text-emerald' : 'text-slate-400',
-      aiStr: `${est}% (Estimated)`
-    };
-  }, [data.onChainMetrics?.mvrv]);
-
   const ethSupplyProfitEst = useMemo(() => {
     const mvrv = parseFloat(data.ethOnChainMetrics?.mvrv);
-    const est = calculateSupplyInProfit(mvrv);
+    const est = estimateEthSupplyInProfit(mvrv);
     if (est === null) return null;
     return {
       valStr: `${est}%`,
@@ -1899,12 +1893,12 @@ function AppContent() {
                         freshness="1h"
                       />
                       <MetricCard
-                        label="BTC Coin lời"
-                        value={btcSupplyProfitEst?.valStr || '---'}
-                        sub={btcSupplyProfitEst?.subStr || 'Nguồn cung có lời'}
-                        subCls={btcSupplyProfitEst?.cls || 'text-slate-400'}
+                        label="BTC Supply in Profit"
+                        value={btcSupply ? `${btcSupply.pct.toFixed(2)}%` : '---'}
+                        sub={btcSupply ? `Lỗ ${(100 - btcSupply.pct).toFixed(2)}% · ${btcSupply.date}` : 'N/A'}
+                        subCls="text-slate-400"
                         tooltipId="btcSupplyProfit"
-                        freshness="1h"
+                        freshness="1d"
                       />
                       <MetricCard
                         label="ETH MVRV"
@@ -2010,6 +2004,7 @@ function AppContent() {
             {/* ══ 1. OVERVIEW TAB — Keep-Alive State ═══════════════════ */}
             <div style={{ display: activeTab === 'overview' ? 'block' : 'none' }}>
               <DashboardTab
+                supplyState={supplyState}
                 data={data}
                 isActive={activeTab === 'overview'}
                 theme={theme}
@@ -2091,7 +2086,7 @@ function AppContent() {
                 lastSync={lastSync}
                 btcNupl={btcNuplVal?.aiStr || 'N/A'}
                 ethNupl={ethNuplVal?.aiStr || 'N/A'}
-                btcSupplyProfit={btcSupplyProfitEst?.aiStr || 'N/A'}
+                btcSupplyProfit={supplyReport(btcSupply)}
                 ethSupplyProfit={ethSupplyProfitEst?.aiStr || 'N/A'}
                 onExportMarkdown={handleExportMarkdown}
                 isExportingMd={isExportingMd}

@@ -5,6 +5,8 @@
  * Chuẩn hóa Data Contract đồng nhất với worker GitHub Actions.
  */
 
+import { btcSupply } from './btcSupplySnapshot.js';
+import { supplyReport } from './btcSupply.js';
 import { extractCvdNetDelta } from './cvdService.js';
 import { detectTopImpulseMoves } from './moveForensicsEngine.js';
 
@@ -279,7 +281,7 @@ export function buildGoogleSheetPayload(data, etfHoldings, etfHistory, options =
   const ethMvrv = toFiniteNumber(data?.ethOnChainMetrics?.mvrv);
   const ethMvrvDate = data?.ethOnChainMetrics?.date || null;
   const btcNupl = btcMvrv != null && btcMvrv > 0 ? 1 - (1 / btcMvrv) : null;
-  const btcSupplyProfit = btcMvrv != null && btcMvrv > 0 ? Math.max(28, Math.min(98.5, -8 + 47 * btcMvrv - 1.1 * btcMvrv * btcMvrv)) : null;
+
 
   const difficultyT = toFiniteNumber(data?.onChain?.difficulty);
   const hashRateEH = toFiniteNumber(data?.onChain?.hashRate);
@@ -442,7 +444,8 @@ export function buildGoogleSheetPayload(data, etfHoldings, etfHistory, options =
   etf_onchain.push(
     ['Bitcoin MVRV Ratio', btcMvrv != null ? fmt(btcMvrv, 2) : 'N/A', `Observation: ${btcMvrvDate || 'Daily'}`, btcMvrv != null ? (btcMvrv < 1.0 ? 'Vùng Đáy Tuyệt Đối (< 1.0)' : btcMvrv < 1.5 ? 'Vùng Tích Lũy Giá Rẻ (1.0 - 1.5)' : btcMvrv < 2.5 ? 'Định Giá Hợp Lý (1.5 - 2.5)' : 'Vùng Quá Nóng (> 2.5)') : 'CoinMetrics Community Data'],
     ['Bitcoin NUPL (Net Unrealized Profit/Loss)', btcNupl != null ? `${(btcNupl * 100).toFixed(1)}%` : 'N/A', 'MVRV Derived', 'Tỷ lệ lãi/lỗ chưa thực hiện toàn mạng lưới (Phụ thuộc MVRV)'],
-    ['Bitcoin Supply in Profit (Model Est.)', btcSupplyProfit != null ? `${btcSupplyProfit.toFixed(1)}%` : 'N/A', 'Model Heuristic', 'Tỷ lệ nguồn cung đang có lãi (Heuristic phụ thuộc MVRV)'],
+    ['Bitcoin Supply in Profit', btcSupply ? `${btcSupply.pct.toFixed(2)}%` : 'N/A', `BGeometrics ${btcSupply?.date ?? ''}`, btcSupply ? `${Math.round(btcSupply.profit)} BTC` : 'N/A'],
+    ['Bitcoin Supply in Loss', btcSupply ? `${(100 - btcSupply.pct).toFixed(2)}%` : 'N/A', `BGeometrics ${btcSupply?.date ?? ''}`, btcSupply ? `${Math.round(btcSupply.loss)} BTC` : 'N/A'],
     ['Ethereum MVRV Ratio', ethMvrv != null ? fmt(ethMvrv, 2) : 'N/A', `Observation: ${ethMvrvDate || 'Daily'}`, 'CoinMetrics Community Data for ETH'],
     ['Bitcoin Mining Production Cost Floor', prodCost.formatted, 'Calculated', 'Sàn chi phí hòa vốn dàn máy thế hệ mới (26 J/TH @ $0.05/kWh)'],
     ['Bitcoin Network Hashrate', hashRateEH ? `${fmt(hashRateEH, 1)} EH/s` : 'N/A', 'Daily Avg', 'Sức mạnh tính toán bảo mật chuỗi khối Bitcoin'],
@@ -509,7 +512,7 @@ export function buildGoogleSheetPayload(data, etfHoldings, etfHistory, options =
 ## 3. ĐỊNH GIÁ ON-CHAIN & MẠNG LƯỚI KHAI THÁC
 - **BTC MVRV Ratio:** **${btcMvrv != null ? fmt(btcMvrv, 2) : 'N/A'}** (Ngày quan sát: ${btcMvrvDate || 'Daily'})
 - **BTC NUPL (Net Unrealized Profit/Loss):** **${btcNupl != null ? `${(btcNupl * 100).toFixed(1)}%` : 'N/A'}** (Heuristic phụ thuộc MVRV)
-- **BTC Supply in Profit (% Nguồn cung có lãi):** **${btcSupplyProfit != null ? `${btcSupplyProfit.toFixed(1)}%` : 'N/A'}** (Model derived)
+- **BTC Supply in Profit:** ${supplyReport(btcSupply)}
 - **ETH MVRV Ratio:** **${ethMvrv != null ? fmt(ethMvrv, 2) : 'N/A'}** (Ngày quan sát: ${ethMvrvDate || 'Daily'})
 - **Chi Phí Khai Thác Sàn (Production Cost Floor):** **${prodCost.formatted}** (Energy Model 26 J/TH @ $0.05/kWh)
 - **Hashrate Mạng Lưới:** **${hashRateEH ? `${fmt(hashRateEH, 1)} EH/s` : 'N/A'}** | **Difficulty:** **${difficultyT ? `${fmt(difficultyT, 1)} T` : 'N/A'}**

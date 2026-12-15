@@ -1117,7 +1117,7 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
 - ETF history below in section 4 contains at most seven completed observations strictly before the report's local calendar date. Same-day/future rows are provisional and excluded.
 - ETF holdings snapshot date unknown. Holdings source: ${etfHoldings?.isFallback ? 'STATIC FALLBACK' : 'dashboard'}. Flow history: ${etfHistory?.isFallback ? 'STATIC FALLBACK' : 'dashboard'}. Treat fallback AUM and flows as historical only.
 - Historical CVD uses the fixed 2020-01-01 UTC anchor. Compare windowNetDelta and slope over matched intervals, never absolute levels across venues.
-- BTC NUPL, Supply in Profit, and Implied Realized Price shown below are derived from MVRV by the dashboard. These are dependent signals and must not be triple-counted.
+- BTC NUPL and Implied Realized Price shown below are derived from MVRV by the dashboard. These are dependent signals and must not be triple-counted.
 - Order-book liquidity can be cancelled or spoofed. Treat walls as conditional, not guaranteed.
 
 ${blueprintPromptBlock}
@@ -1164,7 +1164,7 @@ ${pricePath(klines7d, 12)}
 - BTC MVRV: ${data.onChainMetrics?.mvrv || 'N/A'}
 - BTC Implied Realized Price (Spot / MVRV): ${impliedRealizedPrice !== null ? '$' + formatNumber(impliedRealizedPrice, 0) : 'N/A'} | Provenance: algebraically implied from Spot / MVRV, not an independent confirmation.
 - BTC NUPL: ${btcNupl || 'N/A'} | Provenance: derived from MVRV, not independent.
-- BTC Supply in Profit: ${btcSupplyProfit || 'N/A'} | Provenance: model-estimated from MVRV, not independent.
+- BTC Supply in Profit: ${btcSupplyProfit || 'N/A'}
 - BTC Active Addresses: ${data.onChainMetrics?.activeAddresses || 'N/A'}
 - BTC Transactions: ${data.onChainMetrics?.txCount || data.onChain?.txCount24h || 'N/A'}
 - BTC Hashrate: ${data.onChain?.hashRate ? data.onChain.hashRate + ' EH/s (' + (data.onChain.hashRateSource || 'dashboard') + ')' : 'N/A'}

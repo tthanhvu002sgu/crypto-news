@@ -1,0 +1,43 @@
+name: Daily BTC supply in profit and loss
+on:
+  schedule:
+    - cron: '35 3 * * *' # 10:35 Asia/Ho_Chi_Minh
+  workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Check both live endpoints without publishing another snapshot
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: btc-supply
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/services/btcSupply.test.js
+      - run: node scripts/updateBtcSupply.mjs
+        env:
+          VERIFY_ONLY: ${{ inputs.verify_only }}
+      - name: Publish daily history
+        if: ${{ !inputs.verify_only }}
+        run: |
+          git add src/data/btcSupply.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Refresh BTC supply from BGeometrics'
+            git pull --rebase
+            git push
+          fi

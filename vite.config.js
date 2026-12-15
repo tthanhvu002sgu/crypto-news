@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -14,6 +15,13 @@ export default defineConfig({
   base: process.env.VERCEL ? "/" : "/crypto-news/",
   plugins: [react(), {
     name: 'data-routes',
+    generateBundle() {
+      // Stable URL for tabs that stay open across daily deployments.
+      this.emitFile({
+        type: 'asset', fileName: 'src/data/btcSupply.json',
+        source: readFileSync(new URL('./src/data/btcSupply.json', import.meta.url)),
+      })
+    },
     configureServer: mountDataRoutes,
     configurePreviewServer: mountDataRoutes,
   }],

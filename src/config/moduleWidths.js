@@ -7,6 +7,7 @@ export const DEFAULT_MODULE_WIDTHS = {
   dash_etf_flows: 'half',
   dash_cme_cot: 'full',
   dash_dat_mnav: 'full',
+  dash_btc_supply: 'full',
   dash_macro_valuator: 'full',
   hft_leverage_stress: 'full',
   dash_adl_stress: 'half',

@@ -25,7 +25,7 @@ const modules = {
   sidebar_derivatives: 'fundingRate perp rotation', sidebar_macro: 'macroCore', sidebar_onchain: 'onchain ssr blockTime eth',
   dash_dat_mnav: 'dat', dash_signal_scoreboard: 'scoreboard', dash_macro: 'macroCore', dash_stablecoin_supply: 'supply',
   dash_etf_holdings: 'funds', dash_etf_flows: 'aum etfTrend', dash_cme_cot: 'cot carry',
-  dash_macro_valuator: 'macro backtest', dash_btc_chart: 'price', dash_options_regime: 'btcOptions ethOptions',
+  dash_btc_supply: 'onchain', dash_macro_valuator: 'macro backtest', dash_btc_chart: 'price', dash_options_regime: 'btcOptions ethOptions',
   dash_correlation_matrix: 'correlation30 correlation90', hft_leverage_stress: 'leverage fragility',
   dash_adl_stress: 'adl', dash_oi_baseline_90d: 'baseline', hft_multi_funding: 'funding',
   hft_spot_pressure: 'premium', hft_capital_flow: 'flow24 flow7 flow30', hft_cvd: 'cvd nodesSpot nodesFutures',

@@ -164,6 +164,11 @@ test('buildGoogleSheetPayload formats 5 distinct sheets with complete real value
   assert.equal(payload.overview[0][0], 'DANH MỤC / CHỈ SỐ');
   assert.ok(payload.overview.some(r => r[0].includes('Bitcoin (BTC/USDT)')));
   assert.doesNotMatch(JSON.stringify(payload), /MARKET BIAS TOTAL|FAIRECONOMY|FOREXFACTORY/i);
+  for (const name of ['Bitcoin Supply in Profit', 'Bitcoin Supply in Loss']) {
+    const row = payload.etf_onchain.find(r => r[0] === name);
+    assert.match(row[1], /^\d+\.\d{2}%$/);
+    assert.match(row[2], /^BGeometrics /);
+  }
   // Real ETH & SOL prices
   assert.ok(payload.overview.some(r => r[0].includes('Ethereum') && r[1].includes('$2,700')));
   assert.ok(payload.overview.some(r => r[0].includes('Solana') && r[1].includes('$180')));

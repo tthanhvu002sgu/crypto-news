@@ -233,7 +233,7 @@ function scoreOnChainPillar(onchain = {}) {
     valuationLabel = { vi: 'Cao hơn nhiều chi phí sản xuất', en: 'Far Above Production Cost' };
   }
 
-  // Note: NUPL and Supply in Profit are derived from MVRV, so On-chain independence is Medium at best.
+  // Note: NUPL and implied realized price are derived from MVRV, so On-chain independence is Medium at best.
   return {
     score,
     confidence: { vi: 'Trung bình', en: 'Medium' },

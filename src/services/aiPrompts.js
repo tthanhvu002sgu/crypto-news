@@ -80,7 +80,7 @@ ANALYTICAL PROTOCOL
 - **CME COT BASIS TRADE (CASH-AND-CARRY) RULE:** Always state the current **Net position (Net Long vs Net Short)** of Asset Managers and Leveraged Funds before citing 4-week changes. On CME, Leveraged Funds frequently hold large structural **Net Short** positions hedging long Spot ETF exposure (Cash-and-Carry Basis Trade). Therefore, when Leveraged Funds are Net Short and show a positive 4-week net change (e.g., +3,731 contracts), interpret it primarily as **short covering / Basis Trade unwinding** corresponding to Spot ETF outflows — NOT as a directional bullish bet.
 - COT BLIND-SPOT & GAMMA RULE: COT is a grouped weekly snapshot, not a real-time orderbook. Real-time forced buying/selling from Options Dealer Negative Gamma (delta-hedging) does NOT appear on COT; whenever Options GEX is Negative Gamma, explicitly note this blind spot and cross-check CVD, Funding, and Options Regime.
 - Stablecoin market capitalization is not immediately deployable BTC demand. Exchange reserves and transfer activity would be needed to estimate near-term purchasing power.
-- If NUPL, Supply in Profit, or Implied Realized Price is labelled estimated or model-derived from MVRV, do not count it as an independent confirmation of MVRV. Explicitly flag this dependency.
+- BTC supply in profit and loss are complementary BGeometrics observations. Count them once. If NUPL or Implied Realized Price is labelled estimated or model-derived from MVRV, do not count it as an independent confirmation of MVRV. Explicitly flag this dependency.
 
 6. Time-horizon separation
 - For short-term/tactical or multi-purpose briefs:
@@ -271,7 +271,7 @@ DEPTH GUIDANCE: Every sentence must add decision value. Develop each section as 
 - Multi-timeframe returns (24h, 48h, 7d, 30d, 90d, 1y), range location, and supplied HTF anchors (**MA50**, **MA200**, 30D realized volatility, BTC Dominance). Explain why these anchors justify the unified action zones.
 
 ### 2.2. BTC On-Chain Valuation
-- **MVRV & Implied Realized Price:** BTC MVRV, Implied Realized Price (Spot / MVRV), NUPL, and Supply in Profit % (explicitly flag MVRV dependency — never triple-count).
+- **MVRV & Implied Realized Price:** BTC MVRV, Implied Realized Price (Spot / MVRV), NUPL (flag MVRV dependency). Assess BGeometrics supply in profit/loss separately.
 - **Miner Production Cost & Stablecoins:** Compare spot against estimated BTC production cost range; report combined USDT + USDC market cap with snapshot/exchange-reserve caveat. (Keep 100% BTC-focused; omit standalone ETH on-chain metrics).
 
 ### 2.3. Derivatives, Options Positioning & Microstructure
