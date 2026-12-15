@@ -701,6 +701,8 @@ OUTPUT — BULLETS ONLY:
 ## 1. ⚡ MARKET NOW
 - **Price:** [spot] | **Trend:** [up/down/range]
 - **Key levels:** **Support** [x] | **Resistance** [y]
+- **Notable indicators**
+  - **[Indicator]** [value and unit, venue and window] — [supported comparison or divergence] → [why it matters for BTC]
 - **CVD:** [venue + direction/divergence + implication]
 - **Derivatives:** **OI** [signal] | **Funding** [signal]
 - **Order flow:** **OBI/Walls** [dominant signal]
@@ -744,6 +746,8 @@ QUY TẮC VIẾT:
 ## 1. ⚡ THỊ TRƯỜNG HIỆN TẠI
 - **Giá:** [spot] | **Trend:** [tăng/giảm/đi ngang]
 - **Mốc chính:** **Hỗ trợ** [x] | **Kháng cự** [y]
+- **Chỉ số đáng chú ý**
+  - **[Tên chỉ số]** [giá trị và đơn vị, sàn và khung thời gian] — [so sánh hoặc phân kỳ có dữ liệu đối chiếu] → [ý nghĩa đối với BTC]
 - **CVD:** [venue + hướng/phân kỳ + hàm ý]
 - **Phái sinh:** **OI** [tín hiệu] | **Funding** [tín hiệu]
 - **Dòng lệnh:** **OBI/Walls** [tín hiệu chủ đạo]
@@ -1054,8 +1058,8 @@ export function getSystemPrompt(style = 'compact', lang = 'en', userBias = 'none
     : `\n\n[7.1 DASHBOARD EVIDENCE] Review all supplemental data first. Never infer neutrality from null, N/A, partial, disconnected or stale data. Separate 30/90D aggregate USD supply from the USDT+USDC snapshot. Read SSR alongside supply and dated Crypto Carry against T-Bill 3M, ETF/COT. Compare cross-venue account L/S with Top Trader positions, funding, OI 90D, Leverage Stress, ADL and Market Fragility. VPIN measures toxicity without direction. Check Capital Flow against Coinbase Premium, CVD, executed whale trades and volume nodes. Count shared OI, funding, CVD and MVRV evidence once. Correlation, mNAV, Macro Valuator and backtests are context only. Use ETH only for BTC rotation. Preserve blueprint scores.`;
   if (style === 'compact') {
     result += safeLang === 'vi'
-      ? ' Giữ đúng bài ngắn. Chỉ nêu 2–3 bằng chứng bổ sung quan trọng nhất và một phản chứng nếu có, lồng vào cấu trúc sẵn có.'
-      : ' Keep the brief short. Integrate only 2–3 material cross-checks and a counterexample if available into the existing sections.';
+      ? ' Trong Mục 1, luôn liệt kê 2–3 chỉ số đáng chú ý nhất từ toàn bộ dữ liệu, kể cả mục 7.1, mỗi chỉ số một dòng theo mẫu. Xếp theo tác động đến BTC trong 0–24h hoặc 1–3 ngày. Ưu tiên vượt ngưỡng, thay đổi mạnh hoặc phân kỳ có căn cứ, gồm một tín hiệu trái chiều nếu có. Không lặp số liệu ở các dòng sau. Bỏ qua dữ liệu cũ hoặc thiếu. Nếu chỉ có một tín hiệu thì nêu một, nếu không có thì ghi “Chưa có tín hiệu nổi bật từ dữ liệu hiện có”.'
+      : ' In Section 1 always list 2–3 notable indicators from the entire input including 7.1, one line each using the template. Rank by impact on BTC over 0–24h or 1–3 days. Prioritize supported threshold breaches, large changes or divergences, including one opposing signal when available. Avoid repeating numbers later. Skip missing or stale readings. If only one qualifies, list one. If none qualify, write “No standout signals in the available data”.';
   } else if (style === 'professional') {
     result += safeLang === 'vi'
       ? ' Trong các mục hiện có, giải thích bằng chứng ủng hộ, mâu thuẫn và thiếu hụt của từng nhóm thanh khoản, đòn bẩy, dòng tiền và định giá. Nêu tác động lên độ tin cậy.'

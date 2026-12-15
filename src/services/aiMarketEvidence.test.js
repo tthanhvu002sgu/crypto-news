@@ -77,7 +77,13 @@ test('full, short, forensics and Markdown share one input across locales and bia
       for (const term of ['7.1 DASHBOARD EVIDENCE', 'SSR', 'VPIN', 'Crypto Carry', 'ADL', 'windowNetDelta']) {
         assert.ok(system.includes(term), [style, lang, bias, term].join(' '));
       }
-      if (style === 'compact') assert.match(system, /2–3/);
+      if (style === 'compact') {
+        assert.match(system, /2–3/);
+        const title = lang === 'vi' ? '**Chỉ số đáng chú ý**' : '**Notable indicators**';
+        const section = system.split('## 1. ⚡')[1].split('## 2. 🎯')[0];
+        assert.ok(section.includes(title + '\n  - **['));
+        assert.match(system, /Chưa có tín hiệu nổi bật|No standout signals/);
+      }
     }
   }
 });
