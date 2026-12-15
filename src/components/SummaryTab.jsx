@@ -827,6 +827,17 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
     const price90d = priceStats(klines90d, '90 days');
     const price1y = priceStats(klines1y, '1 year');
 
+    const adjustments = (Array.isArray(difficultyHistory) ? difficultyHistory : [])
+      .filter(row => Number.isFinite(row?.ts) && row.ts > 0 && row.ts <= reportNow.getTime()
+        && Number.isFinite(row.difficulty) && row.difficulty > 0)
+      .sort((a, b) => a.ts - b.ts)
+      .slice(-4);
+    const difficultyPath = adjustments.map((row, i) => {
+      const previous = adjustments[i - 1];
+      const change = previous && row.ts > previous.ts
+        ? ' (' + formatSigned((row.difficulty / previous.difficulty - 1) * 100, 2, '%') + ')' : '';
+      return safeIsoTime(row.ts) + ' ' + formatNumber(row.difficulty / 1e12, 2) + 'T' + change;
+    }).join(' | ');
     const productionCost = data.onChain?.productionCost;
     const productionCostStr = productionCost
       ? `$${formatNumber(productionCost.low, 0)} - $${formatNumber(productionCost.high, 0)} ` +
@@ -1117,7 +1128,8 @@ ${formatCotRow('Nonreportable Positions', data.cotData.nonReportable)}`;
 - ETF history below in section 4 contains at most seven completed observations strictly before the report's local calendar date. Same-day/future rows are provisional and excluded.
 - ETF holdings snapshot date unknown. Holdings source: ${etfHoldings?.isFallback ? 'STATIC FALLBACK' : 'dashboard'}. Flow history: ${etfHistory?.isFallback ? 'STATIC FALLBACK' : 'dashboard'}. Treat fallback AUM and flows as historical only.
 - Historical CVD uses the fixed 2020-01-01 UTC anchor. Compare windowNetDelta and slope over matched intervals, never absolute levels across venues.
-- BTC NUPL and Implied Realized Price shown below are derived from MVRV by the dashboard. These are dependent signals and must not be triple-counted.
+- BTC NUPL and Implied Realized Price shown below are derived from MVRV by the dashboard. Count these with MVRV once.
+- BTC Supply in Profit/Loss comes from BGeometrics, separately from MVRV. The two shares sum to 100%. Changes are in percentage points (pp).
 - Order-book liquidity can be cancelled or spoofed. Treat walls as conditional, not guaranteed.
 
 ${blueprintPromptBlock}
@@ -1169,6 +1181,7 @@ ${pricePath(klines7d, 12)}
 - BTC Transactions: ${data.onChainMetrics?.txCount || data.onChain?.txCount24h || 'N/A'}
 - BTC Hashrate: ${data.onChain?.hashRate ? data.onChain.hashRate + ' EH/s (' + (data.onChain.hashRateSource || 'dashboard') + ')' : 'N/A'}
 - BTC Difficulty: ${data.onChain?.difficulty ? data.onChain.difficulty + 'T (' + (data.onChain.difficultySource || 'dashboard') + ')' : 'N/A'}
+- Historical BTC Difficulty adjustments (mempool.space, change vs preceding observation): ${difficultyPath || 'N/A'}
 - Mining metrics are optional. Skip missing values and any conclusions that depend on them.
 - BTC Production Cost Range: ${productionCostStr}
 - USDT Market Cap: ${toFiniteNumber(data.stablecoins?.usdt) === null ? 'N/A' : '$' + formatNumber(data.stablecoins.usdt / 1e9, 2) + 'B'} [Snapshot — no 7d/30d delta supplied]

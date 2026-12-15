@@ -1380,7 +1380,7 @@ function AppContent() {
       percentStr: `${raw >= 0 ? '+' : ''}${(raw * 100).toFixed(1)}%`,
       subStr: `Ratio ${raw.toFixed(2)} • ${raw > 0.75 ? 'Hưng phấn ⚠' : raw < 0 ? 'Đầu hàng ✓' : 'Lạc quan ✓'}`,
       cls: raw > 0.75 ? 'text-rose' : raw < 0 ? 'text-emerald' : 'text-slate-400',
-      aiStr: `${raw.toFixed(2)} (${raw >= 0 ? '+' : ''}${(raw * 100).toFixed(1)}% net profit)`
+      aiStr: `${raw.toFixed(2)} (${raw >= 0 ? '+' : ''}${(raw * 100).toFixed(1)}% NUPL)`
     };
   }, [data.onChainMetrics?.mvrv]);
 
@@ -1392,7 +1392,7 @@ function AppContent() {
       percentStr: `${raw >= 0 ? '+' : ''}${(raw * 100).toFixed(1)}%`,
       subStr: `Ratio ${raw.toFixed(2)} • ${raw > 0.75 ? 'Hưng phấn ⚠' : raw < 0 ? 'Đầu hàng ✓' : 'Lạc quan ✓'}`,
       cls: raw > 0.75 ? 'text-rose' : raw < 0 ? 'text-emerald' : 'text-slate-400',
-      aiStr: `${raw.toFixed(2)} (${raw >= 0 ? '+' : ''}${(raw * 100).toFixed(1)}% net profit)`
+      aiStr: `${raw.toFixed(2)} (${raw >= 0 ? '+' : ''}${(raw * 100).toFixed(1)}% NUPL)`
     };
   }, [data.ethOnChainMetrics?.mvrv]);
 

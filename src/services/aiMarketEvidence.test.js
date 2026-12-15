@@ -74,9 +74,14 @@ test('full, short, forensics and Markdown share one input across locales and bia
   for (const style of ['compact', 'professional', 'forensics']) {
     for (const lang of ['vi', 'en']) for (const bias of ['none', 'long', 'short']) {
       const system = getSystemPrompt(style, lang, bias);
-      for (const term of ['7.1 DASHBOARD EVIDENCE', 'SSR', 'VPIN', 'Crypto Carry', 'ADL', 'windowNetDelta']) {
+      for (const term of ['7.1 DASHBOARD EVIDENCE', 'SSR', 'VPIN', 'Crypto Carry', 'ADL', 'windowNetDelta', '[BTC MINING]', 'Hashrate (EH/s)', 'Difficulty (T)']) {
         assert.ok(system.includes(term), [style, lang, bias, term].join(' '));
       }
+      assert.match(system, /NUPL = 1 − 1\/MVRV/);
+      assert.match(system, lang === 'vi' ? /BGeometrics, không được tính từ MVRV/ : /BGeometrics and are not derived from MVRV/);
+      assert.match(system, lang === 'vi' ? /điểm phần trăm \(pp\)/ : /percentage points \(pp\)/);
+      assert.match(system, lang === 'vi' ? /lỗ ròng chưa thực hiện/ : /net unrealized loss/);
+      assert.doesNotMatch(system, /Tỷ lệ nguồn cung có lãi \(bắt buộc lưu ý tính phụ thuộc/);
       if (style === 'compact') {
         assert.match(system, /2–3/);
         const title = lang === 'vi' ? '**Chỉ số đáng chú ý**' : '**Notable indicators**';
@@ -187,7 +192,9 @@ test('full and short reports read all dashboard inputs and preserve window delta
   for (const selectedStyle of ['compact', 'professional']) for (const selectedLang of ['vi', 'en']) {
     const unused = new Set(allFields);
     const data = new Proxy({
-      ...context.data, btc: { price: 59000, change: 1 }, klines: candles,
+      ...context.data, onChain: { difficultyHistory: [
+        { ts: 1700000000000, difficulty: 100e12 }, { ts: 1701000000000, difficulty: 105e12 },
+      ] }, btc: { price: 59000, change: 1 }, klines: candles,
       cvdHistory24h: history, cvdHistory24hSpot: history, cvdHistory7d: history, cvdHistory7dSpot: history,
       cvdHistory30d: history, cvdHistory30dSpot: history,
     }, {
@@ -204,13 +211,16 @@ test('full and short reports read all dashboard inputs and preserve window delta
       fetchAndEnrichForensics: async () => ({}), formatForensicsPayloadForAi: () => '',
       etfHistory: [{ date: '2021-01-02', flow: 7 }, { date: '2099-10-01', flow: 99999999 }],
       liqStats1h: null, liqStats5m: null, liquidations: [], holdingsHistory: [],
-      btcNupl: null, ethNupl: null, btcSupplyProfit: null, ethSupplyProfit: null,
+      btcNupl: '-0.11 (-11.1% NUPL)', ethNupl: null, btcSupplyProfit: '39.36% BGeometrics', ethSupplyProfit: null,
     };
     const result = await runInNewContext(helpers + handler + '\npreparePromptAndData()', stubs);
     assert.deepEqual([...unused], [], 'New App fields need a prompt reader or a documented exclusion');
     assert.ok(!result.missingData.includes('BTC hashrate') && !result.missingData.includes('BTC difficulty'));
     assert.ok(result.missingData.includes('DXY'));
+    assert.ok(result.promptData.includes('105.00T (+5.00%)'));
     assert.ok(result.promptData.includes('BTC Hashrate: N/A\n- BTC Difficulty: N/A\n'));
+    assert.match(result.promptData, /BTC Supply in Profit: 39.36% BGeometrics/);
+    assert.match(result.promptData, /BTC Supply in Profit\/Loss comes from BGeometrics, separately from MVRV/);
     assert.match(result.systemPrompt, /7.1 DASHBOARD EVIDENCE/);
     assert.match(result.promptData, /24h.*Futures Net CVD: \+240 USD/);
     assert.match(result.promptData, /premium vs index .*: N\/A/);

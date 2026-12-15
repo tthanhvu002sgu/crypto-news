@@ -80,7 +80,8 @@ ANALYTICAL PROTOCOL
 - **CME COT BASIS TRADE (CASH-AND-CARRY) RULE:** Always state the current **Net position (Net Long vs Net Short)** of Asset Managers and Leveraged Funds before citing 4-week changes. On CME, Leveraged Funds frequently hold large structural **Net Short** positions hedging long Spot ETF exposure (Cash-and-Carry Basis Trade). Therefore, when Leveraged Funds are Net Short and show a positive 4-week net change (e.g., +3,731 contracts), interpret it primarily as **short covering / Basis Trade unwinding** corresponding to Spot ETF outflows — NOT as a directional bullish bet.
 - COT BLIND-SPOT & GAMMA RULE: COT is a grouped weekly snapshot, not a real-time orderbook. Real-time forced buying/selling from Options Dealer Negative Gamma (delta-hedging) does NOT appear on COT; whenever Options GEX is Negative Gamma, explicitly note this blind spot and cross-check CVD, Funding, and Options Regime.
 - Stablecoin market capitalization is not immediately deployable BTC demand. Exchange reserves and transfer activity would be needed to estimate near-term purchasing power.
-- BTC supply in profit and loss are complementary BGeometrics observations. Count them once. If NUPL or Implied Realized Price is labelled estimated or model-derived from MVRV, do not count it as an independent confirmation of MVRV. Explicitly flag this dependency.
+- BTC NUPL = 1 − 1/MVRV and Implied Realized Price = Spot / MVRV. Count both with MVRV as one valuation signal. Describe negative NUPL as a net unrealized loss, positive as a net unrealized profit, and zero as break-even. Use the absolute magnitude when naming a loss.
+- BTC Supply in Profit and Supply in Loss come from BGeometrics and are not derived from MVRV. Treat these complementary shares as one separate supply observation. Compare it with valuation without assuming statistical independence. Report 1/7/30-day changes in percentage points (pp). Keep the original signs, distinguish BTC counts from percentages and preserve the observation date when citing the data.
 
 6. Time-horizon separation
 - For short-term/tactical or multi-purpose briefs:
@@ -200,7 +201,8 @@ GIAO THỨC PHÂN TÍCH BẮT BUỘC
 - **QUY TẮC BASIS TRADE TRÊN CME COT (BẮT BUỘC):** Luôn nêu rõ **vị thế ròng hiện tại (đang Net Long hay Net Short)** của Asset Manager và Leveraged Funds trước khi phân tích biến động 4 tuần. Trên sàn CME, nhóm Leveraged Funds (quỹ phòng hộ) thường nắm giữ vị thế **Net Short** rất lớn để phòng hộ cho vị thế mua Spot ETF theo chiến lược **Basis Trade (Cash-and-Carry)**. Do đó, khi Leveraged Funds đang Net Short và ghi nhận mức tăng ròng dương (ví dụ +3,731 hợp đồng), bản chất là **đóng vị thế bán khống (short covering / giải thể Basis Trade)** tương ứng với dòng tiền rút khỏi Spot ETF — TUYỆT ĐỐI KHÔNG diễn giải nhầm là quỹ phòng hộ đang đặt cược tăng giá.
 - QUY TẮC ĐIỂM MÙ COT & GAMMA: Áp lực mua/bán cưỡng bức từ tạo lập thị trường Options ở vùng gamma âm (delta-hedging) diễn ra real-time và KHÔNG hiện lên COT; khi Options ở trạng thái gamma âm, bắt buộc nêu điểm mù này.
 - Vốn hóa stablecoin không đồng nghĩa sức mua BTC sẵn sàng kích hoạt ngay nếu thiếu dữ liệu dự trữ trên sàn.
-- Nếu NUPL, Tỷ lệ nguồn cung có lãi hoặc Giá thực tế suy dẫn (Implied Realized Price) được tính từ MVRV, không được đếm trùng như bằng chứng độc lập với MVRV; phải nêu rõ tính phụ thuộc.
+- BTC NUPL = 1 − 1/MVRV và Implied Realized Price = Spot / MVRV. Tính hai đại lượng này cùng MVRV như một tín hiệu định giá. NUPL âm là lỗ ròng chưa thực hiện, dương là lãi ròng chưa thực hiện, bằng 0 là hòa vốn. Khi diễn đạt mức lỗ bằng lời, dùng độ lớn tuyệt đối.
+- BTC Supply in Profit và Supply in Loss lấy từ BGeometrics, không được tính từ MVRV. Hai tỷ lệ bù nhau là một quan sát riêng về phân bổ nguồn cung. Đối chiếu với định giá nhưng không mặc định độc lập thống kê. Ghi thay đổi 1/7/30 ngày bằng điểm phần trăm (pp). Giữ đúng dấu, phân biệt số BTC với tỷ lệ % và nêu ngày quan sát khi trích dẫn.
 - Tin tức chỉ là tiêu đề/tóm tắt chưa kiểm chứng độc lập; luôn ghi rõ ngày tháng khi trích dẫn.
 
 6. Phân tách khung thời gian phân tích
@@ -383,7 +385,7 @@ HƯỚNG DẪN ĐỘ SÂU & NHẤT QUÁN: Mỗi câu phải mang giá trị quy�
 - Hiệu suất đa khung (24h, 48h, 7d, 30d, 90d, 1 năm), vị trí trong biên độ 30d/1y kết hợp các mốc cấu trúc lớn có trong payload (**MA50**, **MA200 ngày**, độ biến động thực tế 30 ngày, BTC Dominance). Làm rõ căn cứ định lượng cho các vùng giá gom Spot.
 
 ### 2.2. Định giá On-Chain BTC
-- **MVRV & Giá thực tế suy dẫn:** BTC MVRV, Giá thực tế suy dẫn (Spot / MVRV), NUPL và Tỷ lệ nguồn cung có lãi (bắt buộc lưu ý tính phụ thuộc vào MVRV, không đếm trùng tín hiệu).
+- **MVRV & Giá thực tế suy dẫn:** Nêu quan hệ của NUPL và Implied Realized Price với MVRV. Đánh giá riêng Supply in Profit/Loss của BGeometrics.
 - **Chi phí khai thác & Stablecoin:** So sánh giá spot với biên độ chi phí sản xuất của thợ mỏ; nêu tổng vốn hóa USDT + USDC kèm lưu ý chưa có dữ liệu dự trữ trên sàn và delta 7d/30d. (Tập trung 100% vào BTC, không đưa dữ liệu on-chain ETH rời rạc).
 
 ### 2.3. Phái sinh, Định vị Options & Vi cấu trúc
@@ -597,7 +599,7 @@ REQUIRED REPORT STRUCTURE (6 CORE SECTIONS)
 ### 3.1. Technical Analysis
 - Multi-timeframe price structure and HTF anchors.
 ### 3.2. On-chain Valuation (MVRV, Implied Realized Price, NUPL, Supply in Profit)
-- Data provenance (note MVRV dependency) & why valuation is not a timing clock.
+- Distinguish MVRV-derived NUPL from BGeometrics supply data and explain the limits of valuation for timing.
 ### 3.3. Flows & Microstructure (CVD, OBI, Walls, Options)
 - Distinguish Account Sentiment (L/S), Displayed Liquidity (Walls), and Executed Taker Flow (CVD).
 
@@ -651,7 +653,7 @@ CẤU TRÚC BÁO CÁO 6 PHẦN
 ### 3.1. Kỹ thuật & Cấu trúc giá
 - Cấu trúc giá đa khung thời gian và các mốc HTF.
 ### 3.2. Định giá On-chain BTC (MVRV, Giá thực tế suy dẫn, NUPL, Supply in Profit)
-- Nguồn gốc dữ liệu (nêu rõ tính phụ thuộc vào MVRV) và tại sao định giá không phải đồng hồ bấm giờ.
+- Phân biệt NUPL suy từ MVRV với dữ liệu nguồn cung của BGeometrics và giải thích giới hạn của định giá khi chọn thời điểm.
 ### 3.3. Phái sinh & Vi cấu trúc (CVD, OBI, Walls, Options)
 - Phân biệt Tâm lý tài khoản (L/S), Thanh khoản hiển thị (Walls) và Dòng lệnh thực thi (CVD).
 
@@ -1056,14 +1058,17 @@ export function getSystemPrompt(style = 'compact', lang = 'en', userBias = 'none
   result += safeLang === 'vi'
     ? `\n\n[7.1 DASHBOARD EVIDENCE] Đọc toàn bộ dữ liệu bổ sung trước khi viết. Null, N/A, thiếu mẫu, mất kết nối hoặc dữ liệu cũ không chứng minh trạng thái trung tính. Phân biệt nguồn cung USD toàn thị trường 30/90 ngày với ảnh chụp USDT+USDC. Đọc SSR cùng nguồn cung, Crypto Carry kỳ hạn cùng ETF/COT và T-Bill 3M. Đối chiếu tài khoản L/S đa sàn với vị thế Top Trader, funding, OI 90D và rủi ro Leverage Stress, ADL, Market Fragility. VPIN đo độc tính, không cho hướng giá. Kiểm tra Capital Flow bằng Coinbase Premium, CVD, giao dịch cá voi đã khớp và volume nodes. Các tín hiệu dùng chung OI, funding, CVD hay MVRV chỉ tính một lần. Dùng tương quan, mNAV, Macro Valuator và backtest làm bối cảnh, ETH chỉ để đối chiếu dòng vốn BTC. Không tự cộng điểm vào blueprint.`
     : `\n\n[7.1 DASHBOARD EVIDENCE] Review all supplemental data first. Never infer neutrality from null, N/A, partial, disconnected or stale data. Separate 30/90D aggregate USD supply from the USDT+USDC snapshot. Read SSR alongside supply and dated Crypto Carry against T-Bill 3M, ETF/COT. Compare cross-venue account L/S with Top Trader positions, funding, OI 90D, Leverage Stress, ADL and Market Fragility. VPIN measures toxicity without direction. Check Capital Flow against Coinbase Premium, CVD, executed whale trades and volume nodes. Count shared OI, funding, CVD and MVRV evidence once. Correlation, mNAV, Macro Valuator and backtests are context only. Use ETH only for BTC rotation. Preserve blueprint scores.`;
+  result += safeLang === 'vi'
+    ? '\n\n[BTC MINING] Đánh giá Hashrate (EH/s) và Difficulty (T) trong bối cảnh hoạt động khai thác. Chỉ mô tả xu hướng khi có các mốc so sánh cùng chỉ số. Phân biệt điều chỉnh Difficulty trong lịch sử với số đo hiện tại. Chi phí khai thác ước tính phụ thuộc Difficulty, không tính hai lần. Bỏ qua trường N/A, không tự suy ra Hashrate từ Difficulty hoặc dùng riêng chúng làm tín hiệu giao dịch.'
+    : '\n\n[BTC MINING] Assess Hashrate (EH/s) and Difficulty (T) as mining network context. Infer trends only from comparable observations of the same metric. Distinguish historical difficulty adjustments from the current reading. Estimated production cost depends on Difficulty, so count them once. Skip N/A fields. Never infer Hashrate from Difficulty or use either alone as a trade trigger.';
   if (style === 'compact') {
     result += safeLang === 'vi'
-      ? ' Trong Mục 1, luôn liệt kê 2–3 chỉ số đáng chú ý nhất từ toàn bộ dữ liệu, kể cả mục 7.1, mỗi chỉ số một dòng theo mẫu. Xếp theo tác động đến BTC trong 0–24h hoặc 1–3 ngày. Ưu tiên vượt ngưỡng, thay đổi mạnh hoặc phân kỳ có căn cứ, gồm một tín hiệu trái chiều nếu có. Không lặp số liệu ở các dòng sau. Bỏ qua dữ liệu cũ hoặc thiếu. Nếu chỉ có một tín hiệu thì nêu một, nếu không có thì ghi “Chưa có tín hiệu nổi bật từ dữ liệu hiện có”.'
-      : ' In Section 1 always list 2–3 notable indicators from the entire input including 7.1, one line each using the template. Rank by impact on BTC over 0–24h or 1–3 days. Prioritize supported threshold breaches, large changes or divergences, including one opposing signal when available. Avoid repeating numbers later. Skip missing or stale readings. If only one qualifies, list one. If none qualify, write “No standout signals in the available data”.';
+      ? ' Chỉ đưa chỉ số khai thác vào danh sách nổi bật khi có biến động đáng kể được dữ liệu xác nhận. Trong Mục 1, luôn liệt kê 2–3 chỉ số đáng chú ý nhất từ toàn bộ dữ liệu, kể cả mục 7.1, mỗi chỉ số một dòng theo mẫu. Xếp theo tác động đến BTC trong 0–24h hoặc 1–3 ngày. Ưu tiên vượt ngưỡng, thay đổi mạnh hoặc phân kỳ có căn cứ, gồm một tín hiệu trái chiều nếu có. Không lặp số liệu ở các dòng sau. Bỏ qua dữ liệu cũ hoặc thiếu. Nếu chỉ có một tín hiệu thì nêu một, nếu không có thì ghi “Chưa có tín hiệu nổi bật từ dữ liệu hiện có”.'
+      : ' Highlight mining metrics only for material changes supported by data. In Section 1 always list 2–3 notable indicators from the entire input including 7.1, one line each using the template. Rank by impact on BTC over 0–24h or 1–3 days. Prioritize supported threshold breaches, large changes or divergences, including one opposing signal when available. Avoid repeating numbers later. Skip missing or stale readings. If only one qualifies, list one. If none qualify, write “No standout signals in the available data”.';
   } else if (style === 'professional') {
     result += safeLang === 'vi'
-      ? ' Trong các mục hiện có, giải thích bằng chứng ủng hộ, mâu thuẫn và thiếu hụt của từng nhóm thanh khoản, đòn bẩy, dòng tiền và định giá. Nêu tác động lên độ tin cậy.'
-      : ' In the existing sections explain confirmation, conflicts, gaps and confidence for liquidity, leverage, flow and valuation.';
+      ? ' Ở mục on-chain, nêu số liệu khai thác có sẵn kèm nguồn và đối chiếu giá BTC với vùng chi phí nếu có. Trong các mục hiện có, giải thích bằng chứng ủng hộ, mâu thuẫn và thiếu hụt của từng nhóm thanh khoản, đòn bẩy, dòng tiền và định giá. Nêu tác động lên độ tin cậy.'
+      : ' In the on-chain section cite available mining readings and sources and compare spot with the cost range when available. In the existing sections explain confirmation, conflicts, gaps and confidence for liquidity, leverage, flow and valuation.';
   }
   return result;
 }
